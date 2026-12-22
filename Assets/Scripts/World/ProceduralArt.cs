@@ -9,7 +9,6 @@ namespace SmokeYourHeartOut
         private static Mesh _plantMesh;
         private static Mesh _roundedBoxMesh;
         private static Mesh _jointMesh;
-        private static Mesh _sleeveMesh;
         private static Sprite _roundedSprite;
         private static Sprite _ticketSprite;
         private static Texture2D _softParticle;
@@ -23,11 +22,7 @@ namespace SmokeYourHeartOut
         {
             new Vector2(0f, -.52f), new Vector2(.034f, -.5f), new Vector2(.041f, .33f), new Vector2(.028f, .5f), new Vector2(0f, .52f)
         }, 18);
-        public static Mesh SleeveMesh => _sleeveMesh != null ? _sleeveMesh : _sleeveMesh = BuildLatheMesh("Tailored Tapered Sleeve", new[]
-        {
-            new Vector2(0f, -.31f), new Vector2(.13f, -.3f), new Vector2(.145f, -.2f), new Vector2(.132f, .08f),
-            new Vector2(.108f, .29f), new Vector2(0f, .31f)
-        }, 20);
+
 
         internal static Mesh BuildLatheMesh(string meshName, Vector2[] profile, int sides)
         {

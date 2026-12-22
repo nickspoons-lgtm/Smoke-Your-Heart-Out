@@ -6,6 +6,19 @@ var update=p.GetType().GetMethod("UpdateHandAnimation",flags);
 if(!g.Paused || p.enabled)throw new System.Exception("Pause the isolated preview and disable player input first.");
 var hands=System.Array.FindAll(p.View.GetComponentsInChildren<UnityEngine.MeshFilter>(true),m=>m.name=="Articulated Rounded Hand");
 if(hands.Length!=2)throw new System.Exception("Hand meshes missing");
+var sleeves=System.Array.FindAll(p.View.GetComponentsInChildren<UnityEngine.MeshFilter>(true),m=>m.name=="Gathered denim");
+if(sleeves.Length!=2)throw new System.Exception("Sleeves missing");
+foreach(var sleeve in sleeves)
+{
+    var mat=sleeve.GetComponent<UnityEngine.Renderer>().sharedMaterial;
+    if(!mat.shader.isSupported || mat.mainTexture.width!=1024 || mat.mainTexture.mipmapCount!=11)
+        throw new System.Exception("Work shirt texture");
+    var verts=sleeve.sharedMesh.vertices;
+    var normals=sleeve.sharedMesh.normals;
+    for(int i=0;i<verts.Length;i+=81)
+        if(verts[i]!=verts[i+80] || normals[i]!=normals[i+80])throw new System.Exception("Open seam");
+}
+int contacts=0;
 var positions=new System.Collections.Generic.List<UnityEngine.Vector3>();
 int checkedFrames=0;
 int previous=g.Data.harvesting;
@@ -32,8 +45,18 @@ foreach(string action in new[]{"shears","pitchfork","roll","dab","bong","joint"}
             if(positions.Count<1500 || !h.GetComponent<UnityEngine.Renderer>().sharedMaterial.shader.isSupported) throw new System.Exception(action);
             foreach(var v in positions) if(!mesh.bounds.Contains(v) || float.IsNaN(v.sqrMagnitude)) throw new System.Exception(action+" vertex "+v);
         }
+        if((action=="bong" || action=="dab") && f>=10 && f<=22)
+        {
+            var prop=(UnityEngine.Transform)p.GetType().GetField(action=="bong"?"_bongProp":"_rigProp",flags).GetValue(p);
+            var arm=(UnityEngine.Transform)p.GetType().GetField("_rightArm",flags).GetValue(p);
+            var hand=arm.Find("Articulated Rounded Hand");
+            var local=prop.InverseTransformPoint(hand.position)*prop.localScale.x;
+            var anchor=action=="bong"?new UnityEngine.Vector3(.052f,.188f,-.121f):new UnityEngine.Vector3(.084f,.05f,-.158f);
+            if(UnityEngine.Vector3.Distance(local,anchor)>.001f)throw new System.Exception(action+" grip slipped at "+f);
+            contacts++;
+        }
         checkedFrames++;
     }
 }
 g.Data.harvesting=previous;
-new {checkedFrames,vertices=positions.Count}
+new {checkedFrames,contacts,vertices=positions.Count}

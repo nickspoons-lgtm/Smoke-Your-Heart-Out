@@ -29,9 +29,16 @@ Shader "SmokeYourHeartOut/Field Hands"
                 half sky=saturate(n.y*.48+.52);
                 half edge=pow(saturate(1-dot(n,eye)),3);
                 half shine=pow(saturate(dot(n,normalize(eye+sun))),25);
-                half3 fill=lerp(half3(.61,.57,.66),half3(.96,1.01,1.04),sky);
+                // Cool skylight across the back of the hand and warm light
+                // transmitted through the thin edges of fingers in silhouette.
+                half3 fill=lerp(half3(.59,.50,.52),half3(1.09,1.21,1.38),sky);
+                half bounce=saturate(dot(n,normalize(eye+half3(-.54,.87,.18))));
+                fill+=bounce*bounce*half3(.15,.17,.20);
                 half3 col=i.paint.rgb*(fill+warm*_LightColor0.rgb*.54);
-                col+=edge*half3(.14,.047,.016)*(.28+warm);
+                half grazing=pow(saturate(1-dot(n,eye)),1.7);
+                half through=saturate(dot(-eye,sun));
+                col+=grazing*half3(.24,.068,.024)*(.25+warm+through*.43);
+                col+=edge*half3(.34,.18,.044)*warm;
                 col+=shine*lerp(.045,.27,i.paint.a)*half3(1,.82,.62);
                 return half4(col,1);
             }

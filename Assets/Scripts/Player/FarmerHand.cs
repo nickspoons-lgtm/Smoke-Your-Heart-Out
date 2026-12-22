@@ -18,7 +18,7 @@ namespace SmokeYourHeartOut
         readonly Mesh mesh;
         readonly float mirror;
         bool built;
-        float lastCurl=-1,lastPinch=-1;
+        float lastCurl=-1,lastPinch=-1,lastCradle=-1;
         static readonly Color skin=new(.53f,.307f,.223f,0);
         static readonly Color warm=new(.545f,.268f,.204f,0);
         static readonly Color nail=new(.653f,.384f,.297f,1f);
@@ -59,7 +59,10 @@ namespace SmokeYourHeartOut
                 float a=i*Mathf.PI*2/Sides;
                 float x=Mathf.Cos(a), y=Mathf.Sin(a);
                 float ridge=Mathf.Max(0,y)*Mathf.SmoothStep(0,1,(z+.25f)*2);
-                float tendon=.014f*ridge*Mathf.Cos(4*Mathf.PI*(x+.24f));
+                float bone=Mathf.Cos(4*Mathf.PI*(x+.24f));
+                float tendon=.017f*ridge*bone;
+                float knuckle=Mathf.Clamp01(1-Mathf.Abs(z-.29f)*9f)*ridge;
+                tendon+=.024f*knuckle;
                 // Full thenar pad at the thumb side and a taper toward the little finger.
                 float outside=x*mirror;
                 float pad=Mathf.Clamp01(1-Mathf.Abs(z-.04f)*3.8f)*Mathf.Max(0,-outside);
@@ -67,7 +70,7 @@ namespace SmokeYourHeartOut
                 float depthBias=.036f*pad-.024f*ridge*Mathf.Max(0,outside);
                 float flat=Mathf.Sign(y)*Mathf.Pow(Mathf.Abs(y),.68f);
                 Point(new Vector3(x*flare,flat*(depth+depthBias)+rise+tendon,z-.049f*outside),
-                    Color.Lerp(warm,skin,.66f+.28f*y)*(shade*(1-.18f*x*x)));
+                    Color.Lerp(warm,skin,.66f+.28f*y-.64f*knuckle)*(shade*(1-.18f*x*x+.073f*ridge*bone)));
             }
             if(join) Stitch(Sides);
         }
@@ -82,8 +85,13 @@ namespace SmokeYourHeartOut
             Vector3 center=thumb ? new Vector3(-.257f*mirror,.024f,.054f) :
                 new Vector3(x*mirror,.015f-.067f*x*x,.272f-.069f*x);
             float angle=thumb ? Mathf.Lerp(-28,8,curl)+pinch*9 : 5+hook*53;
-            float yaw=thumb ? Mathf.Lerp(-33,-23,curl)+pinch*37 : x*11*(1-hook);
-            Quaternion spread=Quaternion.Euler(0,yaw*mirror,thumb?mirror*35:0);
+            float yaw=thumb ? Mathf.Lerp(-33,-23,curl)+pinch*37 : x*(11-28*lastCradle)*(1-hook);
+            if(thumb)
+            {
+                angle=Mathf.Lerp(angle,54,lastCradle);
+                yaw=Mathf.Lerp(yaw,8,lastCradle);
+            }
+            Quaternion spread=Quaternion.Euler(0,yaw*mirror,thumb?mirror*35*(1-lastCradle):0);
             float previous=0;
             int root=points.Count;
             for(int j=0;j<Stations.Length;j++)
@@ -101,7 +109,7 @@ namespace SmokeYourHeartOut
                 for(int k=0;k<Sides;k++)
                 {
                     float a=k*2*Mathf.PI/Sides, y=Mathf.Sin(a);
-                    float crease=(j==5 || j==11) ? .13f*Mathf.Abs(y) : 0;
+                    float crease=(j==5 || j==11) ? .21f*Mathf.Abs(y) : 0;
                     float shade=Mathf.Lerp(.71f,1,Mathf.Clamp01(t*3))*(.96f+.067f*y-crease);
                     var tint=Color.Lerp(skin,warm,Mathf.Clamp01(t*.73f+crease*2));
                     Point(center+rot*new Vector3(radius*Mathf.Cos(a),radius*y*1.05f,0),tint*shade);
@@ -126,10 +134,10 @@ namespace SmokeYourHeartOut
             }
         }
 
-        public void Pose(float curl,float pinch)
+        public void Pose(float curl,float pinch,float cradle=0)
         {
-            if(Mathf.Abs(lastCurl-curl)<.002f && Mathf.Abs(lastPinch-pinch)<.002f) return;
-            lastCurl=curl;lastPinch=pinch;
+            if(Mathf.Abs(lastCurl-curl)<.002f && Mathf.Abs(lastPinch-pinch)<.002f && Mathf.Abs(lastCradle-cradle)<.002f) return;
+            lastCurl=curl;lastPinch=pinch;lastCradle=cradle;
             points.Clear();
             Palm(-.56f,.375f,.32f,0,.54f);
             Palm(-.34f,.372f,.31f,0,.75f);

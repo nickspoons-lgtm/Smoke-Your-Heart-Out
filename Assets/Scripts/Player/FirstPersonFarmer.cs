@@ -20,6 +20,9 @@ namespace SmokeYourHeartOut
         {
             _leftHand?.Dispose(); _rightHand?.Dispose();
             if (_handPaint) Destroy(_handPaint);
+            if (_denim) Destroy(_denim);
+            if (_leftSleeve) Destroy(_leftSleeve);
+            if (_rightSleeve) Destroy(_rightSleeve);
             _roll?.Dispose();
             _shears?.Dispose();
             if (_tipSmoke != null) Destroy(_tipSmoke.sharedMaterial);
@@ -33,7 +36,8 @@ namespace SmokeYourHeartOut
         private Transform _rigProp, _rigBanger, _rigVapor, _rigCarbCap;
         private Vector3 _leftArmHome, _rightArmHome, _jointHomeScale, _emberHomeScale;
         private FarmerHand _leftHand, _rightHand;
-        private Material _handPaint;
+        private Material _handPaint, _denim;
+        private Mesh _leftSleeve, _rightSleeve;
         private Quaternion _leftArmHomeRotation, _rightArmHomeRotation;
         private float _harvestAnimation, _rollAnimation, _smokeAnimation, _smokeAnimationTotal, _dabAnimation;
         private bool _usingBong;
@@ -221,7 +225,10 @@ namespace SmokeYourHeartOut
         {
             _handsRoot = new GameObject("Animated First Person Hands").transform;
             _handsRoot.SetParent(View); _handsRoot.localPosition = Vector3.zero; _handsRoot.localRotation = Quaternion.identity;
-            Material sleeve = FarmWorld.Mat(Color.white, 0f, ProceduralArt.PaintedTexture("Sleeve Cloth", new Color(.085f,.23f,.29f), new Color(.22f,.43f,.4f), 62));
+            Material sleeve = _denim = new Material(Resources.Load<Shader>("WorkShirt"))
+            {
+                mainTexture=Resources.Load<Texture2D>("Textures/Generated/WorkDenim")
+            };
             Material skin = _handPaint = new Material(Resources.Load<Shader>("FieldHands"));
             Material paper = FarmWorld.Mat(Palette.Cream, 0f, ProceduralArt.PaintedTexture("Rolling Paper", Palette.Cream, Palette.Gold, 71));
             Material goldPaper = FarmWorld.Mat(Palette.Gold, .28f, ProceduralArt.PaintedTexture("Golden Rolling Paper", Color.Lerp(Color.white, Palette.Gold, .22f), Palette.Orange, 171));
@@ -321,7 +328,7 @@ namespace SmokeYourHeartOut
             _shears.Fork.gameObject.SetActive(_harvestAnimation > 0f && gear > 0);
             if (_harvestAnimation <= 0) _cutPending = false;
             _bongProp.gameObject.SetActive(_smokeAnimation > 0f && _usingBong);
-            float grasp=0, support=0, pinch=0, guide=0;
+            float grasp=0, support=0, pinch=0, guide=0, cradle=0;
             _rigProp.gameObject.SetActive(_dabAnimation > 0f);
             _roll.Root.gameObject.SetActive(_rollAnimation > 0f);
             _joint.gameObject.SetActive(_smokeAnimation > 0f && !_usingBong);
@@ -378,7 +385,7 @@ namespace SmokeYourHeartOut
                 }
                 GripGlass(_rigProp, lift);
                 Wisp(_rigBanger.TransformPoint(new(0,.084f,0)),lift*(1-vapor*.75f),.14f);
-                grasp=.61f*lift; support=.33f*lift;
+                cradle=lift; grasp=.22f*lift; support=.33f*lift;
             }
             else if (_rollAnimation > 0f)
             {
@@ -416,7 +423,7 @@ namespace SmokeYourHeartOut
                     _bongProp.localRotation = Quaternion.Euler(Mathf.Lerp(6f, -11f, lift), -8f, -6f);
                     GripGlass(_bongProp, lift);
                     Wisp(_bowlTip.position,lift,.17f);
-                    grasp=.55f*lift; support=.26f*lift;
+                    cradle=lift; grasp=.38f*lift; support=.26f*lift;
                     TiltLiquid(_bongProp, _lagoon, p, lift);
                     AnimateBubble(_bongBubbleA, p * 3.2f, -.08f, lift);
                     AnimateBubble(_bongBubbleB, p * 3.9f + .31f, -.047f, lift);
@@ -433,7 +440,7 @@ namespace SmokeYourHeartOut
                 _ember.localScale = Vector3.Lerp(_ember.localScale, _emberHomeScale, Time.deltaTime * 14f);
 
             }
-            _rightHand.Pose(grasp,pinch);
+            _rightHand.Pose(grasp,pinch,cradle);
             _leftHand.Pose(support,guide);
         }
 
@@ -467,13 +474,18 @@ namespace SmokeYourHeartOut
 
         void GripGlass(Transform prop, float lift)
         {
-            Quaternion wrist = Quaternion.Euler(-23f,-76f,-53f);
-            Vector3 palm = prop.localPosition + new Vector3(.107f,.009f,-.104f);
-            Vector3 basePoint = prop.localPosition + prop.localRotation * new Vector3(-.079f,-.115f,-.031f);
-            Brace(basePoint, lift);
-            float grip = Mathf.SmoothStep(0,1,Mathf.Clamp01(lift*2.6f));
-            _rightArm.localRotation = Quaternion.Slerp(_rightArmHomeRotation,wrist,grip);
-            _rightArm.localPosition = Vector3.Lerp(_rightArmHome,palm - wrist*Vector3.forward*.58f,grip);
+            bool beaker=prop==_bongProp;
+            // The glass tilts during the draw. Keep the fingers and supporting palm
+            // locked to the neck or lower globe as it turns.
+            Quaternion wrist=prop.localRotation*Quaternion.Euler(-22,beaker?-71:-72,85);
+            Vector3 anchor=beaker ? new(.052f,.188f,-.121f) : new Vector3(.084f,.05f,-.158f);
+            Vector3 palm=prop.localPosition+prop.localRotation*anchor;
+            Vector3 basePoint=prop.localPosition+prop.localRotation*new Vector3(-.079f,beaker?-.115f:-.098f,-.031f);
+            Brace(basePoint,lift);
+            float grip=Mathf.SmoothStep(0,1,Mathf.Clamp01(lift*2.6f));
+            Vector3 homePalm=_rightArmHome+_rightArmHomeRotation*Vector3.forward*.58f;
+            _rightArm.localRotation=Quaternion.Slerp(_rightArmHomeRotation,wrist,grip);
+            _rightArm.localPosition=Vector3.Lerp(homePalm,palm,grip)-_rightArm.localRotation*Vector3.forward*.58f;
         }
 
         void ReachFor(Vector3 palm, float lift)
@@ -647,40 +659,17 @@ namespace SmokeYourHeartOut
             return material;
         }
 
-        static Mesh _cuff, _trim;
         private Transform BuildArm(string label, Vector3 position, Vector3 rotation, Material sleeve, Material skin)
         {
             GameObject arm = new(label); arm.transform.SetParent(_handsRoot);
             arm.transform.localPosition = position; arm.transform.localRotation = Quaternion.Euler(rotation);
-            GameObject forearm = new("Tailored Tapered Sleeve", typeof(MeshFilter), typeof(MeshRenderer)); forearm.transform.SetParent(arm.transform);
-            forearm.transform.localPosition = new Vector3(0, 0, .172f); forearm.transform.localRotation = Quaternion.Euler(90f, 0, 0); forearm.transform.localScale = new Vector3(.92f, .95f, .92f);
-            forearm.GetComponent<MeshFilter>().sharedMesh = ProceduralArt.SleeveMesh; forearm.GetComponent<MeshRenderer>().sharedMaterial = sleeve;
-            var binding = FarmWorld.Mat(new Color(.072f,.155f,.18f));
-            var rib = FarmWorld.Mat(new Color(.123f,.267f,.272f));
-            var stripe = FarmWorld.Mat(new Color(.94f,.57f,.19f));
-            void Band(float z, float width, float radius, Material mat)
-            {
-                if (!_trim) _trim = ProceduralArt.BuildLatheMesh("Rounded welt",new Vector2[]{
-                    new(.45f,-1),new(.497f,-1),new(.5f,-.64f),new(.5f,.64f),new(.497f,1),new(.45f,1)
-                },48);
-                var part = MeshProp(arm.transform,_trim,"Knit binding",
-                    new Vector3(0,0,z),new Vector3(radius,width,radius),mat);
-                part.localRotation = Quaternion.Euler(90f,0,0);
-            }
-            if (!_cuff) _cuff = ProceduralArt.BuildLatheMesh("Folded cuff",new Vector2[] {
-                new(.069f,.437f),new(.104f,.438f),new(.108f,.444f),new(.106f,.457f),
-                new(.097f,.468f),new(.09f,.479f),new(.085f,.517f),new(.081f,.526f),
-                new(.073f,.531f),new(.062f,.529f),new(.057f,.522f),new(.056f,.48f)
-            },48);
-            MeshProp(arm.transform,_cuff,"Rolled cuff",Vector3.zero,Vector3.one,rib).localRotation=Quaternion.Euler(90,0,0);
-            Band(.461f,.003f,.214f,binding);
-            Band(.473f,.004f,.198f,stripe);
-            Band(.482f,.002f,.187f,stripe);
-            Band(.506f,.009f,.178f,binding);
-            Band(.522f,.002f,.17f,rib);
+            bool left = label.StartsWith("Left");
+            var shirt=WorkShirt.Tailor(left);
+            if(left) _leftSleeve=shirt;
+            else _rightSleeve=shirt;
+            MeshProp(arm.transform,shirt,"Gathered denim",Vector3.zero,Vector3.one,sleeve);
             GameObject hand = new("Articulated Rounded Hand", typeof(MeshFilter), typeof(MeshRenderer)); hand.transform.SetParent(arm.transform, false);
             hand.transform.localPosition = new Vector3(0, 0, .58f); hand.transform.localScale = new Vector3(.16f, .135f, .18f);
-            bool left = label.StartsWith("Left");
             var model = new FarmerHand(hand.transform,left,skin);
             if (left) _leftHand=model;
             else _rightHand=model;
