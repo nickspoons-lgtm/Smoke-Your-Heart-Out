@@ -1,0 +1,30 @@
+# Smoke Your Heart Out
+
+One million plants. One sunset. Clear the evidence before the cops arrive in this single-player 3D farming game.
+
+## Download and play on Windows
+
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.2.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives only contain the page files.
+2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
+3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
+4. Press **Enter** to start or continue. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
+
+Requires 64-bit Windows, a mouse and a keyboard. No Steam, Unity editor or GitHub account needed. This is an unsigned early playtest with fictional cannabis and tobacco use.
+
+## First trip to the barn
+
+Hold **E** near the plants to cut them. Hold **R** to roll, then use **left mouse** to smoke. Three single joints earn nine vibes, enough for a pitchfork or faster rolling.
+
+Hold **B** to travel to the red barn. Press **Tab** at the doors to open Farm Supply. Close the shop and hold **B** again to return to your row. The pitchfork equips automatically and sweeps three plants at its first level.
+
+## Controls
+
+- **WASD**, **mouse**, **Shift**, **Space** move, look, sprint and jump.
+- **1** selects joints. **2** selects a purchased bong. Hold **left mouse** to use the selected tool.
+- **F** runs the press. **Q** uses the dab rig. Both require upgrades.
+- **T** uses a purchased speed boost. **Esc** closes the shop or pauses.
+
+Progress saves locally every 30 seconds during play and on normal exit. To report a bug, open an issue with what happened, what you were doing and a screenshot if possible.
+
+![Pitchfork in the sunset field](Field.png)
+![Farm Supply at the red barn](Barn.png)
