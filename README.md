@@ -68,6 +68,4 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 
 ![Looking across the field](screenshots/overlook.png)
 
-![Golden joint](screenshots/gold.png)
-
 ![Joint](screenshots/joint.png)
