@@ -30,18 +30,18 @@ Progress saves locally every 30 seconds during play and on normal exit. To repor
 
 ## Screenshots
 
-Click any screenshot for the full view. These are in-engine previews, some with the HUD hidden. The field lighting is still in development.
+<img src="screenshots/homestead.png" alt="Sunset over the barn, farmhouse and roadside workshop" width="100%">
 
-![Sunset over the barn, farmhouse and roadside workshop](screenshots/homestead.png)
+<img src="Field.png" alt="Pitchfork sweeping the crop" width="49%">
+<img src="screenshots/roll.png" alt="Rolling a joint at sunset" width="49%">
 
-| Harvesting with the pitchfork | Rolling in the field |
-| --- | --- |
-| ![Pitchfork sweeping the crop](Field.png) | ![Rolling a joint at sunset](screenshots/roll.png) |
-| **Tractor by the workshop** | **Pickup on the farm lane** |
-| ![Front loader parked by the workshop](screenshots/loader.png) | ![The pickup truck outside the barn](screenshots/pickup.png) |
-| **Farm Supply** | **Upgrades at the counter** |
-| ![Farm Supply at the red barn](Barn.png) | ![Open upgrade ledger](screenshots/shop.png) |
-| **The press** | **Dab rig** |
-| ![Lever and gauge on the press](screenshots/press.png) | ![Glass rig against the mountains](screenshots/rig.png) |
+<img src="screenshots/loader.png" alt="Front loader parked by the workshop" width="49%">
+<img src="screenshots/pickup.png" alt="The pickup truck outside the barn" width="49%">
 
-![Glass bong in the field at sunset](screenshots/glass.png)
+<img src="Barn.png" alt="Farm Supply at the red barn" width="49%">
+<img src="screenshots/shop.png" alt="Open upgrade ledger" width="49%">
+
+<img src="screenshots/press.png" alt="Lever and gauge on the press" width="49%">
+<img src="screenshots/rig.png" alt="Glass rig against the mountains" width="49%">
+
+<img src="screenshots/glass.png" alt="Glass bong in the field at sunset" width="100%">
