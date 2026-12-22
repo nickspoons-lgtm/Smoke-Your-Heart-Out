@@ -12,6 +12,10 @@ namespace SmokeYourHeartOut
         public Vector3 ShakeOffset { get; private set; }
         public float SfxVolume { get; private set; } = .8f;
         public float AmbientVolume { get; private set; } = .28f;
+        private const string EffectsKey = "Audio.Effects", FarmKey = "Audio.Farm";
+        public static float SavedEffectsVolume => Mathf.Clamp01(PlayerPrefs.GetFloat(EffectsKey,.8f));
+        public static float SavedAmbientVolume => Mathf.Clamp01(PlayerPrefs.GetFloat(FarmKey,.28f));
+        public float SongPosition => _music && _music.clip ? _music.time / _music.clip.length : 0f;
         private const string MusicKey = "Audio.Porchlight";
         public static float SavedMusicVolume => Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey, .34f));
         private AudioSource _music;
@@ -32,6 +36,9 @@ namespace SmokeYourHeartOut
             _smokeCoreSystem = CreateParticlePool("Pooled Smoke Vortices", true, true);
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false; _sfxSource.spatialBlend = 0f;
+            SfxVolume=SavedEffectsVolume;
+            AmbientVolume=SavedAmbientVolume;
+            _sfxSource.volume=SfxVolume;
             _ambientSource = gameObject.AddComponent<AudioSource>();
             _ambientSource.playOnAwake = false; _ambientSource.loop = true; _ambientSource.spatialBlend = 0f;
             _ambientSource.clip = CreateAmbientClip(); _ambientSource.volume = AmbientVolume; _ambientSource.Play();
@@ -77,22 +84,29 @@ namespace SmokeYourHeartOut
         public void SetMusicVolume(float value)
         {
             _musicVolume = Mathf.Clamp01(value);
+            SaveLevel(MusicKey,_musicVolume);
+        }
+
+        private static void SaveLevel(string key,float level)
+        {
 #if UNITY_EDITOR
             if (SaveSystem.PreviewOnly) return;
 #endif
-            PlayerPrefs.SetFloat(MusicKey, _musicVolume);
+            PlayerPrefs.SetFloat(key,level);
         }
 
         public void SetSfxVolume(float value)
         {
             SfxVolume = Mathf.Clamp01(value);
             _sfxSource.volume = SfxVolume;
+            SaveLevel(EffectsKey,SfxVolume);
         }
 
         public void SetAmbientVolume(float value)
         {
             AmbientVolume = Mathf.Clamp01(value);
             _ambientSource.volume = AmbientVolume;
+            SaveLevel(FarmKey,AmbientVolume);
         }
 
         public void Punch(float flash, float shake, Color color)
@@ -115,7 +129,7 @@ namespace SmokeYourHeartOut
         {
             if (clip == null) return;
             _sfxSource.pitch = Random.Range(pitchMin, pitchMax);
-            _sfxSource.PlayOneShot(clip, SfxVolume * volume);
+            _sfxSource.PlayOneShot(clip, volume);
         }
 
         public void LeafBurst(Vector3 position, int count, bool golden=false)
@@ -322,7 +336,7 @@ namespace SmokeYourHeartOut
                 _tones[key] = clip;
             }
             _sfxSource.pitch = Random.Range(.94f, 1.06f);
-            _sfxSource.PlayOneShot(clip, SfxVolume);
+            _sfxSource.PlayOneShot(clip);
         }
 
         private AudioClip CreateTone(float frequency, float duration)

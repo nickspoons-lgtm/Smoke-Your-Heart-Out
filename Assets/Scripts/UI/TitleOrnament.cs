@@ -5,7 +5,7 @@ namespace SmokeYourHeartOut
 {
     public sealed class TitleOrnament : MaskableGraphic
     {
-        bool button,secondary,mirror;
+        bool button,secondary,mirror,sun;
         static readonly Color32 Ink=new(52,22,40,255);
         static readonly Color32 Gold=new(255,190,58,255);
         static readonly Color32 Light=new(255,240,170,255);
@@ -20,6 +20,18 @@ namespace SmokeYourHeartOut
             var r=art.rectTransform;
             float x=right?.679f:.072f;
             r.anchorMin=new(x,.329f);r.anchorMax=new(x+.249f,.525f);
+            r.offsetMin=r.offsetMax=Vector2.zero;
+        }
+
+        public static void Sunrise(Transform parent)
+        {
+            var go=new GameObject("Orchard sunrise",typeof(RectTransform),typeof(CanvasRenderer));
+            go.transform.SetParent(parent,false);
+            var art=go.AddComponent<TitleOrnament>();
+            art.sun=true;
+            art.raycastTarget=false;
+            var r=art.rectTransform;
+            r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;
             r.offsetMin=r.offsetMax=Vector2.zero;
         }
 
@@ -56,6 +68,33 @@ namespace SmokeYourHeartOut
                 Vertex(x-width,y,tint);Vertex(x,y+height,tint);
                 Vertex(x,y-height,tint);Vertex(x+width,y,tint);
                 Join(k+2);
+            }
+            if(sun)
+            {
+                float mid=w*.5f,baseY=h*.47f,radius=Mathf.Min(w*.104f,h*.24f);
+                int start=vh.currentVertCount;
+                Vertex(mid,baseY,Gold);
+                for(int j=0;j<=28;j++)
+                {
+                    float angle=j*Mathf.PI/28;
+                    float x=Mathf.Cos(angle),y=Mathf.Sin(angle);
+                    Vertex(mid+x*radius,baseY+y*radius,Color32.Lerp(Gold,Light,y));
+                    if(j!=0)vh.AddTriangle(start,start+j,start+j+1);
+                }
+                for(int j=1;j<=9;j++)
+                {
+                    float angle=j*Mathf.PI/10;
+                    float x=Mathf.Cos(angle),y=Mathf.Sin(angle);
+                    int k=vh.currentVertCount;
+                    Vertex(mid+(x*1.16f+y*.066f)*radius,baseY+(y*1.16f-x*.066f)*radius,Gold);
+                    Vertex(mid+(x*1.16f-y*.066f)*radius,baseY+(y*1.16f+x*.066f)*radius,Gold);
+                    float length=(j%2==0?1.36f:1.55f)*radius;
+                    Vertex(mid+x*length,baseY+y*length,Light);
+                    vh.AddTriangle(k,k+1,k+2);
+                }
+                for(int j=0;j<3;j++)
+                    Diamond(mid,baseY-(.16f+j*.203f)*radius,(1.34f-j*.36f)*radius,.073f*radius,Gold);
+                return;
             }
             if(button)
             {

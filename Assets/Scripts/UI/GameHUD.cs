@@ -65,6 +65,12 @@ namespace SmokeYourHeartOut
             if (_intro && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
                 StartGameFromUI();
 
+            if (PauseOpen)
+            {
+                TuneRadio();
+                if (Input.GetKeyDown(KeyCode.Escape)) TogglePause();
+                return;
+            }
             if (!_intro && !_ending && Input.GetKeyDown(KeyCode.Tab)) SetShop(!ShopOpen);
             if (!_intro && !_ending && Input.GetKeyDown(KeyCode.Escape))
             {
@@ -112,7 +118,7 @@ namespace SmokeYourHeartOut
             GameManager.Instance.SetPaused(open);
             if (open)
             {
-                _receipt.text = "Gold prices are affordable. Close and hold B to return to the field.";
+                _receipt.text = "Current → next level      ·      Gold prices are affordable.";
                 RefreshShop(GameManager.Instance);
             }
         }
@@ -120,7 +126,10 @@ namespace SmokeYourHeartOut
         public void TogglePause()
         {
             if (_intro || _ending || ShopOpen || GameManager.Instance.RaidActive) return;
+            if (PauseOpen && _resetWarning.activeSelf) { ConfirmReset(false); return; }
             bool open = !PauseOpen;
+            if(open) ConfirmReset(false);
+            _hudRoot.SetActive(!open);
             _pauseRoot.SetActive(open);
             GameManager.Instance.SetPaused(open);
         }
@@ -128,6 +137,7 @@ namespace SmokeYourHeartOut
         private void Resume()
         {
             _pauseRoot.SetActive(false);
+            _hudRoot.SetActive(true);
             GameManager.Instance.SetPaused(false);
         }
 
@@ -229,35 +239,6 @@ namespace SmokeYourHeartOut
             _toastGroup.alpha = 0f;
 
             FieldIllustration.Add(hud, 4, new(.47f,.45f), new(.53f,.55f));
-        }
-
-        private void BuildPause()
-        {
-            _pauseRoot = CreateRoot("Pause Menu");
-            CreateImage("Pause Dim", _pauseRoot.transform, Palette.WithAlpha(Palette.Ink, .72f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            GameObject panel = CreatePanel("Folded Field Note", _pauseRoot.transform, Palette.WithAlpha(Palette.Cream, .99f), new Vector2(.34f, .16f), new Vector2(.66f, .84f), Vector2.zero, Vector2.zero);
-            panel.transform.localRotation = Quaternion.Euler(0, 0, .55f);
-            CreateText("Pause Caption", panel.transform, "ON THE RADIO    /    PORCHLIGHT", 19, Palette.BarnDark, TextAnchor.MiddleCenter, FontStyle.Normal, new Vector2(.05f, .87f), new Vector2(.95f, .94f));
-            var heading = CreateText("Pause Title", panel.transform, "Farm paused", 46, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Normal, new Vector2(.05f, .7f), new Vector2(.95f, .87f));
-            heading.font = Resources.Load<Font>("Fonts/Rye-Regular") ?? _font;
-            Button resume = CreateButton("Resume", panel.transform, "Back to the rows", new Vector2(.18f, .56f), new Vector2(.82f, .67f), Palette.Barn, Palette.Cream, 20); resume.onClick.AddListener(Resume);
-            void Mix(string name, string caption, float y, float initial, UnityEngine.Events.UnityAction<float> set)
-            {
-                CreateText(name+" Label",panel.transform,caption,21,Palette.Ink,TextAnchor.MiddleLeft,FontStyle.Normal,
-                    new(.09f,y),new(.395f,y+.083f));
-                Slider slider = CreateSlider(name+" Volume",panel.transform,new(.41f,y),new(.79f,y+.083f),initial);
-                var level = CreateText(name+" Level",panel.transform,"",18,Palette.Ink,TextAnchor.MiddleRight,FontStyle.Normal,
-                    new(.806f,y),new(.92f,y+.083f));
-                void ShowLevel(float v) => level.text = v == 0 ? "Off" : $"{Mathf.Max(1,Mathf.RoundToInt(v*100))}%";
-                ShowLevel(initial);
-                slider.onValueChanged.AddListener(ShowLevel);
-                slider.onValueChanged.AddListener(set);
-            }
-            Mix("Music","Music",.435f,JuiceSystem.SavedMusicVolume,v => JuiceSystem.Instance.SetMusicVolume(v));
-            Mix("SFX","Effects",.328f,.8f,v => JuiceSystem.Instance.SetSfxVolume(v));
-            Mix("Ambient","Farm ambience",.221f,.28f,v => JuiceSystem.Instance.SetAmbientVolume(v));
-            Button restart = CreateButton("Restart", panel.transform, "New farm", new Vector2(.18f, .09f), new Vector2(.48f, .17f), Palette.Path, Palette.Ink, 16); restart.onClick.AddListener(() => GameManager.Instance.NewGame());
-            Button quit = CreateButton("Quit", panel.transform, "Quit", new Vector2(.52f, .09f), new Vector2(.82f, .17f), Palette.Path, Palette.Ink, 16); quit.onClick.AddListener(() => Application.Quit());
         }
 
         private Image _raidFade;
@@ -526,9 +507,10 @@ namespace SmokeYourHeartOut
         private Slider CreateSlider(string label, Transform parent, Vector2 anchorMin, Vector2 anchorMax, float value)
         {
             GameObject root = new(label, typeof(RectTransform), typeof(Slider)); root.transform.SetParent(parent, false); SetRect(root.GetComponent<RectTransform>(), anchorMin, anchorMax, Vector2.zero, Vector2.zero);
-            Image back = CreateImage("Background", root.transform, Palette.PanelLight, new Vector2(0, .32f), new Vector2(1, .68f), Vector2.zero, Vector2.zero); back.sprite = ProceduralArt.RoundedSprite; back.type = Image.Type.Sliced;
+            Image back = CreateImage("Background", root.transform, new Color32(37,23,29,255), new Vector2(0, .32f), new Vector2(1, .68f), Vector2.zero, Vector2.zero); back.sprite = ProceduralArt.RoundedSprite; back.type = Image.Type.Sliced;
             Image fill = CreateImage("Fill", back.transform, Palette.Gold, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero); fill.sprite = ProceduralArt.RoundedSprite; fill.type = Image.Type.Sliced;
-            Image handle = CreateImage("Handle", root.transform, Palette.Ink, new Vector2(.5f, .14f), new Vector2(.5f, .86f), new Vector2(-10, 0), new Vector2(10, 0)); handle.sprite = ProceduralArt.RoundedSprite; handle.type = Image.Type.Sliced;
+            Image handle = CreateImage("Handle", root.transform, Palette.Cream, new Vector2(.5f, .10f), new Vector2(.5f, .9f), new Vector2(-14, 0), new Vector2(14, 0)); handle.sprite = ProceduralArt.RoundedSprite; handle.type = Image.Type.Sliced;
+            CreateImage("Indicator",handle.transform,Palette.BarnDark,new(.42f,.17f),new(.58f,.83f),default,default).raycastTarget=false;
             Slider slider = root.GetComponent<Slider>(); slider.fillRect = fill.rectTransform; slider.handleRect = handle.rectTransform; slider.targetGraphic = handle; slider.minValue = 0f; slider.maxValue = 1f; slider.value = value;
             return slider;
         }

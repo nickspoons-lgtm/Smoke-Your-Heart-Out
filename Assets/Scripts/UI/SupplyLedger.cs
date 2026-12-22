@@ -44,8 +44,13 @@ namespace SmokeYourHeartOut
             Paper("Spine",new Color32(136,82,42,128),.4992f,.023f,.5008f,.986f);
             Paper("Masthead",Pine,.011f,.838f,.989f,.986f);
             Paper("Gold rule",Ochre,.011f,.833f,.989f,.84f);
-            var title=Print(cover,"Farm Supply",70,Palette.Cream,.04f,.85f,.56f,.974f);
+            var title=Print(cover,"Farm Supply",70,Palette.Cream,.04f,.85f,.389f,.974f);
             title.font=Resources.Load<Font>("Fonts/Rye-Regular") ?? _font;
+            var crest=CreateImage("Orchard mark",cover,Color.clear,new(.379f,.842f),new(.628f,.985f),default,default);
+            crest.raycastTarget=false;
+            TitleOrnament.Sprig(crest.transform,false);
+            TitleOrnament.Sprig(crest.transform,true);
+            TitleOrnament.Sunrise(crest.transform);
             _balance=Print(cover,"Balance",42,Ochre,.58f,.85f,.958f,.974f,TextAnchor.MiddleRight);
             Print(cover,"FIELDWORK   /   STORAGE",23,Umber,.042f,.763f,.47f,.827f);
             Print(cover,"EQUIPMENT   /   SUPPLIES",23,Umber,.535f,.763f,.956f,.827f);
@@ -64,6 +69,7 @@ namespace SmokeYourHeartOut
                 _benefits[item]=Print(row,"Effect",23,Umber,.151f,.087f,.704f,.489f);
                 var buy=CreateButton("Buy",row,"",new(.721f,.227f),new(.996f,.777f),Ochre,Pine,25);
                 var price=buy.GetComponentInChildren<Text>();
+                price.rectTransform.anchorMin=new(.045f,.05f);
                 price.resizeTextForBestFit=true;
                 price.resizeTextMaxSize=25;
                 price.resizeTextMinSize=14;
@@ -77,6 +83,7 @@ namespace SmokeYourHeartOut
             Paper("Footer rule",Umber,.035f,.136f,.965f,.139f);
             _receipt=Print(cover,"Counter",24,Pine,.042f,.041f,.716f,.127f);
             var close=CreateButton("Close Supply",cover,"TAB    Close",new(.745f,.043f),new(.965f,.119f),Pine,Palette.Cream,24);
+            TitleOrnament.Plate(close,true);
             close.onClick.AddListener(()=>SetShop(false));
         }
 
@@ -95,19 +102,26 @@ namespace SmokeYourHeartOut
             RefreshShop(game);
         }
 
-        static string Benefit(UpgradeType type,int level)
+        static string Benefit(UpgradeType type,int owned,int max)
         {
+            int next=Mathf.Min(owned+1,max);
+            string Change(System.Func<int,int> count)
+            {
+                int current=count(owned);
+                if(current==0 || owned==next) return count(next).ToString("N0");
+                return $"{current:N0} → {count(next):N0}";
+            }
             return type switch
             {
-                UpgradeType.Lungs => $"Up to {GameManager.LungBatch(level):N0} joints per hit",
-                UpgradeType.Rolling => $"Roll up to {GameManager.RollBatch(level):N0} at once",
-                UpgradeType.Harvesting => $"Sweep {GameManager.HarvestBatch(level)} plants    E",
-                UpgradeType.Bong => $"{GameManager.BongBatch(level)} bud per hit",
-                UpgradeType.Press => $"Barn table: {GameManager.PressBatch(level)} bud per press",
-                UpgradeType.Rig => $"Use up to {GameManager.DabBatch(level):N0} pressed",
-                UpgradeType.Tractor => $"Cut {GameManager.TractorBatch(level)} every {GameManager.TractorInterval(level):0.##} s",
-                UpgradeType.HarvestCrate => $"Hold {GameManager.CrateSize(level):N0} bud",
-                _ => $"Hold {GameManager.CaseSize(level):N0} joints"
+                UpgradeType.Lungs => $"{Change(GameManager.LungBatch)} joints per hit",
+                UpgradeType.Rolling => $"{Change(GameManager.RollBatch)} per roll",
+                UpgradeType.Harvesting => $"{Change(GameManager.HarvestBatch)} plants per sweep",
+                UpgradeType.Bong => $"{Change(GameManager.BongBatch)} bud per hit",
+                UpgradeType.Press => $"{Change(GameManager.PressBatch)} bud per press",
+                UpgradeType.Rig => $"{Change(GameManager.DabBatch)} pressed per dab",
+                UpgradeType.Tractor => $"{Change(GameManager.TractorBatch)} plants every {GameManager.TractorInterval(next):0.##} s",
+                UpgradeType.HarvestCrate => $"{Change(GameManager.CrateSize)} bud capacity",
+                _ => $"{Change(GameManager.CaseSize)} joint capacity"
             };
         }
 
@@ -126,7 +140,7 @@ namespace SmokeYourHeartOut
                 int cost=supply ? GameManager.TobaccoPrice : game.UpgradeCost(type);
                 bool available=!done && !locked && game.Data.vibes>=cost;
                 _levels[i].text=supply ? $"{owned:N0} left" : $"{owned} / {max}";
-                _benefits[i].text=supply ? "15 s speed boost   ·   T" : Benefit(type,Mathf.Min(owned+1,max));
+                _benefits[i].text=supply ? "15 s speed boost   ·   T" : Benefit(type,owned,max);
                 _upgradeButtonTexts[i].text=done ? "Maxed" : locked ? "Needs press" : $"{cost:N0} vibes";
                 _upgradeButtons[i].interactable=available;
                 _upgradeButtons[i].image.color=available ? Ochre : done ? new Color32(166,208,166,255) : new Color32(222,204,174,255);
