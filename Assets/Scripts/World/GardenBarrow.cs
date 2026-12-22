@@ -32,7 +32,7 @@ namespace SmokeYourHeartOut
             if(game.World.Pickup.Driving)return;
             if(d.hauling<2)
             {
-                game.HUD.Toast(game.Data.hauling==0?"Buy the bucket at the barn ledger first.":"Press E beside the wheelbarrow to buy it.");
+                game.HUD.Toast(game.Data.hauling==0?"Buy the bucket at the barn ledger first.":"Press F beside the wheelbarrow to buy it.");
                 return;
             }
             if(!d.pushingBarrow && !Near(game.Player.transform.position))

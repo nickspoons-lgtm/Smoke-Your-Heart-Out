@@ -135,7 +135,7 @@ namespace SmokeYourHeartOut
             PlayTone(160f + shake * 14f, .075f);
         }
 
-        public void PlayHarvest() => PlayAction(_harvestClip, .82f, .96f, 1.05f);
+        public void PlayHarvest(bool saw=false) => PlayAction(_harvestClip,saw?.29f:.82f,saw?.79f:.96f,saw?.86f:1.05f);
         public void PlayRoll() => PlayAction(_rollClip, .7f, .96f, 1.04f);
         public void PlaySmoke(bool bong) => PlayAction(bong ? _bongClip : _jointClip, .76f, .97f, 1.03f);
         public void PlayPress() => PlayAction(_pressClip, .9f, .96f, 1.02f);

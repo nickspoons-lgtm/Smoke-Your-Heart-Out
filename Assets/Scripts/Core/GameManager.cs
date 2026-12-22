@@ -21,7 +21,23 @@ namespace SmokeYourHeartOut
         public int RollLimit(int rank)=>(CaseSize(rank)+BucketBonus)*CarryFactor;
         public int BucketBonus=>Data.hauling>0?5:0;
         public int CarryFactor => Data.hauling==2 && Data.pushingBarrow?2:1;
-        public SmokeTool SelectedSmokeTool => Data.selectedSmokeTool == (int)SmokeTool.Bong ? SmokeTool.Bong : SmokeTool.Joint;
+        public SmokeTool SelectedSmokeTool => Data.selectedSmokeTool switch
+        {
+            1 when Data.bong>0=>SmokeTool.Bong,
+            2 when Data.rig>0=>SmokeTool.Rig,
+            _=>SmokeTool.Joint
+        };
+        public void CycleSmokeTool(int direction)
+        {
+            int current=(int)SelectedSmokeTool;
+            for(int step=1;step<3;step++)
+            {
+                var candidate=(SmokeTool)((current+(direction>0?step:-step)+3)%3);
+                if(candidate==SmokeTool.Bong && Data.bong<1 || candidate==SmokeTool.Rig && Data.rig<1)continue;
+                SelectSmokeTool(candidate);
+                return;
+            }
+        }
 
         public event Action StateChanged;
         private float _autosave;
@@ -153,8 +169,9 @@ namespace SmokeYourHeartOut
             if (Data.bud + Data.goldenBud >= HarvestCapacity) { HUD.Toast("Crate full. Roll, smoke or upgrade storage."); return false; }
             int count = GatherFacing(Player.transform.position, HarvestRange(Data.harvesting), HarvestBatch(Data.harvesting), out var pos, out int gold, Player.transform.forward);
             if (count == 0) { if(FarmCoop.Guest)return Coop && Coop.Waiting; HUD.Toast("Move closer to a plant."); return false; }
-            JuiceSystem.Instance.PlayHarvest();
-            JuiceSystem.Instance.Punch(.13f, 7f, Palette.LeafLight);
+            bool saw=Data.harvesting>ForkLimit;
+            JuiceSystem.Instance.PlayHarvest(saw);
+            JuiceSystem.Instance.Punch(saw?.045f:.13f,saw?2f:7f,Palette.LeafLight);
             HUD.ShowHarvest(pos,count,gold>0);
             if (gold > 0) HUD.PopCenter($"GOLDEN PLANT  +{gold * MillionPlantFieldRenderer.GoldenPlantValue:N0}", Palette.Gold);
             Notify(); return true;
@@ -285,6 +302,7 @@ namespace SmokeYourHeartOut
 
         public bool Smoke()
         {
+            if(SelectedSmokeTool==SmokeTool.Rig)return Dab();
             bool usingBong = SelectedSmokeTool == SmokeTool.Bong;
             bool goldenJoint = !usingBong && Data.goldenJoints > 0;
             if (usingBong && Data.bong < 1) { HUD.Toast("Buy a bong first, or press 1 for joints."); return false; }
@@ -306,10 +324,11 @@ namespace SmokeYourHeartOut
 
         public void SelectSmokeTool(SmokeTool tool)
         {
-            if (tool == SmokeTool.Bong && Data.bong < 1) { HUD.Toast("Buy a bong at Farm Supply first."); return; }
+            if (tool == SmokeTool.Bong && Data.bong < 1) { HUD.Toast("Buy a bong at After Hours Lab."); return; }
+            if(tool==SmokeTool.Rig && Data.rig<1){HUD.Toast("Buy the rig at After Hours Lab.");return;}
             if (SelectedSmokeTool == tool) return;
             Data.selectedSmokeTool = (int)tool;
-            HUD.Toast(tool == SmokeTool.Bong ? "Bong equipped — smokes loose bud." : "Joint equipped — smokes rolled joints.");
+            HUD.Toast(tool==SmokeTool.Rig?"Dab rig equipped. Uses concentrate.":tool == SmokeTool.Bong ? "Bong equipped — smokes loose bud." : "Joint equipped — smokes rolled joints.");
             Notify();
         }
 
@@ -363,7 +382,7 @@ namespace SmokeYourHeartOut
                 if(AtRoller)return 2;
                 if(AtPress)return 3;
                 if(World.Barrow && !Data.pushingBarrow && World.Barrow.Near(p))return 8;
-                if(World.Pickup && World.Pickup.Near(p))return 4;
+                if((World.Shop.TruckDesk-p).sqrMagnitude<6.76f || (World.Pickup && World.Pickup.Near(p)))return 4;
                 if((p-World.LoaderSpot).sqrMagnitude<20.25f)return 5;
                 if(p.z>-15.45f && p.z<-11.72f && p.x>-22.42f && p.x<-16.64f)
                     return p.x>-19.96f?6:7;
@@ -371,7 +390,7 @@ namespace SmokeYourHeartOut
             }
         }
         public bool AtCounter => InsideShop && World.Shop.InReach(Player.View) && World.Pickup?.Driving!=true;
-        public const string SupplyHint = "Go inside the red barn and press E at the ledger.";
+        public const string SupplyHint = "Go inside the red barn and press F at the ledger.";
 
         public void BuyTobacco()
         {
@@ -386,6 +405,7 @@ namespace SmokeYourHeartOut
             if (Boosted) return false;
             if (Data.tobacco < 1) { HUD.Toast("Buy Rush Tobacco at Farm Supply."); return false; }
             Data.tobacco--; AdrenalineSeconds = BoostDuration;
+            Player.PlaySmokeAnimation(false,false,1,true);
             JuiceSystem.Instance.PlayAdrenaline();
             JuiceSystem.Instance.Punch(.28f, 12f, Palette.Orange); HUD.PopCenter("ADRENALINE!", Palette.Orange); Notify(); return true;
         }

@@ -55,24 +55,37 @@ namespace SmokeYourHeartOut
             }
             for(int i=0;i<teeth.Length;i++)
                 teeth[i]=RoundedPart(bar,"Cutter",Vector3.zero,new(.04f,.018f,.016f),i%2==0?metal:rubber);
-            motor=Root.gameObject.AddComponent<AudioSource>();
-            whine=AudioClip.Create("Saw sweep",17640,1,44100,false);
-            float[] samples=new float[17640];
-            float phase=0;
+            motor=parent.gameObject.AddComponent<AudioSource>();
+            motor.loop=true;
+            motor.playOnAwake=false;
+            motor.volume=0;
+            whine=AudioClip.Create("Low orchard motor",44100,1,44100,false);
+            float[] samples=new float[44100];
             for(int i=0;i<samples.Length;i++)
             {
-                float t=i/(float)samples.Length;
-                phase+=.024f+.03f*Mathf.Sin(t*Mathf.PI);
-                samples[i]=Mathf.Sin(t*Mathf.PI)*(.55f*Mathf.Sin(phase)+.24f*Mathf.Sin(phase*2)+.14f*Mathf.Sin(phase*5));
+                float turn=2*Mathf.PI*i/samples.Length;
+                float phase=turn*92+.24f*Mathf.Sin(3*turn)+.12f*Mathf.Sin(11*turn);
+                samples[i]=(.94f+.06f*Mathf.Sin(7*turn))*(.55f*Mathf.Sin(phase)+.16f*Mathf.Sin(phase*2)+.06f*Mathf.Sin(phase*3));
             }
-            whine.SetData(samples,0);motor.clip=whine;motor.playOnAwake=false;
+            whine.SetData(samples,0);
+            motor.clip=whine;
             Root.gameObject.SetActive(false);
         }
+        float settleAt,drive;
         public void Rev(int tier)
         {
-            motor.volume=JuiceSystem.Instance.SfxVolume*.38f;
-            motor.pitch=1.13f+.095f*tier;
-            motor.Play();
+            settleAt=Time.unscaledTime+.34f;
+            drive=.98f+.019f*tier;
+            if(!motor.isPlaying)motor.Play();
+        }
+        public void TickMotor()
+        {
+            if(!motor.isPlaying)return;
+            bool cutting=Time.unscaledTime<settleAt && Time.timeScale>0;
+            float gain=cutting?.155f*JuiceSystem.Instance.SfxVolume:0;
+            motor.volume=Mathf.MoveTowards(motor.volume,gain,Time.unscaledDeltaTime*(cutting?1.15f:.41f));
+            motor.pitch=Mathf.MoveTowards(motor.pitch,cutting?drive:.88f,Time.unscaledDeltaTime*.6f);
+            if(!cutting && motor.volume<=0)motor.Stop();
         }
         public Vector3 Sweep(float p,float lift,int tier)
         {
@@ -84,8 +97,8 @@ namespace SmokeYourHeartOut
                     3=>new(.039f,.51f,.395f),_=>new(.78f,.042f,.02f)};
             }
             float sweep=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.14f,.65f,p));
-            Root.localPosition=Vector3.Lerp(new(.24f,-.84f,.49f),new(.22f-.1f*sweep,-.23f+.003f*Mathf.Sin(81*p),.67f),lift);
-            Root.localRotation=Quaternion.Euler(-28+12*sweep,-32-36*sweep,23+19*sweep);
+            Root.localPosition=Vector3.Lerp(new(.24f,-.84f,.49f),new(.22f-.1f*sweep,-.23f+.001f*Mathf.Sin(37*p),.67f),lift);
+            Root.localRotation=Quaternion.Euler(-25+7*sweep,-38-23*sweep,25+11*sweep);
             for(int i=0;i<teeth.Length;i++)
             {
                 float arc=Mathf.PI*.06f;

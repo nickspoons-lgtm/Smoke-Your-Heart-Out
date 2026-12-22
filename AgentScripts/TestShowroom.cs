@@ -44,7 +44,7 @@ if(d.autoRoller!=8)throw new System.Exception("Roller");
 open(-39.18f,-12.22f,3);
 buy();tab();buy();
 if(!d.portablePress || d.press!=1)throw new System.Exception("Press");
-open(-27,-10.67f,4);
+open(-30.44f,-9.41f,4);
 tab();
 if(UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().interactable)throw new System.Exception("Tires early");
 UnityEngine.GameObject.Find("Main catalog").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();

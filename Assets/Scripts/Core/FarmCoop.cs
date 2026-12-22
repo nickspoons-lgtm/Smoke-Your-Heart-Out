@@ -285,7 +285,7 @@ namespace SmokeYourHeartOut
                     if(regular+rare>0)
                     {
                         g.HUD.ShowHarvest(point,regular+rare,rare>0);
-                        JuiceSystem.Instance.PlayHarvest();
+                        JuiceSystem.Instance.PlayHarvest(g.Data.harvesting>GameManager.ForkLimit);
                         JuiceSystem.Instance.LeafBurst(point+Vector3.up,10,rare>0);
                         g.Notify();
                     }

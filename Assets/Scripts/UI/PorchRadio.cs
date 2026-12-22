@@ -88,7 +88,7 @@ namespace SmokeYourHeartOut
                 {
                     label.rectTransform.anchorMin=new(.063f,y+.028f);
                     var note=FieldText(controls,"Streamer-safe music",20,Ochre,.063f,y-.02f,.347f,y+.033f);
-                    note.text="Free for streams & videos";
+                    note.text="Copyright free";
                 }
                 var slider=CreateSlider(name+" Volume",controls,new(.349f,y),new(.825f,y+.097f),initial);
                 var level=FieldText(controls,name+" Level",26,Ochre,.836f,y,.939f,y+.097f,TextAnchor.MiddleRight);

@@ -154,7 +154,7 @@ namespace SmokeYourHeartOut
             if(!Driving)
             {
                 if(!Near(player.transform.position))return false;
-                if(game.Data.truck<1){game.HUD.Toast("Press E beside the pickup to open its catalog.");return false;}
+                if(game.Data.truck<1){game.HUD.Toast("Press F beside the pickup to open its catalog.");return false;}
                 controller.enabled=false;
                 Driving=true;
                 slip=speed=steer=orbit=0;

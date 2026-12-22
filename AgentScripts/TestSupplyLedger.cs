@@ -18,6 +18,7 @@ try
     UnityEngine.Canvas.ForceUpdateCanvases();
     for(int i=0;i<rows.Length;i++)
     {
+        if(!rows[i])continue;
         var rt=(UnityEngine.RectTransform)rows[i].transform;
         var pointer=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
         pointer.position=UnityEngine.RectTransformUtility.WorldToScreenPoint(null,rt.TransformPoint(rt.rect.center));
@@ -31,17 +32,13 @@ try
         cases++;
     }
     if(!buttons[10].interactable)throw new System.Exception("Ticket gated");
-    rows[4].OnPointerEnter(null);
-    buttons[4].onClick.Invoke();
-    if(d.press!=0 || d.vibes!=125)throw new System.Exception("Ledger sold press");
-    d.harvesting=2;d.rolling=2;d.lungs=8;
-    refresh();
-    rows[1].OnPointerEnter(null);
-    if(!note.text.Contains("case holds 3"))throw new System.Exception("Case limit");
-    rows[0].OnPointerEnter(null);
-    if(buttons[0].interactable || !price.text.Contains("Fully"))throw new System.Exception("Max tier");
+    if(cases!=8 || rows[4] || rows[14])throw new System.Exception("Equipment listed");
+    buttons[15].onClick.Invoke();
+    if(rows[15].gameObject.activeSelf || d.vibes!=116)throw new System.Exception("Bucket");
+    d.lungs=8;refresh();
+    if(rows[0].gameObject.activeSelf)throw new System.Exception("Maxed row");
     h.SetShop(false);h.SetShop(true);
-    if(!note.text.Contains("display") || !price.text.Contains("gold"))throw new System.Exception("Reopen");
+    if(!note.text.Contains("Point") || !price.text.Contains("gold"))throw new System.Exception("Reopen");
 }
 finally
 {

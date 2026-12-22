@@ -4,6 +4,23 @@ namespace SmokeYourHeartOut
 {
     public static class GameBootstrap
     {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        internal static void NativeDisplay()
+        {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if(Application.isBatchMode)return;
+            var display=Screen.mainWindowDisplayInfo;
+            int w=display.width, h=display.height;
+            if(w<=0 || h<=0)
+            {
+                w=Screen.currentResolution.width;
+                h=Screen.currentResolution.height;
+            }
+            if(w>0 && h>0)
+                Screen.SetResolution(w,h,FullScreenMode.FullScreenWindow);
+#endif
+        }
+
         internal static void SwitchFarm(bool guest)
         {
             if(GameManager.Instance.Started || FarmCoop.Enabled)return;

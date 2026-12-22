@@ -83,6 +83,7 @@ namespace SmokeYourHeartOut
         {
             GameManager game = GameManager.Instance;
             if (game == null || game.RaidActive) return;
+            if(Input.GetKeyDown(KeyCode.F11))GameBootstrap.NativeDisplay();
             if(game.Coop)RefreshCoop(game);
             if (_intro && !FarmCoop.Guest && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
                 StartGameFromUI();
@@ -242,8 +243,8 @@ namespace SmokeYourHeartOut
             Button pause = CreateButton("Pause Button", hud, "II", new(.942f,.932f), new(.976f,.976f), Palette.Ink, Palette.Cream, 24);
             pause.onClick.AddListener(TogglePause);
             _vibesText = FieldText(hud, "Vibes", 29, Palette.Gold, .65f,.878f,.976f,.929f, TextAnchor.MiddleRight);
-            _workKeys=FieldText(hud, "Harvest Keys", 26, Palette.Cream, .024f,.069f,.241f,.113f);
-            _workKeys.text = "E   Cut       R   Roll       LMB   Smoke";
+            _workKeys=FieldText(hud, "Harvest Keys", 21, Palette.Cream, .024f,.069f,.241f,.113f);
+            _workKeys.text = "E  Cut    R  Roll    Wheel  Tool    RMB  Use";
             BuildHarvestDisplay(hud);
             Button shop = CreateButton("Supply Button", hud, "Farm supply", new(.817f,.031f), new(.977f,.093f), Palette.Gold, Palette.Ink, 26);
             _supplyLabel = shop.GetComponentInChildren<Text>();
@@ -256,8 +257,8 @@ namespace SmokeYourHeartOut
             beltBacking=FieldIllustration.Add(belt.transform,-4,Vector2.zero,Vector2.one);
             _jointWidget = CreateEquipmentWidget(belt.transform, 0, "1   Joint", Palette.Gold);
             _bongWidget = CreateEquipmentWidget(belt.transform, 1, "2   Bong", Palette.Sky);
-            _pressWidget = CreateEquipmentWidget(belt.transform, 2, "F   Pocket", Palette.Orange);
-            _rigWidget = CreateEquipmentWidget(belt.transform, 3, "Q   Dab rig", Palette.Purple);
+            _pressWidget = CreateEquipmentWidget(belt.transform, 2, "4   Pocket", Palette.Orange);
+            _rigWidget = CreateEquipmentWidget(belt.transform, 3, "3   Dab rig", Palette.Purple);
             _rollerStatus=FieldText(hud,"Auto roller",24,Palette.Cream,.025f,.79f,.34f,.843f);
             _reserveStatus=FieldText(hud,"Bud reserve",24,Palette.Cream,.025f,.738f,.375f,.78f);
             var rollerTrack=CreateImage("Roller track",hud,Palette.Ink,new(.026f,.783f),new(.17f,.79f),default,default);
@@ -335,24 +336,24 @@ namespace SmokeYourHeartOut
                 cutter=$"     {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}";
             }
             _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake     G   Exit     M   Map{cutter}" :
-                truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":"E    Truck catalog") : "";
+                truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":"F    Truck catalog") : "";
             bool atBarn=game.AtBarn;
             if(!driving && game.World.Barrow)
             {
                 if(game.Data.pushingBarrow && _driveHint.text.Length==0)
                     _driveHint.text="Wheelbarrow   x2 storage      H    Return to barn";
                 else if(!game.Data.pushingBarrow && game.World.Barrow.Near(game.Player.transform.position))
-                    _driveHint.text=game.Data.hauling<2?"E    Wheelbarrow catalog":"H    Push wheelbarrow   ·   Double bud and joint storage";
+                    _driveHint.text=game.Data.hauling<2?"F    Wheelbarrow catalog":"H    Push wheelbarrow   ·   Double bud and joint storage";
             }
             if(!driving && game.InsideShop)
                 _driveHint.text=game.DisplaySide switch
                 {
-                    1=>"E    Inspect field tools",
-                    _=>game.AtCounter?"E    Open upgrade ledger":"Visit the counter or field tools rack"
+                    1=>"F    Inspect field tools",
+                    _=>game.AtCounter?"F    Open upgrade ledger":"Visit the counter or field tools rack"
                 };
             _supplyLabel.transform.parent.gameObject.SetActive(!driving && (atBarn || game.Data.barnTickets>0));
             _supplyLabel.text = trip > 0 ? $"{(game.AtBarn ? "Field" : "Barn")}    {trip:P0}"
-                : game.AtPress && game.Data.press>0 ? "Hold F   Press bud"
+                : game.AtPress && game.Data.press>0 ? "Hold E   Press bud"
                 : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : game.InsideShop ? "Farm Supply" : "Shop inside barn") : $"Hold B   Barn  ×{game.Data.barnTickets}";
             if (_weather == null) _weather = FindFirstObjectByType<DayNightWeather>();
             string weather = _weather != null ? _weather.WeatherName : "CLEAR";
@@ -379,12 +380,10 @@ namespace SmokeYourHeartOut
             if(!driving && station>0)
             {
                 string action=station==2 && d.autoRoller>0?"     X   Load     Shift X   Unload     Z   Collect":
-                    station==3 && d.press>0?"     F   Press bud":station==4 && d.truck>0?"     G   Drive":
+                    station==3 && d.press>0?"     E   Press bud":station==4 && d.truck>0 && truck.Near(game.Player.transform.position)?"     G   Drive":
                     station==8 && d.hauling==2?"     H   Push":"";
-                _driveHint.text="E    "+StationNames[station]+" catalog"+action;
+                _driveHint.text="F    "+StationNames[station]+" catalog"+action;
             }
-            else if(!driving && game.InsideShop && game.World.Shop.DisplayInReach(game.Player.View)<0)
-                _driveHint.text="Tires are sold beside the green pickup";
             _pocket.text = $"Bud   {load:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "") + (full?"    FULL":"");
             _crateMeter.Meter(load,game.HarvestCapacity,full);
             _pocket.color = full ? Palette.Gold : Color.white;
@@ -402,7 +401,7 @@ namespace SmokeYourHeartOut
             SetTool(0, game.SelectedSmokeTool == SmokeTool.Joint, true, d.joints+d.goldenJoints, capacity);
             SetTool(1, game.SelectedSmokeTool == SmokeTool.Bong, d.bong>0, d.bud, bowl);
             SetTool(2, game.PortablePhase>=0, d.portablePress, d.bud, pressCost);
-            SetTool(3, false, d.rig>0, d.concentrate, Mathf.Max(1,GameManager.DabBatch(d.rig)));
+            SetTool(3, game.SelectedSmokeTool==SmokeTool.Rig, d.rig>0, d.concentrate, Mathf.Max(1,GameManager.DabBatch(d.rig)));
             GameObject adrenaline = _adrenalineText.transform.parent.gameObject;
             bool boosted = game.AdrenalineSeconds > 0f;
             adrenaline.SetActive(boosted);

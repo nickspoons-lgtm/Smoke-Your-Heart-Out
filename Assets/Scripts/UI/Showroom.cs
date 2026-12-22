@@ -6,17 +6,6 @@ namespace SmokeYourHeartOut
     public sealed partial class GameHUD
     {
         static readonly string[] StationNames={"","Field tools","Auto roller","Press","Truck","Tractor","Bong","Dab rig","Wheelbarrow"};
-        static readonly string[] Locations={"","Tool rack","Roller","Press table","Pickup","Loader","Lab","Lab","Barrow"};
-        static readonly string[] Directions={
-            "", "Face the field tools inside the barn and press E.",
-            "Press E at the roller to the left of the barn doors.",
-            "Press E at the press table to the right of the barn doors.",
-            "Press E beside the green truck. Tires are in its second tab.",
-            "Press E at the parked loader past the glass workshop.",
-            "Press E beside the bong at After Hours Lab, past the truck.",
-            "Press E beside the rig at After Hours Lab, past the truck.",
-            "Press E at the teal wheelbarrow past the press table."
-        };
         static readonly int[] MainOffer={-1,2,13,4,12,6,3,5,15};
         static int SecondOffer(int id)=>id==4?14:id==3?16:-1;
         static int Dealer(int item,GameManager game)=>item switch
@@ -24,6 +13,8 @@ namespace SmokeYourHeartOut
             2=>1,13=>2,4 or 16=>3,12 or 14=>4,6=>5,3=>6,5=>7,15 when game.Data.hauling>0=>8,_=>0
         };
         int _side, _selectedOffer;
+        FieldIllustration _catalogArt;
+        Text _catalogKind;
         GameObject _tag;
         Text _offer,_wallet,_price,_status,_note;
         readonly Text[] tierNames=new Text[8],tierDetails=new Text[8],tierCosts=new Text[8];
@@ -61,6 +52,12 @@ namespace SmokeYourHeartOut
         {
             _tag=CreatePanel("Equipment catalog",_shopRoot.transform,Palette.Cream,new(.521f,.075f),new(.954f,.925f),default,default);
             var t=_tag.transform;
+            var grain=new GameObject("Rag paper",typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage)).GetComponent<RawImage>();
+            grain.transform.SetParent(t,false);
+            SetRect(grain.rectTransform,Vector2.zero,Vector2.one,default,default);
+            grain.texture=Resources.Load<Texture2D>("Textures/Generated/LedgerPaper");
+            grain.color=new Color(1,1,1,.54f);
+            grain.raycastTarget=false;
             CreateImage("Cover",t,Pine,new(0,.793f),Vector2.one,default,default);
             CreateImage("Binding",t,Umber,Vector2.zero,new(.012f,1),default,default);
             Text Line(string label,int size,Color ink,float l,float b,float r,float h,TextAnchor align=TextAnchor.MiddleLeft)
@@ -71,7 +68,9 @@ namespace SmokeYourHeartOut
                 text.resizeTextMaxSize=size;
                 return text;
             }
-            _offer=Line("Catalog",41,Palette.Cream,.055f,.889f,.626f,.987f);
+            _catalogArt=FieldIllustration.Add(t,13,new(.021f,.887f),new(.163f,.998f));
+            _catalogKind=Line("Department",24,Ochre,.056f,.796f,.926f,.89f);
+            _offer=Line("Catalog",39,Palette.Cream,.17f,.889f,.626f,.987f);
             _offer.font=Resources.Load<Font>("Fonts/Rye-Regular");
             _wallet=Line("Funds",27,Ochre,.63f,.89f,.95f,.98f,TextAnchor.MiddleRight);
             _mainPage=CreateButton("Main catalog",t,"Equipment",new(.05f,.811f),new(.48f,.884f),Ochre,Pine,25);
@@ -111,6 +110,20 @@ namespace SmokeYourHeartOut
             int first=item==15?1:0;
             int alt=SecondOffer(_side);
             _offer.text=StationNames[_side];
+            _catalogArt.DisplayProduct(item==15?17:Symbols[item]);
+            if(item==2)_catalogArt.ForkPreview(level+1);
+            _mainPage.gameObject.SetActive(alt>=0);
+            _catalogKind.gameObject.SetActive(alt<0);
+            _catalogKind.text=doneLabel(level,max,item);
+            string doneLabel(int current,int cap,int id)=>current>=cap?"All upgrades fitted":
+                id==15?"Field storage":current==0?"Base model and upgrades":$"Fitted    {current} / {cap}";
+            var sheet=(RectTransform)_tag.transform;
+            float height=.85f-.054f*(8-(max-first));
+            sheet.anchorMin=new(.521f,.5f-height*.5f);
+            sheet.anchorMax=new(.954f,.5f+height*.5f);
+            float rowH=Mathf.Min(.127f,.55f/(max-first));
+            float rowTop=.77f;
+            if(max-first==1)rowTop=.62f;
             _wallet.text=$"{d.vibes:N0} vibes";
             _mainPage.GetComponentInChildren<Text>().text=_side==4?"Truck & cutter":_side==3?"Barn press":"Equipment   /   Prices";
             _mainPage.image.color=item==alt?Palette.Cream:Ochre;
@@ -126,6 +139,11 @@ namespace SmokeYourHeartOut
                     tierNames[i].text=tierDetails[i].text=tierCosts[i].text="";
                     continue;
                 }
+                float y=rowTop-i*rowH;
+                SetRect(paperRows[i].rectTransform,new(.032f,y-rowH*.92f),new(.979f,y),default,default);
+                SetRect(tierNames[i].rectTransform,new(.051f,y-rowH*.9f),new(.293f,y),default,default);
+                SetRect(tierDetails[i].rectTransform,new(.304f,y-rowH*.9f),new(.76f,y),default,default);
+                SetRect(tierCosts[i].rectTransform,new(.766f,y-rowH*.9f),new(.95f,y),default,default);
                 paperRows[i].color=rank==level?Ochre:rank<level?new Color32(187,213,175,255):
                     i%2==0?new Color32(226,203,163,130):Color.clear;
                 tierNames[i].text=item switch
@@ -143,15 +161,15 @@ namespace SmokeYourHeartOut
             _note.text=item switch
             {
                 2=>"Hold E in the field. The best tool equips automatically.",
-                3=>"Select with 2. Hold left mouse to smoke loose bud.",
-                4=>"Hold F at this table. Upgrades also improve the pocket press.",
-                5=>"Press Q to use concentrate from the press.",
+                3=>"Select with 2. Hold right mouse to smoke loose bud.",
+                4=>"Hold E at this table. Upgrades also improve the pocket press.",
+                5=>"Select with 3. Hold right mouse to use concentrate.",
                 6=>"Harvests automatically while your crate has space.",
                 12=>"G to drive. Hold E to cut with a rear cutter.",
                 13=>"X loads, Shift X unloads, Z collects. V pauses the machine.",
                 14=>"Improves braking and cornering in clear weather and rain.",
                 15=>"Press H to push or return it. Doubles crate and case space.",
-                _=>"Hold F in the field. Shares the barn press batch size."
+                _=>"Hold 4 in the field. Shares the barn press batch size."
             };
             string prerequisite=item switch
             {

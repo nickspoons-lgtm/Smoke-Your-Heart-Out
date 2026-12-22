@@ -8,7 +8,7 @@ var buttons=(UnityEngine.UI.Button[])g.HUD.GetType().GetField("_upgradeButtons",
 var upgrade=SmokeYourHeartOut.UpgradeType.Traction;
 d.vibes=150000;
 g.BuyUpgrade(upgrade);
-if(d.traction!=0 || d.vibes!=150000 || buttons[14].interactable)throw new System.Exception("No pickup");
+if(d.traction!=0 || d.vibes!=150000 || buttons[14]!=null)throw new System.Exception("No pickup");
 g.HUD.SetShop(false);g.Player.transform.position=new UnityEngine.Vector3(-27f,.1f,-10.67f);g.Player.transform.rotation=UnityEngine.Quaternion.Euler(0,180,0);g.Player.View.localRotation=UnityEngine.Quaternion.identity;g.HUD.SetShop(true);
 UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();UnityEngine.GameObject.Find("Accessories").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 for(int tier=1;tier<=4;tier++)

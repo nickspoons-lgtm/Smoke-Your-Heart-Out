@@ -48,5 +48,5 @@ namespace SmokeYourHeartOut
     }
 
     public enum UpgradeType { Lungs, Rolling, Harvesting, Bong, Press, Rig, Tractor, HarvestCrate, JointCase, Tobacco, Truck, AutoRoller, Traction, Hauling, PortablePress }
-    public enum SmokeTool { Joint, Bong }
+    public enum SmokeTool { Joint, Bong, Rig }
 }

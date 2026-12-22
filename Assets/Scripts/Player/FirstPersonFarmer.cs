@@ -30,6 +30,8 @@ namespace SmokeYourHeartOut
             if (_lagoon != null) Destroy(_lagoon);
             if (_orchid != null) Destroy(_orchid);
             if (_emberHeat != null) Destroy(_emberHeat);
+            if(_wrap)Destroy(_wrap);
+            if(_blunt)Destroy(_blunt);
             if (_jointPaperMaterial) Destroy(_jointPaperMaterial);
             if (_goldJointMaterial) Destroy(_goldJointMaterial);
             if (_char) Destroy(_char.GetComponent<Renderer>().sharedMaterial);
@@ -47,7 +49,11 @@ namespace SmokeYourHeartOut
         private Quaternion _leftArmHomeRotation, _rightArmHomeRotation;
         private float _harvestAnimation, _rollAnimation, _smokeAnimation, _smokeAnimationTotal, _dabAnimation;
         private bool _usingBong;
-        private bool _usingGoldenJoint;
+        private bool _usingGoldenJoint,_tobaccoDraw;
+        private Material _wrap;
+        private Mesh _blunt;
+        private MeshFilter _wrapper;
+        private Transform _seam;
         private MeshRenderer _jointRenderer;
         private Material _jointPaperMaterial, _goldJointMaterial;
         private int _drawPower;
@@ -162,6 +168,7 @@ namespace SmokeYourHeartOut
 
         private void Update()
         {
+            _saw?.TickMotor();
             if(_opening)
             {
                 _openingClock+=Time.unscaledDeltaTime;
@@ -244,28 +251,36 @@ namespace SmokeYourHeartOut
             Camera camera = View.GetComponent<Camera>(); camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, game.Boosted ? 84f : (speed > 7f ? 77f : 72f), Time.deltaTime * 6f);
 
             _actionCooldown -= Time.deltaTime * (game.Boosted ? 1.5f : 1f);
-            if((game.InsideShop || game.DisplaySide!=0) && Input.GetKey(KeyCode.E))
+            if(Input.GetKeyDown(KeyCode.F))
             {
-                if(Input.GetKeyDown(KeyCode.E))game.HUD.SetShop(true);
+                game.HUD.SetShop(true);
                 return;
             }
-            if (Input.GetKeyDown(KeyCode.Alpha1)) game.SelectSmokeTool(SmokeTool.Joint);
-            if (Input.GetKeyDown(KeyCode.Alpha2)) game.SelectSmokeTool(SmokeTool.Bong);
+            float scroll=Input.mouseScrollDelta.y;
+            if(Mathf.Abs(scroll)>.01f)game.CycleSmokeTool(scroll<0?1:-1);
+            if(Input.GetKeyDown(KeyCode.Alpha1))game.SelectSmokeTool(SmokeTool.Joint);
+            if(Input.GetKeyDown(KeyCode.Alpha2))game.SelectSmokeTool(SmokeTool.Bong);
+            if(Input.GetKeyDown(KeyCode.Alpha3))game.SelectSmokeTool(SmokeTool.Rig);
             if (_actionCooldown <= 0f)
             {
-                if (Input.GetKey(KeyCode.E) && game.Data.bud + game.Data.goldenBud < game.HarvestCapacity)
+                if((game.AtPress && Input.GetKey(KeyCode.E)) || (game.Data.portablePress && Input.GetKey(KeyCode.Alpha4)))
+                {
+                    if(game.Press())_actionCooldown=BarnPress.Duration;
+                    else _actionCooldown=.25f;
+                }
+                else if (Input.GetKey(KeyCode.E) && game.Data.bud + game.Data.goldenBud < game.HarvestCapacity)
                 {
                     BeginHarvest(game);
                 }
                 else if (Input.GetKeyDown(KeyCode.E)) game.HUD.Toast("Harvest crate full. Roll some joints or upgrade storage.");
                 else if (Input.GetKey(KeyCode.R) && game.Roll()) _actionCooldown = _rollTotal;
-                else if (Input.GetMouseButton(0) && game.Smoke()) _actionCooldown = _smokeAnimationTotal;
-                else if (Input.GetKeyDown(KeyCode.F) || (Input.GetKey(KeyCode.F) && game.CanPressHere && game.Data.press>0 && game.Data.bud>0))
+                else if(Input.GetMouseButton(1) || Input.GetMouseButton(0))
                 {
-                    if (game.Press()) _actionCooldown = BarnPress.Duration;
+                    if(game.Smoke())_actionCooldown=game.SelectedSmokeTool==SmokeTool.Rig?DabTime:_smokeAnimationTotal;
+                    else _actionCooldown=.18f;
                 }
                 else if (Input.GetKey(KeyCode.Q) && game.Dab()) _actionCooldown = DabTime;
-                else if (Input.GetKeyDown(KeyCode.T) && game.UseTobacco()) _actionCooldown = .3f;
+                else if (Input.GetKeyDown(KeyCode.T) && game.UseTobacco()) _actionCooldown = _smokeAnimationTotal;
             }
         }
 
@@ -296,7 +311,12 @@ namespace SmokeYourHeartOut
             _joint = joint.transform;
             var wrapper=new GameObject("Rolled paper",typeof(MeshFilter),typeof(MeshRenderer));
             wrapper.transform.SetParent(_joint,false);
-            wrapper.GetComponent<MeshFilter>().sharedMesh = ProceduralArt.JointMesh;
+            _wrapper=wrapper.GetComponent<MeshFilter>();
+            _wrapper.sharedMesh=ProceduralArt.JointMesh;
+            _wrap=FarmWorld.PbrMat(new Color(.73f,.39f,.15f),"leaf_surface",0,.002f,new(2,3));
+            _blunt=ProceduralArt.BuildLatheMesh("Leaf wrapped blunt",new Vector2[]{
+                new(0,-.51f),new(.051f,-.508f),new(.056f,-.489f),new(.061f,-.329f),
+                new(.065f,-.132f),new(.069f,.142f),new(.071f,.405f),new(.069f,.489f),new(0,.497f)},40);
             _jointRenderer = wrapper.GetComponent<MeshRenderer>();
             _jointRenderer.sharedMaterial = _jointPaperMaterial = paper;
             _goldJointMaterial = goldPaper;
@@ -307,7 +327,7 @@ namespace SmokeYourHeartOut
             var cork=FarmWorld.Mat(new Color(.8f,.48f,.23f),0,Resources.Load<Texture2D>("Textures/Generated/CedarGrain"));
             _filter=PropPart(_joint, PrimitiveType.Cylinder, "Mouthpiece", new(0,-.449f,0),
                 new(.052f,.09f,.052f),cork);
-            PropPart(_joint, PrimitiveType.Cylinder, "Filter seam", new(0,-.346f,0),
+            _seam=PropPart(_joint, PrimitiveType.Cylinder, "Filter seam", new(0,-.346f,0),
                 new(.055f,.009f,.055f),cork);
             _tipSmoke = new GameObject("Ember wisp").AddComponent<LineRenderer>();
             _tipSmoke.transform.SetParent(_handsRoot, false);
@@ -359,9 +379,16 @@ namespace SmokeYourHeartOut
             _rollAnimation = _smokeAnimation = _dabAnimation = 0f;
         }
 
-        public void PlaySmokeAnimation(bool usingBong, bool goldenJoint, int power)
+        public void PlaySmokeAnimation(bool usingBong, bool goldenJoint, int power, bool tobacco=false)
         {
-            _smokeAnimationTotal = DrawTime(GameManager.Instance.Data);
+            _tobaccoDraw=tobacco;
+            _wrapper.sharedMesh=tobacco?_blunt:ProceduralArt.JointMesh;
+            _seam.gameObject.SetActive(!tobacco);
+            _filter.gameObject.SetActive(!tobacco);
+            _joint.localScale=tobacco?new Vector3(1.65f,1.32f,1.65f):new Vector3(1.35f,1.55f,1.35f);
+            _ember.localScale=tobacco?new Vector3(.141f,.065f,.141f):new Vector3(.124f,.068f,.124f);
+            _char.localScale=tobacco?new Vector3(.145f,.024f,.145f):new Vector3(.126f,.019f,.126f);
+            _smokeAnimationTotal=tobacco?1.52f:DrawTime(GameManager.Instance.Data);
             _drawPower=power;
             _exhaled=false;
             _smokeAnimation = _smokeAnimationTotal;
@@ -397,7 +424,7 @@ namespace SmokeYourHeartOut
             if (_jointRenderer != null)
             {
                 bool inventoryGold = GameManager.Instance != null && GameManager.Instance.Data.goldenJoints > 0;
-                _jointRenderer.sharedMaterial = (_smokeAnimation > 0f ? _usingGoldenJoint : inventoryGold) ? _goldJointMaterial : _jointPaperMaterial;
+                _jointRenderer.sharedMaterial = _tobaccoDraw?_wrap:(_smokeAnimation > 0f ? _usingGoldenJoint : inventoryGold) ? _goldJointMaterial : _jointPaperMaterial;
             }
 
             if (_harvestAnimation > 0f)

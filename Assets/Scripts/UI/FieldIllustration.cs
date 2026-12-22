@@ -67,6 +67,12 @@ namespace SmokeYourHeartOut
             return image;
         }
 
+        internal void DisplayProduct(int item)
+        {
+            if(item==_kind)return;
+            _kind=item;
+            SetVerticesDirty();
+        }
         int _forkPoints=5;
         internal void ForkPreview(int level)
         {
@@ -280,6 +286,14 @@ namespace SmokeYourHeartOut
                         Stroke(cx,42,cx+s*7,43,4,Palette.Cream);
                         Stroke(cx-s*2,45,cx-s*1,34,4,Palette.Cream);
                     }
+                    break;
+                case 17: // Enamel barrow
+                    Stroke(15,58,71,36,6,Honey);
+                    Stroke(37,46,42,21,5,Honey);
+                    Stroke(42,21,57,45,5,Honey);
+                    Tube(38,54,66,54,27,Water);
+                    Stroke(21,68,84,68,7,Glass);
+                    Disc(72,30,16,Ink);Disc(72,30,10,Honey);Disc(72,30,5,Rust);
                     break;
                 case 16:
                     Disc(50,56,30,Ink);
