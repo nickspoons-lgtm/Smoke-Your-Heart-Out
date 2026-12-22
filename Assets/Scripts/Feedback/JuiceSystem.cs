@@ -28,7 +28,7 @@ namespace SmokeYourHeartOut
             Instance = this;
             _leafSystem = CreateParticlePool("Pooled Leaf Burst", false);
             _smokeSystem = CreateParticlePool("Pooled Soft Smoke", true);
-            _smokeCoreSystem = CreateParticlePool("Pooled Mint Smoke Core", true, true);
+            _smokeCoreSystem = CreateParticlePool("Pooled Smoke Vortices", true, true);
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false; _sfxSource.spatialBlend = 0f;
             _ambientSource = gameObject.AddComponent<AudioSource>();
@@ -51,6 +51,13 @@ namespace SmokeYourHeartOut
             _pressClip = CreateActionClip("Press Impact", ActionSound.Press);
             _dabClip = CreateActionClip("Dab Sizzle", ActionSound.Dab);
             _adrenalineClip = CreateActionClip("Adrenaline Rise", ActionSound.Adrenaline);
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var system in new[] { _leafSystem, _smokeSystem, _smokeCoreSystem })
+                if (system) Destroy(system.GetComponent<ParticleSystemRenderer>().sharedMaterial);
+            if (Instance==this) Instance=null;
         }
 
         private void Update()
@@ -126,59 +133,47 @@ namespace SmokeYourHeartOut
             }
         }
 
-        public void Smoke(Vector3 position, int power, bool golden = false)
+        // One emission when the draw breaks. Particles continue in world space
+        // so walking and turning leave a plume behind instead of dragging it.
+        public void Exhale(Transform view, int power, bool golden, bool glass, bool rig)
         {
-            _smokeSystem.transform.SetPositionAndRotation(position, GameManager.Instance.Player.View.rotation);
-            int count = Mathf.Min(30, 8 + power * 2);
-            for (int i = 0; i < count; i++)
+            Vector3 forward=view.forward, right=view.right, up=view.up;
+            Vector3 origin=view.position+forward*.59f-right*.093f-up*.063f;
+            float strength=Mathf.Clamp01(power/16f);
+            Color cool=golden ? new Color(1,.57f,.1f) : rig ? new Color(.72f,.72f,.94f) : new Color(.69f,.81f,.88f);
+            Color lit=golden ? new Color(1,.94f,.49f) : new Color(1,.95f,.88f);
+            int count=5+Mathf.RoundToInt(strength*5);
+            for(int i=0;i<count;i++)
             {
-                Color color = golden ? Color.Lerp(Palette.Gold, Palette.Cream, Random.value * .42f) : Color.Lerp(Palette.Smoke, Palette.Cream, Random.value * .5f);
-                color.a = Random.Range(.28f, .48f);
-                ParticleSystem.EmitParams emit = new()
+                float t=(i+.5f)/count;
+                float angle=i*2.39996f;
+                Vector3 drift=right*Mathf.Cos(angle)+up*Mathf.Sin(angle);
+                Color tint=Color.Lerp(cool,lit,Random.Range(.1f,.92f));
+                tint.a=golden?.34f:glass?.21f:.3f;
+                _smokeSystem.Emit(new ParticleSystem.EmitParams
                 {
-                    position = position + Random.insideUnitSphere * .12f,
-                    velocity = GameManager.Instance.Player.View.forward * Random.Range(.45f, 1.05f) + Vector3.up * Random.Range(.18f, .5f) + Random.insideUnitSphere * .16f,
-                    startLifetime = Random.Range(1.1f, 2.1f),
-                    startSize = Random.Range(.24f, .42f) + power * .012f,
-                    startColor = color
-                };
-                _smokeSystem.Emit(emit, 1);
+                    position=origin+forward*(.145f*t)+drift*.024f,
+                    velocity=forward*(.48f+t*.78f)+Vector3.up*(.21f+.17f*t)
+                        -right*(.16f+t*.34f)+drift*(.11f+t*.31f),
+                    startLifetime=Random.Range(.78f,1.34f)+.17f*strength,
+                    startSize=Random.Range(.185f,.26f)+t*.091f+strength*.066f,
+                    rotation=Random.Range(-180f,180f),startColor=tint
+                },1);
             }
-            int coreCount = Mathf.Min(24, 5 + power);
-            Vector3 forward = GameManager.Instance.Player.View.forward;
-            Vector3 right = GameManager.Instance.Player.View.right;
-            Vector3 up = GameManager.Instance.Player.View.up;
-            for (int i = 0; i < coreCount; i++)
+            if(glass || golden)
             {
-                Color coreColor = golden ? Color.Lerp(Palette.Orange, Palette.Gold, Random.Range(.2f, .62f)) : Color.Lerp(Palette.Smoke, Palette.Sky, Random.Range(.08f, .24f));
-                coreColor.a = Random.Range(.58f, .78f);
-                ParticleSystem.EmitParams core = new()
+                int rings=golden?3:rig?2:1;
+                for(int i=0;i<rings;i++)
                 {
-                    position = position + Random.insideUnitSphere * .09f,
-                    velocity = forward * Random.Range(.22f, .52f) + Vector3.up * Random.Range(.08f, .28f) + Random.insideUnitSphere * .08f,
-                    startLifetime = Random.Range(1.25f, 1.85f),
-                    startSize = Random.Range(.15f, .26f),
-                    startColor = coreColor
-                };
-                _smokeCoreSystem.Emit(core, 1);
-            }
-            if (power >= 5)
-            {
-                int ringCount = Mathf.Clamp(7 + power / 3, 8, 14);
-                for (int i = 0; i < ringCount; i++)
-                {
-                    float angle = i / (float)ringCount * Mathf.PI * 2f;
-                    Vector3 radial = right * Mathf.Cos(angle) + up * Mathf.Sin(angle);
-                    Color ringColor = Palette.WithAlpha(golden ? Color.Lerp(Palette.Gold, Palette.Cream, .28f) : Color.Lerp(Palette.Smoke, Palette.Cream, .28f), .66f);
-                    ParticleSystem.EmitParams ring = new()
+                    Color tint=Color.Lerp(lit,cool,.23f*i);
+                    tint.a=.99f-.085f*i;
+                    _smokeCoreSystem.Emit(new ParticleSystem.EmitParams
                     {
-                        position = position + radial * .07f,
-                        velocity = forward * .34f + radial * .22f + Vector3.up * .08f,
-                        startLifetime = Random.Range(1.15f, 1.5f),
-                        startSize = Random.Range(.12f, .17f),
-                        startColor = ringColor
-                    };
-                    _smokeCoreSystem.Emit(ring, 1);
+                        position=origin+forward*(.045f+.065f*i)-right*(.044f+.035f*i)+up*.084f,
+                        velocity=forward*(1.05f+.23f*i)-right*(.71f+.64f*i)+Vector3.up*(.75f+.42f*i),
+                        rotation=i*85+Random.Range(-25f,25f),
+                        startLifetime=1.31f-.13f*i,startSize=.48f-.055f*i,startColor=tint
+                    },1);
                 }
             }
             PlayTone(105f, .12f);
@@ -258,7 +253,7 @@ namespace SmokeYourHeartOut
             GameObject go = new(label); go.transform.SetParent(transform);
             ParticleSystem system = go.AddComponent<ParticleSystem>();
             ParticleSystem.MainModule main = system.main;
-            main.loop = false; main.playOnAwake = false; main.maxParticles = smokeCore ? 180 : smoke ? 260 : 120;
+            main.loop = false; main.playOnAwake = false; main.maxParticles = smokeCore ? 24 : 120;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = smoke ? 1.6f : .68f;
             main.startSpeed = smoke ? 0f : 3.4f;
@@ -268,19 +263,34 @@ namespace SmokeYourHeartOut
             ParticleSystem.ColorOverLifetimeModule color = system.colorOverLifetime; color.enabled = true;
             Gradient gradient = new();
             gradient.SetKeys(
-                new[] { new GradientColorKey(smokeCore ? Color.Lerp(Palette.Smoke, Palette.Sky, .18f) : smoke ? Palette.Smoke : Palette.LeafLight, 0f), new GradientColorKey(smoke ? Palette.Cream : Palette.Leaf, 1f) },
-                new[] { new GradientAlphaKey(smokeCore ? .88f : smoke ? .65f : 1f, 0f), new GradientAlphaKey(smokeCore ? .42f : smoke ? .28f : .8f, .55f), new GradientAlphaKey(0f, 1f) });
-            color.color = gradient;
-            ParticleSystem.SizeOverLifetimeModule size = system.sizeOverLifetime; size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, smokeCore ? .52f : smoke ? .35f : 1f, 1f, smokeCore ? 1.35f : smoke ? 1.8f : 0f));
-            ParticleSystem.RotationOverLifetimeModule rotation = system.rotationOverLifetime; rotation.enabled = true; rotation.z = new ParticleSystem.MinMaxCurve(-2.2f, 2.2f);
-            ParticleSystem.NoiseModule noise = system.noise; noise.enabled = smoke; noise.quality = ParticleSystemNoiseQuality.High; noise.strength = smokeCore ? .48f : .32f; noise.frequency = smokeCore ? .58f : .42f; noise.scrollSpeed = .18f;
-            ParticleSystem.TrailModule trails = system.trails; trails.enabled = smokeCore; trails.mode = ParticleSystemTrailMode.PerParticle; trails.ratio = .72f; trails.lifetime = .28f; trails.inheritParticleColor = true;
-            trails.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, .72f, 1f, 0f));
-            ParticleSystemRenderer renderer = system.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.material = CreateTransparentParticleMaterial(smokeCore ? Color.Lerp(Palette.Smoke, Palette.Sky, .12f) : smoke ? Palette.WhiteModulator : Palette.LeafLight, smoke ? ProceduralArt.SoftParticleTexture : ProceduralArt.LeafParticleTexture);
-            if (smokeCore) renderer.trailMaterial = CreateTransparentParticleMaterial(Color.Lerp(Palette.Smoke, Palette.Cream, .18f), ProceduralArt.SoftParticleTexture);
+                new[] { new GradientColorKey(smoke ? Color.white : Palette.LeafLight,0), new GradientColorKey(smoke ? Palette.Cream : Palette.Leaf,1) },
+                smoke ? new[] { new GradientAlphaKey(0,0),new GradientAlphaKey(1,.081f),new GradientAlphaKey(.52f,.43f),new GradientAlphaKey(0,1) }
+                      : new[] { new GradientAlphaKey(1,0),new GradientAlphaKey(.8f,.55f),new GradientAlphaKey(0,1) });
+            color.color=gradient;
+            var size=system.sizeOverLifetime;
+            size.enabled=true;
+            size.size=new ParticleSystem.MinMaxCurve(1,smoke ?
+                new AnimationCurve(new Keyframe(0,.27f),new Keyframe(.23f,smokeCore?.89f:1.12f,1.9f,1.9f),new Keyframe(1,smokeCore?1.72f:2.4f)) :
+                AnimationCurve.EaseInOut(0,1,1,0));
+            var rotation=system.rotationOverLifetime;
+            rotation.enabled=true;
+            float spin=smokeCore?.44f:smoke?1.15f:2.2f;
+            rotation.z=new ParticleSystem.MinMaxCurve(-spin,spin);
+            var noise=system.noise;
+            noise.enabled=smoke;
+            noise.quality=ParticleSystemNoiseQuality.Medium;
+            noise.strength=smokeCore?.031f:.105f;
+            noise.frequency=.94f;
+            noise.scrollSpeed=.21f;
+            var renderer=system.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode=ParticleSystemRenderMode.Billboard;
+            if(smoke)
+            {
+                var mat=new Material(Resources.Load<Shader>("SunsetVapour"));
+                mat.SetFloat("_Shape",smokeCore?1:0);
+                renderer.sharedMaterial=mat;
+            }
+            else renderer.sharedMaterial=CreateTransparentParticleMaterial(Palette.LeafLight,ProceduralArt.LeafParticleTexture);
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             return system;
         }

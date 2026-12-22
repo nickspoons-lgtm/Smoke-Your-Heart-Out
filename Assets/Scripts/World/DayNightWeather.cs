@@ -6,6 +6,7 @@ namespace SmokeYourHeartOut
     public sealed class DayNightWeather : MonoBehaviour
     {
         public string WeatherName { get; private set; } = "CLEAR";
+        internal static readonly Color ValleyHaze = new(.388f,.412f,.471f);
         private Light _sun;
         private WindZone _wind;
         private ParticleSystem _rain;
@@ -36,8 +37,8 @@ namespace SmokeYourHeartOut
             RenderSettings.ambientEquatorColor = Color.Lerp(Palette.Purple, Palette.Orange, .42f);
             RenderSettings.ambientGroundColor = Color.Lerp(Palette.Ink, Palette.Soil, .24f);
             RenderSettings.ambientIntensity = Mathf.Lerp(.54f,.46f,cloudCover);
-            RenderSettings.fogColor = Color.Lerp(Color.Lerp(Palette.Orange, Palette.Purple, .34f),
-                Color.Lerp(Palette.Purple, Palette.Metal, .58f),cloudCover);
+            RenderSettings.fogColor = Color.Lerp(ValleyHaze,new Color(.395f,.424f,.535f),cloudCover);
+            RenderSettings.fogEndDistance = Mathf.Lerp(870f,385f,cloudCover);
             if (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_TopColor"))
             {
                 RenderSettings.skybox.SetColor("_TopColor", Color.Lerp(Palette.SkyNight, Palette.Purple, .16f));

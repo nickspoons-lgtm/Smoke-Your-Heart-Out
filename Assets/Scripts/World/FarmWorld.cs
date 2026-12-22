@@ -558,7 +558,7 @@ namespace SmokeYourHeartOut
             RenderSettings.ambientEquatorColor = Color.Lerp(Palette.Purple, Palette.Orange, .42f);
             RenderSettings.ambientGroundColor = Color.Lerp(Palette.Ink, Palette.Soil, .24f);
             RenderSettings.ambientIntensity = .54f;
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 52f; RenderSettings.fogEndDistance = 360f; RenderSettings.fogColor = Color.Lerp(Palette.Orange, Palette.Purple, .34f);
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 52f; RenderSettings.fogEndDistance = 870f; RenderSettings.fogColor = DayNightWeather.ValleyHaze;
             Shader skyShader = Resources.Load<Shader>("FarmSky");
             if (skyShader != null)
             {

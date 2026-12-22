@@ -9,6 +9,44 @@ namespace SmokeYourHeartOut
         int _kind;
         float _pulse;
         bool _golden;
+        int _segments;
+        float _fill;
+        bool _selected;
+
+        public void Meter(int amount, int capacity, bool selected)
+        {
+            int segments = capacity<=8 ? capacity : 1;
+            float fill = Mathf.Clamp01(amount/(float)capacity);
+            if (_segments==segments && _fill==fill && _selected==selected) return;
+            _segments=segments;
+            _fill=fill;
+            _selected=selected;
+            SetVerticesDirty();
+        }
+
+        void DrawMeter(VertexHelper vh, Rect rect)
+        {
+            Color background = _selected ? new Color32(255,193,101,78) : new Color32(255,225,179,65);
+            Color foreground = _selected ? Palette.Gold : color;
+            void Segment(float left, float right, Color tint)
+            {
+                int k=vh.currentVertCount;
+                vh.AddVert(new(left,rect.yMin),tint,Vector2.zero);
+                vh.AddVert(new(left,rect.yMax),tint,Vector2.zero);
+                vh.AddVert(new(right,rect.yMax),tint,Vector2.zero);
+                vh.AddVert(new(right,rect.yMin),tint,Vector2.zero);
+                vh.AddTriangle(k,k+1,k+2); vh.AddTriangle(k,k+2,k+3);
+            }
+            for (int i=0;i<_segments;i++)
+            {
+                float span=rect.width/_segments;
+                float left=rect.xMin+span*i;
+                float right=left+span-(i==_segments-1 ? 0 : rect.height*.39f);
+                float end=Mathf.Lerp(left,right,_fill*_segments-i);
+                if(end>left) Segment(left,end,foreground);
+                if(end<right) Segment(end,right,background);
+            }
+        }
         static readonly Color Ink = new Color32(33, 24, 42, 255);
         static readonly Color Water = new Color32(41, 188, 181, 255);
         static readonly Color Glass = new Color32(165, 241, 219, 255);
@@ -70,10 +108,36 @@ namespace SmokeYourHeartOut
             }
         }
 
+        // Notched brass tab tucked under the upper seam of the belt.
+        static void Equipped(VertexHelper vh, Rect r)
+        {
+            void Band(float inset, Color low, Color high)
+            {
+                float x=r.xMin+inset,y=r.yMin+inset,w=r.width-2*inset,h=r.height-2*inset;
+                float corner=h*.12f;
+                int first=vh.currentVertCount;
+                void Pair(float px,float cut)
+                {
+                    int k=vh.currentVertCount;
+                    vh.AddVert(new Vector3(px,y+cut),low,Vector2.zero);
+                    vh.AddVert(new Vector3(px,y+h-cut),high,Vector2.zero);
+                    if (k==first) return;
+                    vh.AddTriangle(k-2,k-1,k);
+                    vh.AddTriangle(k,k-1,k+1);
+                }
+                Pair(x,corner); Pair(x+corner,0); Pair(x+w-corner,0); Pair(x+w,corner);
+            }
+            Band(0,Ink,Ink);
+            Band(r.height*.025f,new Color32(156,79,24,255),new Color32(255,239,146,255));
+            Band(r.height*.06f,new Color32(39,19,25,255),new Color32(107,54,29,255));
+        }
+
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
             Rect rect = rectTransform.rect;
+            if (_kind==-6) { DrawMeter(vh,rect); return; }
+            if (_kind==-5) { Equipped(vh,rect); return; }
             if (_kind==-4) { Belt(vh,rect); return; }
             if (_kind == -3)
             {
@@ -140,6 +204,16 @@ namespace SmokeYourHeartOut
                 Stroke(x,y,u,v,width+7,Ink);
                 Stroke(x,y,u,v,width,tint);
             }
+            // Two horizontal spans define a taper. Interpolate the paint across the face.
+            void Taper(float x,float y,float bottom,float topY,float top,Color low,Color high)
+            {
+                int k=vh.currentVertCount;
+                vh.AddVert(P(x-bottom,y),low,Vector2.zero);
+                vh.AddVert(P(x-top,topY),high,Vector2.zero);
+                vh.AddVert(P(x+top,topY),high,Vector2.zero);
+                vh.AddVert(P(x+bottom,y),low,Vector2.zero);
+                vh.AddTriangle(k,k+1,k+2); vh.AddTriangle(k,k+2,k+3);
+            }
             switch (_kind)
             {
                 case 5: // Lungs
@@ -201,31 +275,39 @@ namespace SmokeYourHeartOut
                     Tube(63,50,69,50,2,Palette.Cream);
                     break;
                 case 0:
-                    Stroke(73,71,69-8*_pulse,81,4,Glass);
-                    Stroke(69-8*_pulse,81,77,92+5*_pulse,4,Glass);
-                    Tube(17,20,74,62,17,_golden?Honey:Palette.Cream);
-                    Stroke(17,20,27,27,16,Honey);
-                    Stroke(36,39,65,60,4,Color.white);
-                    Disc(74,62,11,Ink);
-                    Disc(74,62,8,Rust);
-                    Disc(76,65,4+5*_pulse,Honey);
-                    Disc(86,81,3,Palette.Gold);
+                    Color leaf = _golden ? Honey : new Color32(239,198,139,255);
+                    Stroke(77,69,73-6*_pulse,81,4,Glass);
+                    Stroke(73-6*_pulse,81,81,92+5*_pulse,4,Glass);
+                    Stroke(14,17,73,56,21,Ink);
+                    Disc(73,56,15,Ink);
+                    Stroke(15,17,71,55,14,leaf);
+                    Stroke(35,30,71,55,18,leaf);
+                    Stroke(31,31,69,58,10,_golden ? Palette.Gold : Palette.Cream);
+                    Stroke(37,37,66,57,4,Color.white);
+                    Stroke(15,17,24,23,13,new Color32(223,117,39,255));
+                    Stroke(12,19,22,26,4,Honey);
+                    Disc(74,56,12,Ink); Disc(75,57,8,Rust);
+                    Disc(77,60,4+4*_pulse,Honey);
+                    Disc(89,74+7*_pulse,3,Palette.Gold);
                     break;
                 case 1:
-                    Tube(42,43,49,85,18,Glass);
-                    Tube(38,85,59,85,7,Water);
-                    Stroke(37,63,53,61,5,Honey);
-                    Stroke(36,57,52,55,4,Water);
-                    Tube(58,30,79,57,9,Glass);
-                    Tube(72,62,86,52,8,Honey);
-                    Disc(39,34,29,Ink);
-                    Disc(39,34,25,Glass);
-                    Disc(39,30,20,Water);
-                    Stroke(22,19,56,19,8,Water);
-                    Stroke(22,40,28,48,5,Color.white);
-                    Disc(43,27+17*_pulse,4,Glass);
-                    Disc(51,39+12*_pulse,3,Glass);
-                    Tube(16,10,62,10,5,Water);
+                    // Wide, flat beaker with a tall straight neck and angled socket.
+                    Taper(58,10,32,52,13,Ink,Ink);
+                    Taper(58,49,13,89,13,Ink,Ink);
+                    Taper(58,13,26,51,9,Water,Glass);
+                    Taper(58,50,9,88,9,Glass,Glass);
+                    Taper(58,14,25,30,18,new Color32(15,108,153,255),Water);
+                    Stroke(40,30,75,30,3,Color.white);
+                    Tube(31,10,85,10,4,Glass);
+                    Tube(46,89,70,89,6,Glass);
+                    Stroke(53,80,53,51,4,Color.white);
+                    Stroke(45,18,53,23,3,Glass);
+                    Tube(42,36,23,56,9,Glass);
+                    Stroke(39,34,60,16,4,Glass);
+                    Tube(14,52,29,65,9,Honey);
+                    Stroke(13,55,24,65,3,Palette.Cream);
+                    Disc(68,21+17*_pulse,4,Palette.Cream);
+                    Disc(59,35+9*_pulse,3,Color.white);
                     break;
                 case 2:
                     Tube(21,18,21,69,10,Glass);
@@ -246,21 +328,27 @@ namespace SmokeYourHeartOut
                     Disc(50,73,3,Ink);
                     break;
                 case 3:
-                    Color violet=new Color32(187,145,249,255);
-                    Disc(31,57,23,Ink);
-                    Disc(31,57,19,violet);
-                    Disc(31,57,11,Ink);
-                    Tube(47,47,53,85,13,Glass);
-                    Tube(43,86,63,86,7,violet);
-                    Tube(59,37,81,56,9,Glass);
-                    Tube(77,61,86,61,12,Rust);
-                    Stroke(75,77-7*_pulse,89,77-7*_pulse,6,Honey);
-                    Disc(47,33,27,Ink);
-                    Disc(47,33,23,Glass);
-                    Stroke(38,29,56,29,19,violet);
-                    Stroke(32,34,36,44,5,Color.white);
-                    Disc(53,29+9*_pulse,4,Palette.Cream);
-                    Tube(25,10,69,10,6,violet);
+                    Color violet=new Color32(182,143,252,255);
+                    Color lilac=new Color32(230,216,255,255);
+                    Tube(55,65,69,86,11,lilac);
+                    Tube(65,91,77,80,7,violet);
+                    Tube(42,41,31,46,7,Glass);
+                    Tube(31,46,31,67,7,Glass);
+                    Tube(31,67,17,67,7,Glass);
+                    Tube(14,59,14,74,13,lilac);
+                    Stroke(10,60,18,60,5,Rust);
+                    Tube(7,87-6*_pulse,21,87-6*_pulse,4,Honey);
+                    Disc(80,35,16,Ink); Disc(80,35,12,lilac); Disc(80,35,6,Ink);
+                    Tube(38,10,75,10,7,violet);
+                    Disc(56,31,23,Ink); Disc(56,31,19,lilac);
+                    Taper(56,39,8,68,26,Ink,Ink);
+                    Taper(56,41,5,64,19,violet,lilac);
+                    Tube(38,67,74,67,4,lilac);
+                    Stroke(42,29,69,29,9,violet);
+                    Stroke(46,23,65,23,8,violet);
+                    Tube(44,40,67,59,6,Glass);
+                    Disc(58,26+12*_pulse,4,Color.white);
+                    Stroke(43,31,46,36,4,Color.white);
                     break;
             }
         }

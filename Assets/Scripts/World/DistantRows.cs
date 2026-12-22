@@ -1,0 +1,169 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace SmokeYourHeartOut
+{
+    // One bit per original field index. Draw a projection of the same plant
+    // beyond mesh range, never a continuous green plane over harvested cells.
+    internal sealed class DistantRows
+    {
+        const int Tile = 25;
+        const int Across = FarmWorld.PlantsPerRow / Tile;
+        const int Down = FarmWorld.CropRows / Tile;
+        readonly uint[] alive = new uint[(GameData.Goal+31)/32];
+        readonly int[] occupied = new int[Across*Down];
+        readonly Vector4[] tiles = new Vector4[Across*Down];
+        readonly ComputeBuffer living = new((GameData.Goal+31)/32,4);
+        readonly ComputeBuffer visible = new(Across*Down,16);
+        readonly Material projection;
+        readonly RenderTexture atlas;
+        readonly CommandBuffer draw = new() { name="Distant standing crop" };
+        Camera attached;
+        int submitted=-1;
+        bool changed=true;
+        int count;
+
+        static int Block(int index) => index / (FarmWorld.PlantsPerRow*Tile) * Across
+            + index % FarmWorld.PlantsPerRow / Tile;
+
+        public DistantRows(Vector4[] roots,float meshRange)
+        {
+            var rare = new float[5];
+            int n=0;
+            for(int i=0;i<roots.Length;i++)
+            {
+                if(roots[i].w<=0) continue;
+                if(MillionPlantFieldRenderer.IsGoldenIndex(i)) rare[n++]=i;
+                alive[i>>5]|=1u<<(i&31);
+                occupied[Block(i)]++;
+            }
+            projection=new Material(Resources.Load<Shader>("Shaders/DistantRows"));
+            projection.SetBuffer("_Living",living);
+            projection.SetBuffer("_Tiles",visible);
+            projection.SetVector("_Grid",new Vector4(MillionPlantFieldRenderer.SpacingX,
+                MillionPlantFieldRenderer.SpacingZ,FarmWorld.RowStart,meshRange));
+            projection.SetVector("_Layout",new Vector4(FarmWorld.PlantsPerRow,Tile,0,2.16f));
+            for (;n<rare.Length;n++) rare[n]=-1;
+            projection.SetFloatArray("_GoldenIndices",rare);
+            atlas=new RenderTexture(1024,1024,0,RenderTextureFormat.ARGB32)
+            {
+                name="Sixteen views of the field mesh",useMipMap=true,autoGenerateMips=false,
+                wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Trilinear
+            };
+            projection.mainTexture=atlas;
+        }
+
+        // Capture once with the real submeshes and lighting, before post processing.
+        // Orthographic views cover eight headings and two elevations.
+        void Capture(Mesh mesh,Material[] finishes)
+        {
+            var subject=new GameObject("Crop reference",typeof(MeshFilter),typeof(MeshRenderer));
+            var cameraObject=new GameObject("Crop projection camera",typeof(Camera));
+            var source=new Material[finishes.Length];
+            var image=RenderTexture.GetTemporary(256,256,24,RenderTextureFormat.ARGB32);
+            var previous=RenderTexture.active;
+            try
+            {
+                atlas.Create();
+                subject.layer=31;
+                subject.transform.position=new Vector3(0,1600,0);
+                subject.GetComponent<MeshFilter>().sharedMesh=mesh;
+                var renderer=subject.GetComponent<MeshRenderer>();
+                renderer.shadowCastingMode=ShadowCastingMode.Off;
+                renderer.receiveShadows=false;
+                for(int i=0;i<source.Length;i++)
+                    source[i]=new Material(finishes[i]) { enableInstancing=false };
+                renderer.sharedMaterials=source;
+                var camera=cameraObject.GetComponent<Camera>();
+                camera.enabled=false;
+                camera.orthographic=true;
+                camera.orthographicSize=1.08f;
+                camera.aspect=1;
+                camera.nearClipPlane=40;
+                camera.farClipPlane=48;
+                camera.cullingMask=1<<31;
+                camera.clearFlags=CameraClearFlags.SolidColor;
+                camera.backgroundColor=Color.clear;
+                camera.allowHDR=false;
+                camera.allowMSAA=false;
+                camera.targetTexture=image;
+                for(int i=0;i<16;i++)
+                {
+                    Quaternion view=Quaternion.Euler(i<8 ? 0 : 28,(i%8)*45,0);
+                    camera.transform.SetPositionAndRotation(subject.transform.position+Vector3.up*.86f-view*Vector3.forward*44,view);
+                    camera.Render();
+                    Graphics.CopyTexture(image,0,0,0,0,256,256,atlas,0,0,i%4*256,i/4*256);
+                }
+                atlas.GenerateMips();
+                camera.targetTexture=null;
+            }
+            finally
+            {
+                RenderTexture.active=previous;
+                RenderTexture.ReleaseTemporary(image);
+                subject.SetActive(false);
+                Object.Destroy(subject);
+                Object.Destroy(cameraObject);
+                foreach(var m in source) if(m) Object.Destroy(m);
+            }
+        }
+
+        public void Cut(int index)
+        {
+            alive[index>>5]&=~(1u<<(index&31));
+            occupied[Block(index)]--;
+            changed=true;
+        }
+
+        public void Cull(Plane[] planes,Vector4[] roots)
+        {
+            count=0;
+            Vector3 extent=new((Tile-1)*MillionPlantFieldRenderer.SpacingX,0,(Tile-1)*MillionPlantFieldRenderer.SpacingZ);
+            var bounds=new Bounds(default,extent+new Vector3(3,3,3));
+            for(int i=0;i<occupied.Length;i++)
+            {
+                if(occupied[i]==0) continue;
+                int first=i/Across*Tile*FarmWorld.PlantsPerRow+i%Across*Tile;
+                Vector4 root=roots[first];
+                bounds.center=(Vector3)root+extent*.5f+Vector3.up*.86f;
+                if(!GeometryUtility.TestPlanesAABB(planes,bounds)) continue;
+                tiles[count++]=new Vector4(root.x,root.z,first,root.y);
+            }
+            if(count>0)visible.SetData(tiles,0,0,count);
+        }
+
+        public void Draw(Camera view,Mesh mesh,Material[] finishes)
+        {
+            if (attached!=view)
+            {
+                if (attached) attached.RemoveCommandBuffer(CameraEvent.BeforeForwardAlpha,draw);
+                attached=view;
+                attached.AddCommandBuffer(CameraEvent.BeforeForwardAlpha,draw);
+            }
+            if (submitted!=count)
+            {
+                submitted=count;
+                draw.Clear();
+                if(count>0) draw.DrawProcedural(Matrix4x4.identity,projection,0,MeshTopology.Triangles,6*Tile*Tile,count);
+            }
+            if(count==0)return;
+            if(!atlas.IsCreated()) Capture(mesh,finishes);
+            if(changed)
+            {
+                living.SetData(alive);
+                changed=false;
+            }
+        }
+
+        public void Dispose()
+        {
+            if(attached) attached.RemoveCommandBuffer(CameraEvent.BeforeForwardAlpha,draw);
+            draw.Release();
+            visible.Release();
+            living.Release();
+            atlas.Release();
+            Object.Destroy(atlas);
+            Object.Destroy(projection);
+        }
+    }
+}

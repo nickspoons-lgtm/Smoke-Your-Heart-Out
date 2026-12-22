@@ -132,11 +132,10 @@ namespace SmokeYourHeartOut
             if (usingBong) Data.bud -= amount; else if (goldenJoint) Data.goldenJoints--; else Data.joints -= amount;
             Data.smoked += amount;
             int earned = Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(amount))) * (usingBong ? 3 + Data.bong : 3); Data.vibes += earned;
-            Player.PlaySmokeAnimation(usingBong, goldenJoint, Mathf.Clamp(amount, 1, 12));
+            int visualPower = Mathf.Clamp(Mathf.CeilToInt(Mathf.Log10(amount + 1f) * 4f), 1, 20);
+            Player.PlaySmokeAnimation(usingBong, goldenJoint, visualPower);
             HUD.PulseEquipment(usingBong ? 1 : 0);
             JuiceSystem.Instance.PlaySmoke(usingBong);
-            int visualPower = Mathf.Clamp(Mathf.CeilToInt(Mathf.Log10(amount + 1f) * 4f), 1, 20);
-            JuiceSystem.Instance.Smoke(Player.View.position + Player.View.forward * 1.15f + Vector3.up * .22f, visualPower, goldenJoint);
             JuiceSystem.Instance.Punch(.2f, 10f + visualPower * .4f, Palette.Sky);
             HUD.PopCenter(goldenJoint ? $"GOLDEN JOINT  ×{amount:N0}!" : $"{amount:N0} GONE  ·  +{earned} VIBES", goldenJoint ? Palette.Gold : Palette.Sky); Notify(); return true;
         }
@@ -172,7 +171,6 @@ namespace SmokeYourHeartOut
             Player.PlayDabAnimation();
             HUD.PulseEquipment(3);
             JuiceSystem.Instance.PlayDab();
-            JuiceSystem.Instance.Smoke(Player.View.position + Player.View.forward * 1.25f + Vector3.up * .28f, Mathf.Clamp(10 + Data.rig * 2, 10, 20));
             JuiceSystem.Instance.Punch(.28f, 18f, Palette.Gold); HUD.PopCenter($"DABBED {amount:N0} PLANTS", Palette.Gold); Notify(); return true;
         }
 
@@ -205,11 +203,11 @@ namespace SmokeYourHeartOut
             UpgradeType.JointCase => Data.jointCase, _ => 0
         };
 
+        static readonly int[] UpgradePrices = { 12, 9, 9, 36, 90, 120, 150, 15, 12 };
         public int UpgradeCost(UpgradeType type)
         {
-            int[] bases = { 12, 9, 9, 36, 90, 120, 150, 15, 12 };
             float growth = MaxLevel(type) == 4 ? 5f : 3.5f;
-            return Mathf.FloorToInt(bases[(int)type] * Mathf.Pow(growth, UpgradeLevel(type)));
+            return Mathf.FloorToInt(UpgradePrices[(int)type] * Mathf.Pow(growth, UpgradeLevel(type)));
         }
 
         public static int MaxLevel(UpgradeType type) =>

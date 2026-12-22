@@ -17,9 +17,9 @@ namespace SmokeYourHeartOut
         private Text _jointWidget, _bongWidget, _pressWidget, _rigWidget;
         private readonly FieldIllustration[] _icons = new FieldIllustration[4];
         private bool _goldenPaper;
-        private Text _goldReserve, _supplyLabel;
+        private Text _supplyLabel;
         private readonly float[] _equipmentWidgetPulses = new float[4];
-        private readonly Image[] _equipmentMeterFills = new Image[4];
+        private readonly FieldIllustration[] _meters = new FieldIllustration[4];
         private Image _progressFill, _adrenalineFill, _flash;
         private CanvasGroup _toastGroup;
         private Button[] _upgradeButtons;
@@ -310,16 +310,16 @@ namespace SmokeYourHeartOut
                 capacity >= 10000 ? $"{capacity/1000f:0.#}k" : capacity.ToString("N0");
             _jointWidget.text = $"{d.joints+d.goldenJoints:N0} / {caseSize}";
             _goldenPaper = d.goldenJoints > 0;
-            _goldReserve.text = _goldenPaper ? $"{d.goldenJoints} gold" : "";
-            _headings[1].text = d.bong > 0 ? $"Bong {d.bong}" : "Bong";
-            _bongWidget.text = d.bong > 0 ? $"{Mathf.Min(d.bud,GameManager.BongBatch(d.bong))} per hit" : "Locked";
+            _headings[0].text = _goldenPaper ? $"Gold x{d.goldenJoints}" : "Joint";
+            int bowl = Mathf.Max(1,GameManager.BongBatch(d.bong));
+            _bongWidget.text = d.bong > 0 ? $"{Mathf.Min(d.bud,bowl)} / {bowl} bud" : $"{game.UpgradeCost(UpgradeType.Bong)} vibes";
             int pressCost = Mathf.Max(1,GameManager.PressBatch(d.press));
-            _pressWidget.text = d.press > 0 ? $"{Mathf.Min(d.bud,pressCost)} bud" : "Locked";
-            _rigWidget.text = d.rig > 0 ? $"{d.concentrate:N0} pressed" : "Locked";
-            SetTool(0, game.SelectedSmokeTool == SmokeTool.Joint, true, (d.joints+d.goldenJoints)/(float)game.JointCapacity);
-            SetTool(1, game.SelectedSmokeTool == SmokeTool.Bong, d.bong>0, d.bud/(float)Mathf.Max(1,GameManager.BongBatch(d.bong)));
-            SetTool(2, false, d.press>0, d.bud/(float)pressCost);
-            SetTool(3, false, d.rig>0, d.concentrate/(float)Mathf.Max(1,GameManager.DabBatch(d.rig)));
+            _pressWidget.text = d.press > 0 ? $"{Mathf.Min(d.bud,pressCost)} / {pressCost} bud" : $"{game.UpgradeCost(UpgradeType.Press)} vibes";
+            _rigWidget.text = d.rig > 0 ? $"{d.concentrate:N0} pressed" : d.press<1 ? "Needs press" : $"{game.UpgradeCost(UpgradeType.Rig)} vibes";
+            SetTool(0, game.SelectedSmokeTool == SmokeTool.Joint, true, d.joints+d.goldenJoints, capacity);
+            SetTool(1, game.SelectedSmokeTool == SmokeTool.Bong, d.bong>0, d.bud, bowl);
+            SetTool(2, false, d.press>0, d.bud, pressCost);
+            SetTool(3, false, d.rig>0, d.concentrate, Mathf.Max(1,GameManager.DabBatch(d.rig)));
             GameObject adrenaline = _adrenalineText.transform.parent.gameObject;
             bool boosted = game.AdrenalineSeconds > 0f;
             adrenaline.SetActive(boosted);
@@ -462,7 +462,8 @@ namespace SmokeYourHeartOut
         private readonly Text[] _headings = new Text[4];
         private readonly Image[] _keys = new Image[4];
         private readonly CanvasGroup[] _iconGroups = new CanvasGroup[4];
-        private readonly Image[] _selection = new Image[4];
+        private readonly FieldIllustration[] _selection = new FieldIllustration[4];
+        private readonly Text[] _keyLabels = new Text[4], _amounts = new Text[4];
 
         private Text FieldText(Transform parent, string name, int size, Color tint, float l, float b, float r, float t, TextAnchor align = TextAnchor.MiddleLeft)
         {
@@ -474,14 +475,17 @@ namespace SmokeYourHeartOut
             return text;
         }
 
-        private void SetTool(int slot, bool selected, bool unlocked, float progress)
+        private void SetTool(int slot, bool selected, bool unlocked, int stock, int capacity)
         {
-            _iconGroups[slot].alpha = unlocked ? 1f : .69f;
-            _keys[slot].color = selected ? Palette.Gold : unlocked ? Palette.Cream : new Color32(194,172,149,255);
-            _headings[slot].color = selected ? Palette.Gold : Palette.Cream;
+            Color quiet = new Color32(217,190,163,255);
+            _iconGroups[slot].alpha = unlocked ? 1f : .62f;
+            _keys[slot].color = selected ? Palette.Gold : unlocked ? Palette.Cream : quiet;
+            _keyLabels[slot].color = Palette.Ink;
+            _headings[slot].color = selected ? Palette.Gold : unlocked ? Palette.Cream : quiet;
+            _amounts[slot].color = unlocked ? Palette.Cream : quiet;
             _selection[slot].enabled = selected;
-            _equipmentMeterFills[slot].transform.parent.gameObject.SetActive(unlocked);
-            _equipmentMeterFills[slot].rectTransform.anchorMax = new(unlocked ? Mathf.Clamp01(progress) : 0, 1);
+            _meters[slot].enabled = unlocked;
+            if (unlocked) _meters[slot].Meter(stock,capacity,selected);
         }
 
         private Text CreateEquipmentWidget(Transform parent, int slot, string label, Color accent)
@@ -491,19 +495,21 @@ namespace SmokeYourHeartOut
             panel.raycastTarget = false;
             var root = panel.rectTransform;
             float left = slot == 0 ? .072f : .016f;
-            _selection[slot] = CreateImage("Equipped",root,Palette.Gold,new(.098f,.04f),new(.94f,.075f),default,default);
-            _icons[slot] = FieldIllustration.Add(root,slot,new(left,.128f),new(.37f,.81f));
+            _selection[slot] = FieldIllustration.Add(root,-5,new(slot==0?.055f:.023f,.05f),new(.99f,.842f));
+            _selection[slot].name = "Equipped brass plate";
+            _icons[slot] = FieldIllustration.Add(root,slot,new(left,.102f),new(.37f,.79f));
             _iconGroups[slot] = _icons[slot].gameObject.AddComponent<CanvasGroup>();
-            if (slot==0)
-                _goldReserve = FieldText(root,"Golden reserve",19,Palette.Gold,.075f,.595f,.286f,.824f,TextAnchor.MiddleCenter);
             _keys[slot] = CreateImage("Keycap",root,Palette.Cream,new(.38f,.49f),new(.5f,.75f),default,default);
             var key = FieldText(_keys[slot].transform,"Key",24,Palette.Ink,0,0,1,1,TextAnchor.MiddleCenter);
+            _keyLabels[slot]=key;
             key.text = label.Substring(0,1);
-            _headings[slot] = FieldText(root,"Tool",26,Palette.Cream,.54f,.457f,.992f,.80f);
+            _headings[slot] = FieldText(root,"Tool",26,Palette.Ink,.54f,.457f,.992f,.80f);
             _headings[slot].text = label.Substring(1).Trim();
-            var track = CreateImage("Capacity",root,new Color(1,.87f,.69f,.24f),new(.38f,.14f),new(.94f,.178f),default,default);
-            _equipmentMeterFills[slot] = CreateImage("Amount",track.transform,accent,Vector2.zero,Vector2.one,default,default);
-            return FieldText(root,"Inventory",23,Palette.Cream,.38f,.197f,.976f,.476f);
+            _meters[slot]=FieldIllustration.Add(root,-6,new(.38f,.14f),new(.93f,.2f));
+            _meters[slot].color = accent;
+            _meters[slot].name = "Next batch";
+            _amounts[slot]=FieldText(root,"Inventory",23,Palette.Ink,.38f,.209f,.957f,.48f);
+            return _amounts[slot];
         }
 
         private Slider CreateSlider(string label, Transform parent, Vector2 anchorMin, Vector2 anchorMax, float value)

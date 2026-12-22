@@ -6,7 +6,7 @@ namespace SmokeYourHeartOut
     public sealed class MillionPlantFieldRenderer : MonoBehaviour
     {
         public const int TotalPlants = GameData.Goal;
-        private const int Columns = 1000;
+        private const int Columns = FarmWorld.PlantsPerRow;
         private const int MaxVisiblePlants = 32768;
         public const int GoldenPlantValue = 1000;
         private const float DetailedDrawDistance = 44f;
@@ -23,6 +23,7 @@ namespace SmokeYourHeartOut
         private readonly Vector4[] _visibleGoldenPlants = new Vector4[5];
         private Vector4[] _plantData;
         private CanopyLight _canopy;
+        private DistantRows _distance;
         private Mesh _mesh;
         private Bounds _bounds;
         private FarmWorld _world;
@@ -85,6 +86,7 @@ namespace SmokeYourHeartOut
                 _plantData[index] = new Vector4(x, .11f, z, scale);
             }
 
+            _distance = new DistantRows(_plantData,DetailedDrawDistance);
             _visiblePlantBuffer = new ComputeBuffer(MaxVisiblePlants, sizeof(float) * 4, ComputeBufferType.Structured);
             _visibleGoldenBuffer = new ComputeBuffer(5, sizeof(float) * 4, ComputeBufferType.Structured);
             for (int subMesh = 0; subMesh < _materials.Length; subMesh++)
@@ -136,6 +138,7 @@ namespace SmokeYourHeartOut
                 Vector4 plant = _plantData[index];
                 if (i == 0) first = plant;
                 if (IsGoldenIndex(index)) gold++;
+                _distance.Cut(index);
                 _canopy.Remove(plant);
                 plant.w = 0f;
                 _plantData[index] = plant;
@@ -159,7 +162,9 @@ namespace SmokeYourHeartOut
                 _lastViewProjection = viewProjection;
                 GeometryUtility.CalculateFrustumPlanes(viewProjection, _planes);
                 RebuildVisibleSet(camera.transform.position);
+                _distance.Cull(_planes,_plantData);
             }
+            _distance.Draw(camera,_mesh,_materials);
 
             for (int subMesh = 0; subMesh < _materials.Length; subMesh++)
             {
@@ -180,7 +185,6 @@ namespace SmokeYourHeartOut
             int centerColumn = Mathf.RoundToInt(focus.x / SpacingX + (Columns - 1) * .5f);
             int rowRadius = Mathf.CeilToInt(DetailedDrawDistance / SpacingZ);
             int columnRadius = Mathf.CeilToInt(DetailedDrawDistance / SpacingX);
-            float rangeSquared = DetailedDrawDistance * DetailedDrawDistance;
             int visibleCount = 0;
             int goldenCount = 0;
 
@@ -193,7 +197,10 @@ namespace SmokeYourHeartOut
                 if (plant.w <= 0f) continue;
                 float dx = plant.x - focus.x;
                 float dz = plant.z - focus.z;
-                if (dx * dx + dz * dz > rangeSquared) continue;
+                // Shared per-root transition rule in DistantRows.shader.
+                uint phase = unchecked((uint)index*2654435761u);
+                float reach = DetailedDrawDistance-(phase>>24)*(6f/255f);
+                if (dx*dx+dz*dz > reach*reach) continue;
                 plantBounds.center = offset + new Vector3(plant.x, plant.y, plant.z);
                 if (!GeometryUtility.TestPlanesAABB(_planes, plantBounds)) continue;
                 if (visibleCount >= MaxVisiblePlants) break;
@@ -224,6 +231,7 @@ namespace SmokeYourHeartOut
 
         private void OnDestroy()
         {
+            _distance?.Dispose();
             _canopy?.Dispose();
             _visiblePlantBuffer?.Release();
             _visiblePlantBuffer = null;
