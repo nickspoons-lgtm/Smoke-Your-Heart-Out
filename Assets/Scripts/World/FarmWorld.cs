@@ -434,9 +434,7 @@ namespace SmokeYourHeartOut
 
         private bool BuildProductionInfrastructure()
         {
-            if (Resources.Load<GameObject>("Models/PixelModernFarm/WaterTower") == null) return false;
-
-            PlaceModel("WaterTower", "Detailed Field Water Tower", new Vector3(31f, 0f, -22f), Vector3.one * 1.15f, -12f, true);
+            gameObject.AddComponent<CedarTower>().Build();
             var turbine=PlaceModel("WindTurbine","Detailed Sunset Wind Turbine",new Vector3(49f,0f,-28f),Vector3.one*1.35f,18f,false);
             if (turbine)
             {

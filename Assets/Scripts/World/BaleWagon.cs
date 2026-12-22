@@ -1,22 +1,13 @@
-using System.Collections.Generic;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
 namespace SmokeYourHeartOut
 {
     // One batch per yard cluster. Vertex alpha selects straw, cedar, rubber or enamel.
-    public sealed class BaleWagon : MonoBehaviour
+    public sealed class BaleWagon : YardMesh
     {
-        readonly List<Vector3> vertices=new();
-        readonly List<Vector2> uv=new();
-        readonly List<Color> colors=new();
-        readonly List<int> indices=new();
-        readonly List<Mesh> meshes=new();
-        Material finish;
-        GameObject root;
         readonly System.Random rng=new(801);
         float Rand(float a,float b)=>Lerp(a,b,(float)rng.NextDouble());
-        static readonly Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
         static readonly Color Red=new(.57f,.057f,.016f),Steel=new(.068f,.081f,.094f),
             Ivory=new(.81f,.65f,.36f),Tire=new(.022f,.019f,.023f,.7f),
             Cord=new(.17f,.079f,.017f,.7f),Wood=new(.8f,.64f,.43f,.4f);
@@ -51,57 +42,9 @@ namespace SmokeYourHeartOut
                 for(int s=-1;s<=1;s+=2)
                     Roll(new(.662f*s,1.77f,i*1.85f),Quaternion.Euler(0,90,0),.64f,.65f);
             Flush();
-            vertices.TrimExcess(); colors.TrimExcess(); indices.TrimExcess(); uv.TrimExcess();
+            ReleaseBuffers();
         }
 
-        void StartBatch(string label,Vector3 center,float yaw)
-        {
-            root=new GameObject(label,typeof(MeshFilter),typeof(MeshRenderer));
-            root.transform.SetParent(transform,false);
-            root.transform.localPosition=center;
-            root.transform.localRotation=Quaternion.Euler(0,yaw,0);
-            root.GetComponent<MeshRenderer>().sharedMaterial=finish;
-        }
-        void Flush()
-        {
-            var mesh=new Mesh{name=root.name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
-            meshes.Add(mesh);
-            mesh.SetVertices(vertices); mesh.SetColors(colors); mesh.SetUVs(0,uv);
-            mesh.SetTriangles(indices,0); mesh.RecalculateNormals();
-            root.GetComponent<MeshFilter>().sharedMesh=mesh;
-            vertices.Clear(); colors.Clear(); indices.Clear(); uv.Clear();
-        }
-        void OnDestroy()
-        {
-            foreach(var mesh in meshes) Destroy(mesh);
-            Destroy(finish);
-        }
-        void Point(Vector3 p,Color color,float u,float v)
-        {
-            vertices.Add(p); colors.Add(color); uv.Add(new(u,v));
-        }
-        void Quad(int a,int b,int c,int d)
-        {
-            indices.Add(a); indices.Add(b); indices.Add(c);
-            indices.Add(a); indices.Add(c); indices.Add(d);
-        }
-        void Face(Vector3 c,Vector3 x,Vector3 y,Color tint)
-        {
-            int a=vertices.Count;
-            Point(c-x-y,tint,0,0); Point(c+x-y,tint,1,0);
-            Point(c+x+y,tint,1,1); Point(c-x+y,tint,0,1);
-            Quad(a,a+1,a+2,a+3);
-        }
-        void Beam(Vector3 c,Vector3 size,Color tint,Quaternion? rotation=null)
-        {
-            var q=rotation??Quaternion.identity;
-            var x=q*X*size.x*.5f; var y=q*Y*size.y*.5f; var z=q*Z*size.z*.5f;
-            for(int s=-1;s<=1;s+=2)
-            {
-                Face(c+z*s,x*s,y,tint); Face(c+x*s,-z*s,y,tint); Face(c+y*s,x*s,-z,tint);
-            }
-        }
-        static Color Shade(Color tint,float value)=>new(tint.r*value,tint.g*value,tint.b*value,tint.a);
         void Roll(Vector3 c,Quaternion q,float r,float half)
         {
             const int N=56;
