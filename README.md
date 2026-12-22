@@ -2,11 +2,11 @@
 
 4,200,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
 
-[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.34.0/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.34.1/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.34.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.34.1/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to play solo, or use the co-op buttons. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -34,7 +34,7 @@ Walk inside the red barn. Approach the counter, face the open book and press F t
 - Buy barn tickets for 12 vibes each. Hold B in the field to use one ticket. Hold B at the barn to return to the same spot during that session.
 - You start with room for three bud and three joints. A bucket costs 9 vibes and adds five slots to each. With the bucket, press F at the teal wheelbarrow to buy it for 36,000 vibes. Press H beside the teal wheelbarrow outside the barn to double both capacities. Press H again to return it once everything fits.
 - Buy the farm press at its table. Open the Pocket press tab there to buy the portable model for 72,000 vibes. Hold 4 in the field to use it. Only the portable version goes on your belt.
-- Press F at the truck and tire stand beside the pickup to buy it for 96,000 vibes. Tires are in the Tires / Traction tab of the truck catalog. There are no percentage locks. Press G beside it to get in. Drive with WASD, look around with the mouse and brake with Space. Stop and press G to get out. The truck parks by the barn when you reload. Truck levels 2, 3 and 4 add 3, 5 and 7 metre cutters. Hold E while driving in the field to collect plants until your crate fills. Hold M to locate the parked truck. Buy Traction separately for better braking and cornering, especially in drizzle.
+- Press F in front of the tire stand by the barn. Only this stand sells the pickup (96,000 vibes), cutters and tires. Tires are in the Tires / Traction tab of the truck catalog. There are no percentage locks. Press G beside your pickup to get in. Drive with WASD, look around with the mouse and brake with Space. Stop and press G to get out. The truck parks by the barn when you reload. Truck levels 2, 3 and 4 add 3, 5 and 7 metre cutters. Hold E while driving in the field to collect plants until your crate fills. Hold M to locate the parked truck. Buy Traction separately for better braking and cornering, especially in drizzle.
 - The 60-vibe auto roller runs at the bench outside the barn. X loads bud, Shift + X takes it back and Z collects joints. V pauses rolling and automatic transfers. The hopper and tray each hold 12 at first and grow with every upgrade. Level 7 automatically sends spare bud to the hopper. Level 8 delivers joints to your case. Excess stays in the tray until space opens. Press C to cycle the loose bud reserve. Levels 2, 4 and 6 unlock 25%, 50% and 75% of crate capacity. Level 8 can reserve one batch for your press or bong if you own it. Manual rolling still uses reserved bud.
 - Rush tobacco lasts 15 seconds. Baco boost upgrades extend it to 30, 60 and 120 seconds. Perma Baco keeps it on permanently.
 - The original music is free to use in streams and videos, including monetized ones. No credit required.

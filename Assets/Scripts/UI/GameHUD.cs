@@ -137,7 +137,13 @@ namespace SmokeYourHeartOut
             if (_intro || _ending || GameManager.Instance.RaidActive) return;
             if (open && GameManager.Instance.World.Pickup?.Driving==true) { Toast("Park and exit to shop."); return; }
             int side=open?GameManager.Instance.DisplaySide:0;
-            if (open && side==0 && !GameManager.Instance.AtCounter) { Toast(GameManager.SupplyHint); return; }
+            if (open && side==0 && !GameManager.Instance.AtCounter)
+            {
+                var game=GameManager.Instance;
+                Toast(game.World.Pickup && game.World.Pickup.Near(game.Player.transform.position)
+                    ? "Visit the tire stand by the barn for truck purchases and upgrades." : GameManager.SupplyHint);
+                return;
+            }
             _hudRoot.SetActive(!open);
             SelectDisplay(side);
             _shopRoot.SetActive(open);
@@ -336,7 +342,7 @@ namespace SmokeYourHeartOut
                 cutter=$"     {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}";
             }
             _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake     G   Exit     M   Map{cutter}" :
-                truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":"F    Truck catalog") : "";
+                truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":"Buy at the tire stand by the barn") : "";
             bool atBarn=game.AtBarn;
             if(!driving && game.World.Barrow)
             {

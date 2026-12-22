@@ -173,6 +173,13 @@ namespace SmokeYourHeartOut
             }
         }
         public Vector3 TruckDesk=>transform.TransformPoint(new Vector3(5.56f,1.04f,10.81f));
+        public bool AtTruckDesk(Vector3 position)
+        {
+            // Only the customer side of the 2.72 m counter, clear of the driver's door.
+            var offset=transform.InverseTransformDirection(position-TruckDesk);
+            return Mathf.Abs(offset.x)<=1.36f && offset.z>=0 && offset.z<=2.4f && Mathf.Abs(offset.y)<1.8f;
+        }
+
         void TruckKiosk()
         {
             var oak=new TimberBatch();
