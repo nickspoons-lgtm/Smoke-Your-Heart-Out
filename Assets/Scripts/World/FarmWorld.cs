@@ -575,6 +575,15 @@ namespace SmokeYourHeartOut
             GameObject sun = new("Sun"); sun.transform.SetParent(transform); sun.transform.rotation = Quaternion.Euler(12f, 193f, 0);
             Light light = sun.AddComponent<Light>(); light.type = LightType.Directional; light.intensity = 1.08f; light.color = Color.Lerp(Palette.Orange, Palette.Sun, .72f); light.useColorTemperature = true; light.colorTemperature = 3900f; light.shadows = LightShadows.Soft; light.shadowStrength = .82f; light.shadowBias = .035f; light.shadowNormalBias = .22f;
             RenderSettings.sun = light;
+            // Cool skylight keeps shaded leaves legible without a second set of cast shadows.
+            var fill = new GameObject("Valley skylight").AddComponent<Light>();
+            fill.transform.SetParent(transform, false);
+            fill.transform.localRotation = Quaternion.Euler(54, 331, 0);
+            fill.type = LightType.Directional;
+            fill.shadows = LightShadows.None;
+            fill.color = new Color(.87f, .93f, 1f);
+            fill.intensity = .87f;
+            fill.renderMode = LightRenderMode.ForcePixel;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Color.Lerp(Palette.SkyNight, Palette.Purple, .28f);
             RenderSettings.ambientEquatorColor = Color.Lerp(Palette.Purple, Palette.Orange, .42f);
