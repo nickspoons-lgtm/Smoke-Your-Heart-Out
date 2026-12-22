@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static SmokeYourHeartOut.Coachwork;
+
+namespace SmokeYourHeartOut
+{
+    public sealed class GardenBarrow : MonoBehaviour
+    {
+        readonly List<Object> owned=new();
+
+        internal static void Park(Transform parent,Vector3 position)
+        {
+            var cart=new GameObject("Orchard wheelbarrow").AddComponent<GardenBarrow>();
+            cart.transform.SetParent(parent,false);
+            cart.transform.localPosition=position;
+            cart.transform.localRotation=Quaternion.Euler(0,-39,0);
+            cart.Assemble();
+        }
+
+        void Assemble()
+        {
+            // The yard contact pass uses these shapes too. Leave the handle ends open.
+            var body=gameObject.AddComponent<BoxCollider>();
+            body.center=new(0,.58f,0);
+            body.size=new(1.09f,.60f,.76f);
+            var wheelContact=gameObject.AddComponent<BoxCollider>();
+            wheelContact.center=new(.692f,.24f,0);
+            wheelContact.size=new(.39f,.48f,.147f);
+            var teal=FarmWorld.PbrMat(new Color(.052f,.49f,.46f),"equipment_enamel",.22f,.12f,Vector2.one);
+            var steel=FarmWorld.Mat(new Color(.18f,.23f,.25f),.46f);
+            var rubber=FarmWorld.Mat(new Color(.052f,.042f,.068f));
+            var cream=FarmWorld.Mat(new Color(.92f,.73f,.42f),.23f);
+            var lacquer=FarmWorld.Mat(new Color(.53f,.12f,.052f),.2f);
+            owned.AddRange(new Object[]{teal,steel,rubber,cream,lacquer});
+            // Fold the sheet over the lip, then descend to the floor of the pan.
+            owned.Add(Shell(transform,"Enamel tray",teal,
+                new Ring(.485f,-.39f,.26f,.238f,.115f),
+                new Ring(.51f,-.465f,.325f,.303f,.145f),
+                new Ring(.553f,-.48f,.383f,.337f,.16f),
+                new Ring(.81f,-.575f,.667f,.441f,.225f),
+                new Ring(.845f,-.592f,.705f,.457f,.246f),
+                new Ring(.855f,-.61f,.726f,.476f,.258f),
+                new Ring(.873f,-.61f,.726f,.476f,.258f),
+                new Ring(.885f,-.595f,.71f,.46f,.246f),
+                new Ring(.874f,-.574f,.687f,.443f,.232f),
+                new Ring(.56f,-.455f,.368f,.318f,.16f),
+                new Ring(.535f,-.42f,.315f,.283f,.12f),
+                new Ring(.519f,-.368f,.25f,.22f,.105f)));
+            var tire=ProceduralArt.BuildLatheMesh("Barrow tire",new Vector2[]{
+                new(.125f,-.049f),new(.159f,-.065f),new(.203f,-.067f),new(.231f,-.046f),
+                new(.24f,-.025f),new(.24f,.025f),new(.231f,.046f),new(.203f,.067f),
+                new(.159f,.065f),new(.125f,.049f)},40);
+            owned.Add(tire);
+            Vector3 axle=new(.692f,.24f,0);
+            var wheel=new GameObject("Pneumatic tire",typeof(MeshFilter),typeof(MeshRenderer));
+            wheel.transform.SetParent(transform,false);
+            wheel.transform.localPosition=axle;
+            wheel.transform.localRotation=Quaternion.Euler(90,0,0);
+            wheel.GetComponent<MeshFilter>().sharedMesh=tire;
+            wheel.GetComponent<MeshRenderer>().sharedMaterial=rubber;
+            void Rod(string name,Vector3 a,Vector3 b,float diameter,Material mat)
+            {
+                PrimitivePart(transform,PrimitiveType.Cylinder,name,(a+b)*.5f,
+                    new(diameter,(b-a).magnitude*.5f,diameter),mat).localRotation=Quaternion.FromToRotation(Vector3.up,b-a);
+            }
+            void Hub(string name,float width,float size,Material finish) =>
+                Rod(name,axle-Vector3.forward*width,axle+Vector3.forward*width,size,finish);
+            Hub("Rim",.057f,.275f,cream);
+            Hub("Stamped hub",.065f,.215f,lacquer);
+            Hub("Bearing",.097f,.088f,steel);
+            Hub("Axle nut",.148f,.051f,cream);
+            for(int sign=-1;sign<=1;sign+=2)
+            {
+                Vector3 grip=new(-1.37f,.735f,sign*.374f);
+                Vector3 fork=axle+Vector3.forward*(sign*.107f);
+                Vector3 foot=new(-.534f,.029f,sign*.31f);
+                var stand=gameObject.AddComponent<BoxCollider>();
+                stand.center=foot+Vector3.up*.132f;
+                stand.size=new(.14f,.32f,.058f);
+                Vector3 rail=Vector3.Lerp(fork,grip,.55f);
+                Rod("Chassis",fork,grip,.059f,steel);
+                Rod("Grip",Vector3.Lerp(grip,fork,.115f),grip,.082f,lacquer);
+                Rod("Ferrule",Vector3.Lerp(grip,fork,.13f),Vector3.Lerp(grip,fork,.115f),.077f,cream);
+                Rod("Stand",rail,foot,.052f,steel);
+                Rod("Brace",foot,Vector3.Lerp(fork,grip,.31f),.041f,steel);
+                Rod("Foot",foot-Vector3.right*.073f,foot+Vector3.right*.073f,.059f,rubber);
+                Rod("Tray support",Vector3.Lerp(fork,grip,.23f),new(.246f,.51f,sign*.17f),.06f,steel);
+                for(int j=0;j<3;j++)
+                    PrimitivePart(transform,PrimitiveType.Sphere,"Rivet",new(-.268f+j*.253f,.704f,sign*.398f),
+                        new(.044f,.044f,.037f),cream);
+            }
+        }
+
+        void OnDestroy()
+        {
+            foreach(var item in owned) Destroy(item);
+        }
+    }
+}
