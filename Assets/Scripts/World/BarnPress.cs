@@ -7,6 +7,7 @@ namespace SmokeYourHeartOut
     {
         public const float Duration=.8f;
         public bool Busy => elapsed<Duration;
+        internal float CyclePhase => Busy ? elapsed/Duration : -1;
         float elapsed=Duration;
         PressView machine;
         Material wood, trim, paint, brass, lettering;

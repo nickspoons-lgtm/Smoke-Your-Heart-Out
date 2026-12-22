@@ -234,6 +234,19 @@ namespace SmokeYourHeartOut
             BuildEquipmentProps();
         }
 
+        internal bool Rolling => _rollAnimation > 0;
+        internal bool DrawingGold => _smokeAnimation > 0 && !_usingBong && _usingGoldenJoint;
+
+        // Negative means idle. Read the actual hand clocks, including upgrades and boosts.
+        internal float HandPhase(int slot)
+        {
+            if (slot == 0 && Rolling) return 1 - _rollAnimation / _rollTotal;
+            if (slot == 3 && _dabAnimation > 0) return 1 - _dabAnimation / DabTime;
+            if (_smokeAnimation > 0 && slot == (_usingBong ? 1 : 0))
+                return 1 - _smokeAnimation / _smokeAnimationTotal;
+            return -1;
+        }
+
         public void PlayRollAnimation()
         {
             _rollAnimation = _rollTotal = RollTime(GameManager.Instance.Data);

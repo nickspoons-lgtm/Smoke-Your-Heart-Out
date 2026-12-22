@@ -67,12 +67,46 @@ namespace SmokeYourHeartOut
             return image;
         }
 
-        public void SetDetail(float pulse, bool golden)
+        float _phase = -1;
+        bool _rolling;
+
+        internal void AnimateTool(float phase, bool golden, bool rolling)
         {
-            if (Mathf.Approximately(_pulse,pulse) && _golden==golden) return;
-            _pulse=pulse;
-            _golden=golden;
+            if (_phase == phase && _golden == golden && _rolling == rolling) return;
+            _phase = phase;
+            _golden = golden;
+            _rolling = rolling;
+            _pulse = phase < 0 ? 0 : _kind == 2 ? PressView.Force(phase) : Mathf.Sin(phase*Mathf.PI);
             SetVerticesDirty();
+        }
+
+        internal void Cycle(float phase)
+        {
+            if (_phase == phase) return;
+            _phase = phase;
+            SetVerticesDirty();
+        }
+
+        // A travelling brass stud rides the stitching, leaving inventory meters visible.
+        void Timing(VertexHelper vh, Rect r)
+        {
+            if (_phase < 0) return;
+            float y = r.center.y, h = r.height*.48f;
+            float x = Mathf.Lerp(r.xMin+h,r.xMax-h,_phase);
+            void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color tint)
+            {
+                int k=vh.currentVertCount;
+                vh.AddVert(a,tint,Vector2.zero); vh.AddVert(b,tint,Vector2.zero);
+                vh.AddVert(c,tint,Vector2.zero); vh.AddVert(d,tint,Vector2.zero);
+                vh.AddTriangle(k,k+1,k+2); vh.AddTriangle(k,k+2,k+3);
+            }
+            void Rail(float end,float size,Color tint) =>
+                Quad(new(r.xMin,y-size),new(r.xMin,y+size),new(end,y+size),new(end,y-size),tint);
+            void Stud(float size,Color tint) =>
+                Quad(new(x-size,y),new(x,y+size),new(x+size,y),new(x,y-size),tint);
+            Rail(r.xMax,h*.52f,Ink);
+            Rail(x,h*.30f,color);
+            Stud(h*1.2f,Ink); Stud(h,Honey); Stud(h*.55f,Palette.Cream);
         }
 
         // One continuous leather backing. Cut corners and seams stay proportional to belt height.
@@ -136,6 +170,7 @@ namespace SmokeYourHeartOut
         {
             vh.Clear();
             Rect rect = rectTransform.rect;
+            if (_kind==-7) { Timing(vh,rect); return; }
             if (_kind==-6) { DrawMeter(vh,rect); return; }
             if (_kind==-5) { Equipped(vh,rect); return; }
             if (_kind==-4) { Belt(vh,rect); return; }
@@ -276,8 +311,41 @@ namespace SmokeYourHeartOut
                     break;
                 case 0:
                     Color leaf = _golden ? Honey : new Color32(239,198,139,255);
-                    Stroke(77,69,73-6*_pulse,81,4,Glass);
-                    Stroke(73-6*_pulse,81,81,92+5*_pulse,4,Glass);
+                    if (_rolling && _phase < .76f)
+                    {
+                        float fold = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.2f,.76f,_phase));
+                        float lip = Mathf.Lerp(25,8,fold);
+                        float wobble = 3*Mathf.Sin(_phase*26);
+                        // Draw the paper in its own tilted frame so the open ends stay square.
+                        void Sheet(float left,float right,float low,float high,Color tint)
+                        {
+                            Vector3 Corner(float x,float y) => P(50+x*.92f-y*.39f,43+wobble+x*.39f+y*.92f);
+                            int k=vh.currentVertCount;
+                            vh.AddVert(Corner(left,low),tint,Vector2.zero);
+                            vh.AddVert(Corner(left,high),tint,Vector2.zero);
+                            vh.AddVert(Corner(right,high),tint,Vector2.zero);
+                            vh.AddVert(Corner(right,low),tint,Vector2.zero);
+                            vh.AddTriangle(k,k+1,k+2); vh.AddTriangle(k,k+2,k+3);
+                        }
+                        Sheet(-41,41,-lip-3,lip+3,Ink);
+                        Sheet(-38,38,-lip,lip,leaf);
+                        Sheet(-38,38,0,lip-4,Palette.Cream);
+                        for (int j=0; j<7 && fold<.92f; j++)
+                        {
+                            float y=32+wobble+j*3.6f;
+                            Disc(23+j*8,y+(j%2)*3,(1-fold)*9,new Color32(53,116,58,255));
+                            Disc(23+j*8,y+3,(1-fold)*5,Palette.LeafLight);
+                        }
+                        Sheet(-38,38,-lip,-lip*.26f,leaf);
+                        Sheet(-38,38,-lip*.4f,-lip*.26f,Palette.Cream);
+                        break;
+                    }
+                    if (!_rolling)
+                    {
+                        float curl = _phase<0 ? 0 : 6*Mathf.Sin(_phase*9);
+                        Stroke(77,69,73-6*_pulse,81,4,Glass);
+                        Stroke(73-6*_pulse,81,81+curl,92+5*_pulse,4,Glass);
+                    }
                     Stroke(14,17,73,56,21,Ink);
                     Disc(73,56,15,Ink);
                     Stroke(15,17,71,55,14,leaf);
@@ -286,6 +354,7 @@ namespace SmokeYourHeartOut
                     Stroke(37,37,66,57,4,Color.white);
                     Stroke(15,17,24,23,13,new Color32(223,117,39,255));
                     Stroke(12,19,22,26,4,Honey);
+                    if (_rolling) break;
                     Disc(74,56,12,Ink); Disc(75,57,8,Rust);
                     Disc(77,60,4+4*_pulse,Honey);
                     Disc(89,74+7*_pulse,3,Palette.Gold);
@@ -306,8 +375,17 @@ namespace SmokeYourHeartOut
                     Stroke(39,34,60,16,4,Glass);
                     Tube(14,52,29,65,9,Honey);
                     Stroke(13,55,24,65,3,Palette.Cream);
-                    Disc(68,21+17*_pulse,4,Palette.Cream);
-                    Disc(59,35+9*_pulse,3,Color.white);
+                    if (_phase < 0)
+                    {
+                        Disc(68,21,4,Palette.Cream);
+                        Disc(59,35,3,Color.white);
+                    }
+                    else for(int j=0;j<4;j++)
+                    {
+                        float t=Mathf.Repeat(_phase*2.8f+j*.25f,1);
+                        float x=58+Mathf.Sin(t*9+j)*Mathf.Lerp(11,3,t);
+                        Disc(x,19+t*56,4*Mathf.Sin(t*Mathf.PI),Color.white);
+                    }
                     break;
                 case 2:
                     Tube(21,18,21,69,10,Glass);
@@ -348,6 +426,12 @@ namespace SmokeYourHeartOut
                     Stroke(46,23,65,23,8,violet);
                     Tube(44,40,67,59,6,Glass);
                     Disc(58,26+12*_pulse,4,Color.white);
+                    if (_phase >= 0)
+                    {
+                        float orbit=_phase*4*Mathf.PI;
+                        Disc(80+9*Mathf.Cos(orbit),35+9*Mathf.Sin(orbit),4,Color.white);
+                        Disc(14,63,5*_pulse,Honey);
+                    }
                     Stroke(43,31,46,36,4,Color.white);
                     break;
             }

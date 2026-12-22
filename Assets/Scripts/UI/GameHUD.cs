@@ -19,7 +19,7 @@ namespace SmokeYourHeartOut
         private readonly FieldIllustration[] _icons = new FieldIllustration[4];
         private bool _goldenPaper;
         private Text _supplyLabel;
-        private readonly float[] _equipmentWidgetPulses = new float[4];
+        private readonly FieldIllustration[] _cycles = new FieldIllustration[4];
         private readonly FieldIllustration[] _meters = new FieldIllustration[4];
         private Image _progressFill, _adrenalineFill, _flash;
         private CanvasGroup _toastGroup;
@@ -364,23 +364,21 @@ namespace SmokeYourHeartOut
             {
                 Color flash = JuiceSystem.Instance.FlashColor; flash.a = JuiceSystem.Instance.FlashAlpha; _flash.color = flash;
             }
-            for (int i = 0; i < _icons.Length; i++)
-            {
-                if (_icons[i] == null) continue;
-                _equipmentWidgetPulses[i] = Mathf.Max(0f, _equipmentWidgetPulses[i] - Time.unscaledDeltaTime);
-                float progress = 1f - _equipmentWidgetPulses[i] / .34f;
-                float pulse = _equipmentWidgetPulses[i] > 0f ? Mathf.Sin(progress * Mathf.PI) : 0f;
-                _icons[i].SetDetail(pulse,i==0 && _goldenPaper);
-                float scale = 1f + pulse * .11f;
-                _icons[i].rectTransform.localScale = Vector3.one * scale;
-                _icons[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, pulse * Mathf.Sin(progress * Mathf.PI * 4f) * 2.2f);
-            }
         }
 
-        public void PulseEquipment(int slot)
+        // Sample after the hand and press updates so their poses and the belt agree.
+        private void LateUpdate()
         {
-            if (slot < 0 || slot >= _equipmentWidgetPulses.Length) return;
-            _equipmentWidgetPulses[slot] = .34f;
+            var game = GameManager.Instance;
+            if (!game || !_hudRoot || !_hudRoot.activeInHierarchy || !game.Player || !game.World) return;
+            var player = game.Player;
+            var press = game.World.PressTable;
+            for (int i = 0; i < _icons.Length; i++)
+            {
+                float phase = i == 2 && press ? press.CyclePhase : player.HandPhase(i);
+                _cycles[i].Cycle(phase);
+                _icons[i].AnimateTool(phase, i == 0 && (_goldenPaper || player.DrawingGold), i == 0 && player.Rolling);
+            }
         }
 
         public void Toast(string text)
@@ -505,6 +503,9 @@ namespace SmokeYourHeartOut
             panel.raycastTarget = false;
             var root = panel.rectTransform;
             float left = slot == 0 ? .072f : .016f;
+            _cycles[slot] = FieldIllustration.Add(root,-7,new(left+.035f,.841f),new(.93f,.965f));
+            _cycles[slot].name = "Action timing";
+            _cycles[slot].color = accent;
             _selection[slot] = FieldIllustration.Add(root,-5,new(slot==0?.055f:.023f,.05f),new(.99f,.842f));
             _selection[slot].name = "Equipped brass plate";
             _icons[slot] = FieldIllustration.Add(root,slot,new(left,.102f),new(.37f,.79f));

@@ -146,11 +146,17 @@ namespace SmokeYourHeartOut
             amber=Piece(Root,"Amber edge",disc,Finish(new Color(1,.63f,.025f),.17f),Vector3.zero,Vector3.one);
         }
 
+        static float Load(float p) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,.46f,p));
+
+        internal static float Force(float p)
+        {
+            float release=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.61f,.83f,p));
+            return Load(p)*(1-release);
+        }
+
         public void Animate(float p, bool working)
         {
-            float load=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,.46f,p));
-            float release=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.61f,.83f,p));
-            float force=load*(1-release);
+            float load=Load(p), force=Force(p);
             float rebound=Mathf.Exp(-Mathf.Abs(p-.46f)*28f)*Mathf.Sin((p-.46f)*95);
             lever.localRotation=Quaternion.Euler(0,0,Mathf.Lerp(-38,-109,force)-3*rebound);
             needle.localRotation=Quaternion.Euler(0,0,112-213*force-18*rebound);

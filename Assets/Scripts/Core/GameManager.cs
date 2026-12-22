@@ -117,7 +117,6 @@ namespace SmokeYourHeartOut
             Data.goldenBud -= goldenAmount; Data.goldenJoints += goldenAmount;
             Data.bud -= amount; Data.joints += amount;
             Player.PlayRollAnimation();
-            HUD.PulseEquipment(0);
             JuiceSystem.Instance.PlayRoll();
             JuiceSystem.Instance.Punch(.05f, 2f, Palette.Cream);
             HUD.PopCenter(goldenAmount > 0 ? $"ROLLED {goldenAmount} GOLDEN + {amount:N0} JOINTS!" : $"ROLLED {amount:N0}!", Palette.Gold); Notify(); return true;
@@ -139,7 +138,6 @@ namespace SmokeYourHeartOut
             int earned = Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(amount))) * (usingBong ? 3 + Data.bong : 3); Data.vibes += earned;
             int visualPower = Mathf.Clamp(Mathf.CeilToInt(Mathf.Log10(amount + 1f) * 4f), 1, 20);
             Player.PlaySmokeAnimation(usingBong, goldenJoint, visualPower);
-            HUD.PulseEquipment(usingBong ? 1 : 0);
             JuiceSystem.Instance.PlaySmoke(usingBong);
             JuiceSystem.Instance.Punch(.2f, 10f + visualPower * .4f, Palette.Sky);
             HUD.PopCenter(goldenJoint ? $"GOLDEN JOINT  ×{amount:N0}!" : $"{amount:N0} GONE  ·  +{earned} VIBES", goldenJoint ? Palette.Gold : Palette.Sky); Notify(); return true;
@@ -170,7 +168,6 @@ namespace SmokeYourHeartOut
             if (cost < 1) { HUD.Toast("Harvest fresh bud for the press."); return false; }
             Data.bud -= cost; Data.concentrate += cost;
             World.PressTable.StartCycle();
-            HUD.PulseEquipment(2);
             JuiceSystem.Instance.PlayPress();
             JuiceSystem.Instance.Punch(.16f, 8f, Palette.Orange); HUD.PopCenter($"+{cost:N0} PRESSED", Palette.Orange); Notify(); return true;
         }
@@ -183,7 +180,6 @@ namespace SmokeYourHeartOut
             if (Data.smoked + amount >= GameData.Goal) { BeginRaid("Step away from the rig!"); return true; }
             Data.concentrate -= amount; Data.smoked += amount; Data.vibes += Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(amount))) * (4 + Data.rig);
             Player.PlayDabAnimation();
-            HUD.PulseEquipment(3);
             JuiceSystem.Instance.PlayDab();
             JuiceSystem.Instance.Punch(.28f, 18f, Palette.Gold); HUD.PopCenter($"DABBED {amount:N0} PLANTS", Palette.Gold); Notify(); return true;
         }
