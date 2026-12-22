@@ -419,30 +419,60 @@ namespace SmokeYourHeartOut
 
         private static void AddBudCluster(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 center, float size)
         {
-            size *= .53f;
+            size *= .625f;
             AddBud(v, n, uv, t, center, size);
-            // Overlapping spirals of small pointed bracts break up the flower contour.
-            for (int i=0; i<13; i++)
+            // Separate overlapping calyxes wrap the central flower in a spiral.
+            for (int i=0; i<16; i++)
             {
-                float h = i/12f;
-                float angle = i*2.39996f + center.y*5;
-                Vector3 outward = new(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                Vector3 side = Vector3.Cross(Vector3.up,outward);
-                float width = size*(.34f-.135f*h);
-                Vector3 root = center + Vector3.up * (size*(h*1.65f-.65f));
-                Vector3 middle = root + outward * (size*(.72f-.32f*h)) + Vector3.up*size*.32f;
-                Vector3 tip = middle + outward*width*(1.05f-.69f*h) + side*width*.38f
-                              + Vector3.up*size*(.36f-.14f*h+.09f*Mathf.Sin(angle*3f));
-                int first = v.Count;
-                v.Add(root); v.Add(middle-side*width); v.Add(middle+outward*width*.45f);
-                v.Add(middle+side*width); v.Add(tip);
-                n.Add(outward); n.Add((outward-side*.58f).normalized); n.Add(outward);
-                n.Add((outward+side*.58f).normalized); n.Add((outward+Vector3.up*.74f).normalized);
-                uv.Add(new(.5f,0)); uv.Add(new(0,.5f)); uv.Add(new(.5f,.5f)); uv.Add(new(1,.5f)); uv.Add(new(.5f,1));
-                t.Add(first); t.Add(first+1); t.Add(first+2);
-                t.Add(first); t.Add(first+2); t.Add(first+3);
-                t.Add(first+1); t.Add(first+4); t.Add(first+2);
-                t.Add(first+2); t.Add(first+4); t.Add(first+3);
+                float h=i/15f, theta=i*2.39996f+center.y*5;
+                Vector3 outwards=new(Mathf.Cos(theta),0,Mathf.Sin(theta));
+                Vector3 side=Vector3.Cross(Vector3.up,outwards);
+                float width=size*(.33f-.17f*h+.035f*Mathf.Sin(i*7.51f));
+                Vector3 root=center+Vector3.up*size*(h*1.93f-.95f)+outwards*size*(.27f-.16f*h);
+                Vector3 belly=root+outwards*size*(.48f-.28f*h)+Vector3.up*size*.24f;
+                Vector3 crown=belly+Vector3.up*size*(.44f-.19f*h)+side*width*.28f;
+                Vector3 point=crown+outwards*width*(.88f-.73f*h)+Vector3.up*width*.63f;
+                int k=v.Count;
+                void Node(Vector3 p,Vector3 normal,float u,float y)
+                {
+                    v.Add(p); n.Add(normal.normalized); uv.Add(new(u,y));
+                }
+                Node(root,outwards-Vector3.up*.7f,.5f,0);
+                Node(belly-side*width,outwards-side,.06f,.36f);
+                Node(belly+outwards*width*.63f,outwards,.5f,.39f);
+                Node(belly+side*width,outwards+side,.94f,.36f);
+                Node(crown-side*width*.64f,outwards-side*.72f+Vector3.up*.41f,.19f,.76f);
+                Node(crown+side*width*.64f,outwards+side*.72f+Vector3.up*.41f,.81f,.76f);
+                Node(point,outwards+Vector3.up*.86f,.5f,1);
+                void Face(int a,int b,int c) {t.Add(k+a); t.Add(k+b); t.Add(k+c);}
+                Face(0,1,2);Face(0,2,3);Face(1,4,2);Face(2,4,5);Face(2,5,3);Face(4,6,5);
+
+                // Small folded leaves cup the flower at the base and middle.
+                if(i==1 || i==3 || i==6 || i==8 || i==10)
+                {
+                    Vector3 rib=belly+outwards*size*.52f+Vector3.up*size*.42f;
+                    Vector3 apex=rib+outwards*size*(.69f-.32f*h)+Vector3.up*size*(.16f+.43f*h)+side*size*.21f;
+                    Node(rib-side*width,outwards+Vector3.up,4,.38f);
+                    Node(rib+Vector3.up*.28f*width,outwards+Vector3.up,4.5f,.43f);
+                    Node(rib+side*width,outwards+Vector3.up,5,.38f);
+                    Node(apex,Vector3.up,4.5f,1);
+                    Node(belly,outwards,4.5f,0);
+                    Face(11,7,8);Face(11,8,9);Face(7,10,8);Face(8,10,9);
+                }
+                k=v.Count-7;
+                // A pale tapered style curls out from the lip of each upper bract.
+                // The extra UV band lets all flowers share one draw call.
+                if (i%2==0 && size<.055f) continue;
+                Vector3 bend=point+(outwards*.75f+Vector3.up*.43f+side*.25f)*width;
+                Vector3 end=bend+width*(side*(.56f*Mathf.Cos(theta*4))+
+                    Vector3.up*(.48f+.53f*Mathf.Sin(theta*5))+outwards*.18f);
+                Vector3 edge=(side+Vector3.up*.42f)*width*.112f;
+                Node(point-edge,outwards,2,0);
+                Node(point+edge,outwards,3,0);
+                Node(bend-edge*.68f,outwards,2,.6f);
+                Node(bend+edge*.68f,outwards,3,.6f);
+                Node(end,outwards,2.5f,1);
+                Face(7,9,8);Face(8,9,10);Face(9,11,10);
             }
         }
 
@@ -450,7 +480,7 @@ namespace SmokeYourHeartOut
         {
             const int sides = 7;
             float[] heights = { -.64f, -.3f, .1f, .46f, .74f, .91f };
-            float[] radii = { .42f, .83f, 1f, .8f, .42f, .07f };
+            float[] radii = { .42f, .83f, 1f, .88f, .49f, .065f };
             int start = v.Count;
             for (int ring = 0; ring < heights.Length; ring++)
             for (int side = 0; side < sides; side++)
