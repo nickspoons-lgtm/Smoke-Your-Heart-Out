@@ -167,23 +167,23 @@ namespace SmokeYourHeartOut
                 line.text=words;
                 line.font=display;
                 line.horizontalOverflow=HorizontalWrapMode.Wrap;
-                var border = line.GetComponent<Outline>();
-                border.effectColor = new Color32(58,24,45,255);
-                border.effectDistance = new(2,-2);
-                var shadow = line.gameObject.AddComponent<Shadow>();
-                shadow.effectColor = new Color32(153,48,39,255);
-                shadow.effectDistance = new(1,-6);
+                line.GetComponent<Outline>().enabled=false;
+                var paint=line.gameObject.AddComponent<SignLettering>();
+                paint.gilded=words=="YOUR";
+                paint.rise=words=="SMOKE"?28:words=="YOUR"?0:-10;
             }
             Headline("SMOKE",220,Palette.Cream,.49f,1.04f);
             Headline("YOUR",82,new Color32(255,200,65,255),.31f,.55f);
             Headline("HEART OUT",142,Palette.Cream,.016f,.34f);
-            foreach(float x in new[]{.095f,.68f})
-                CreateImage("Gold rule",mast.transform,Palette.Gold,new(x,.426f),new(x+.225f,.433f),default,default).raycastTarget=false;
+            TitleOrnament.Sprig(mast.transform,false);
+            TitleOrnament.Sprig(mast.transform,true);
             var copy = FieldText(title,"Opening Caption",30,Palette.Cream,.062f,.277f,.52f,.415f,TextAnchor.MiddleCenter);
-            copy.text = "The cops are investigating your farm, smoke the evidence before they can get to you.";
+            copy.text = "The cops are investigating your farm,\nsmoke the evidence before they can get to you.";
             var play = CreateButton("Start Button",title,game.Data.playSeconds>0 ? "Continue" : "Start game",new(.116f,.148f),new(.34f,.24f),Palette.Gold,Palette.Ink,33);
+            TitleOrnament.Plate(play,false);
             play.onClick.AddListener(StartGameFromUI);
             var quit = CreateButton("Quit",title,"Quit",new(.357f,.148f),new(.466f,.24f),Palette.Ink,Palette.Cream,30);
+            TitleOrnament.Plate(quit,true);
             quit.onClick.AddListener(()=>Application.Quit());
             var goal = FieldText(title,"Goal",28,Palette.Cream,.53f,.058f,.96f,.116f,TextAnchor.MiddleRight);
             goal.text = $"{Mathf.Max(0,GameData.Goal-game.Data.smoked):N0} plants left to smoke";

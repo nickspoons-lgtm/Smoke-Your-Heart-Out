@@ -118,15 +118,39 @@ namespace SmokeYourHeartOut
 
         private void Awake() { _controller = GetComponent<CharacterController>(); }
 
+        bool _opening;
+        float _openingClock;
+
         public void ShowOpening(bool show)
         {
+            _opening=show;
+            _openingClock=0;
             _handsRoot.gameObject.SetActive(!show);
-            View.localPosition = _cameraHome - (show ? Vector3.up*.6f : Vector3.zero);
-            View.localRotation = show ? Quaternion.Euler(0,-9,0) : Quaternion.identity;
+            View.GetComponent<Camera>().fieldOfView=show?58:72;
+            if(show) FrameOpening();
+            else
+            {
+                View.localPosition=_cameraHome;
+                View.localRotation=Quaternion.identity;
+            }
+        }
+
+        void FrameOpening()
+        {
+            float phase=_openingClock*.31f;
+            // World-space framing is independent of the saved player location.
+            View.position=new Vector3(-.674f+.036f*Mathf.Sin(phase),1.722f+.015f*Mathf.Sin(phase*.75f),-.932f+.044f*Mathf.Cos(phase));
+            View.rotation=Quaternion.Euler(2.6f+.32f*Mathf.Sin(phase*.75f),-11.8f+.97f*Mathf.Sin(phase),0);
         }
 
         private void Update()
         {
+            if(_opening)
+            {
+                _openingClock+=Time.unscaledDeltaTime;
+                FrameOpening();
+                return;
+            }
             GameManager game = GameManager.Instance;
             if (game == null || View == null || _controller == null || !game.Started || game.RaidActive || game.HUD == null || game.HUD.ShopOpen || Time.timeScale == 0f)
             {
