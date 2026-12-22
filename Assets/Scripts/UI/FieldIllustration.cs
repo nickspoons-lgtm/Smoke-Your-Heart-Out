@@ -67,6 +67,15 @@ namespace SmokeYourHeartOut
             return image;
         }
 
+        int _forkPoints=5;
+        internal void ForkPreview(int level)
+        {
+            int points=4+Mathf.Clamp(level,1,6);
+            if(points==_forkPoints)return;
+            _forkPoints=points;
+            SetVerticesDirty();
+        }
+
         float _phase = -1;
         bool _rolling;
 
@@ -209,7 +218,14 @@ namespace SmokeYourHeartOut
                 return;
             }
             float scale = Mathf.Min(rect.width,rect.height)*.01f;
-            Vector3 P(float x,float y) => rect.center + new Vector2(x-50,y-50)*scale;
+            float angle=_kind==6 ? _pulse*.39f : 0;
+            float c0=Mathf.Cos(angle),s0=Mathf.Sin(angle);
+            Vector3 P(float x,float y)
+            {
+                if(_kind==6)
+                    return rect.center+new Vector2((x-50)*c0-(y-50)*s0,(x-50)*s0+(y-50)*c0)*scale;
+                return rect.center+new Vector2(x-50,y-50)*scale;
+            }
             void Disc(float x,float y,float radius,Color tint)
             {
                 int start = vh.currentVertCount;
@@ -264,12 +280,16 @@ namespace SmokeYourHeartOut
                     }
                     break;
                 case 6: // Pitchfork
-                    Tube(17,14,53,50,11,Honey);
-                    Tube(15,12,28,25,13,Rust);
-                    for (int t=-2;t<=2;t++)
-                        Tube(51+t*7,48-t*7,76+t*7,73-t*7,5,Glass);
-                    Tube(36,63,66,33,9,Water);
-                    Disc(51,48,7,Ink); Disc(51,48,4,Honey);
+                    Tube(14,13,51,50,10,Honey);
+                    Tube(14,13,28,27,12,Water);
+                    for(int t=0;t<_forkPoints;t++)
+                    {
+                        float f=Mathf.Lerp(-18,18,t/(float)(_forkPoints-1));
+                        Stroke(51+f,50-f,75+f,74-f,6,Ink);
+                        Stroke(51+f,50-f,75+f,74-f,3,Glass);
+                    }
+                    Tube(33,68,69,32,8,Water);
+                    Disc(51,49,10,Ink); Disc(51,49,7,Honey); Disc(51,49,4,Water);
                     break;
                 case 7: // Tractor
                     Tube(29,37,77,37,22,Water);
@@ -278,6 +298,11 @@ namespace SmokeYourHeartOut
                     Tube(19,77,55,77,7,Honey);
                     Stroke(40,54,39,68,9,Glass);
                     Tube(73,50,73,62,4,Ink);
+                    if(_pulse>0)
+                    {
+                        Disc(73+7*_phase,65+22*_phase,7*_pulse,new Color32(83,67,55,154));
+                        Disc(72,62+12*_phase,4*_pulse,new Color32(83,67,55,154));
+                    }
                     Disc(28,28,22,Ink); Disc(28,28,12,Honey); Disc(28,28,5,Rust);
                     Disc(76,22,16,Ink); Disc(76,22,8,Honey); Disc(76,22,3,Rust);
                     break;

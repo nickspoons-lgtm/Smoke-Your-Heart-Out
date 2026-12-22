@@ -65,6 +65,7 @@ namespace SmokeYourHeartOut
             if (_intro && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
                 StartGameFromUI();
 
+            if (ShopOpen) SupplyTick(game);
             if (PauseOpen)
             {
                 TuneRadio();
@@ -118,7 +119,8 @@ namespace SmokeYourHeartOut
             GameManager.Instance.SetPaused(open);
             if (open)
             {
-                _receipt.text = "Current → next level      ·      Gold prices are affordable.";
+                _receiptUntil=0;
+                InspectSupply(-1);
                 RefreshShop(GameManager.Instance);
             }
         }
