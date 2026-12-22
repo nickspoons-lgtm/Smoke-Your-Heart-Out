@@ -420,8 +420,7 @@ namespace SmokeYourHeartOut
             frame.center=new(0,1.51f,.27f);frame.size=new(2.38f,3.04f,3.99f);
             var bucket=loader.gameObject.AddComponent<BoxCollider>();
             bucket.center=new(0,.52f,3.018f);bucket.size=new(2.05f,1.02f,1.62f);
-            PlaceModel("ProduceCrates", "Detailed Harvest Crates A", new Vector3(-31f, 0f, -14.7f), Vector3.one * 1.15f, 8f, false);
-            PlaceModel("ProduceCrates", "Detailed Harvest Crates B", new Vector3(-31.2f, 0f, -13f), Vector3.one, -14f, false);
+            OrchardCrates.Place(transform);
             GardenBarrow.Park(transform, new Vector3(-45.53f, 0f, -13.84f));
             PlaceModel("GardenTools", "Detailed Garden Tool Rack", new Vector3(-16f, 0f, -16.8f), Vector3.one, 180f, false);
             PlaceModel("FuelTank", "Detailed Farm Fuel Tank", new Vector3(-10f, 0f, -21f), Vector3.one, 90f, true);

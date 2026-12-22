@@ -16,6 +16,35 @@ namespace SmokeYourHeartOut
             truck.Build();
         }
 
+        // Sweep a rolled sheet-metal section over each wheel in a continuous arc.
+        Mesh Fender()
+        {
+            Vector2[] section={new(.503f,-.097f),new(.514f,-.107f),new(.588f,-.068f),
+                new(.616f,.019f),new(.606f,.108f),new(.574f,.169f),
+                new(.538f,.188f),new(.511f,.183f),new(.501f,.169f),new(.5f,.081f)};
+            const int steps=40;
+            int n=section.Length;
+            var vertices=new Vector3[(steps+1)*n];
+            var triangles=new List<int>();
+            for(int i=0;i<=steps;i++)
+            {
+                float a=(i/(float)steps-.5f)*Mathf.PI;
+                for(int j=0;j<n;j++)
+                {
+                    int k=i*n+j;
+                    float r=section[j].x;
+                    vertices[k]=new Vector3(Mathf.Sin(a)*r,Mathf.Cos(a)*r,section[j].y);
+                    if(i==0)continue;
+                    int l=i*n+(j+1)%n;
+                    triangles.Add(k-n);triangles.Add(l-n);triangles.Add(k);
+                    triangles.Add(l-n);triangles.Add(l);triangles.Add(k);
+                }
+            }
+            var arch=new Mesh{name="Rolled wheel arch",vertices=vertices,triangles=triangles.ToArray()};
+            arch.RecalculateNormals();
+            return arch;
+        }
+
         void Build()
         {
             var body=gameObject.AddComponent<BoxCollider>();
@@ -31,6 +60,7 @@ namespace SmokeYourHeartOut
             var glass=Finish(.063f,.137f,.19f,.65f);
             var rubber=Finish(.058f,.052f,.077f);
             var chrome=Finish(.68f,.73f,.76f,.62f);
+            var steel=Finish(.29f,.255f,.208f,.57f);
             var amber=Finish(.93f,.265f,.015f);
             var lamp=Finish(1,.82f,.48f);
             lamp.EnableKeyword("_EMISSION");lamp.SetColor("_EmissionColor",new Color(.95f,.47f,.09f));
@@ -59,12 +89,30 @@ namespace SmokeYourHeartOut
             var tire=ProceduralArt.BuildLatheMesh("Rounded tire",new Vector2[]{
                 new(.26f,-.15f),new(.41f,-.154f),new(.475f,-.129f),new(.49f,-.077f),
                 new(.49f,.077f),new(.475f,.129f),new(.41f,.154f),new(.286f,.155f),new(.256f,.14f)},36);
-            owned.Add(tire);
+            var arch=Fender();
+            var trim=ProceduralArt.BuildLatheMesh("Whitewall",new Vector2[]{
+                new(.408f,.151f),new(.399f,.16f),new(.322f,.162f),new(.304f,.157f)},56);
+            var rim=ProceduralArt.BuildLatheMesh("Recessed rim",new Vector2[]{
+                new(.316f,.148f),new(.312f,.177f),new(.299f,.187f),new(.281f,.178f),
+                new(.267f,.132f),new(.239f,.123f),new(.181f,.144f),new(.154f,.167f),new(.001f,.167f)},56);
+            var bead=ProceduralArt.BuildLatheMesh("Brightwork",new Vector2[]{
+                new(.316f,.176f),new(.313f,.187f),new(.303f,.192f),new(.294f,.184f)},56);
+            var cap=ProceduralArt.BuildLatheMesh("Dished hub",new Vector2[]{
+                new(.165f,.151f),new(.158f,.174f),new(.142f,.184f),new(.116f,.178f),
+                new(.088f,.203f),new(.06f,.215f),new(.001f,.217f)},40);
+            owned.AddRange(new Object[]{tire,arch,trim,rim,bead,cap});
             foreach(int side in new[]{-1,1})
             {
                 RoundedPart(transform,"Cargo wall",new(-1.49f,1.06f,side*.966f),new(2.02f,.56f,.127f),jade);
                 RoundedPart(transform,"Bed lip",new(-1.49f,1.34f,side*.966f),new(2.1f,.078f,.19f),chrome);
                 RoundedPart(transform,"Coach line",new(-.16f,1.162f,side*1.026f),new(4.56f,.099f,.04f),cream);
+                foreach(float x in new[]{-.41f,.989f})
+                {
+                    RoundedPart(transform,"Door reveal",new(x,.811f,side*1.029f),new(.014f,.599f,.008f),rubber);
+                    RoundedPart(transform,"Window gasket",new(x,1.256f,side*1.009f),new(.014f,.101f,.013f),rubber);
+                }
+                RoundedPart(transform,"Sill trim",new(.285f,.496f,side*1.016f),new(1.41f,.028f,.031f),chrome);
+                RoundedPart(transform,"Door recess",new(-.14f,1.236f,side*1.031f),new(.274f,.081f,.036f),rubber);
                 RoundedPart(transform,"Door handle",new(-.14f,1.237f,side*1.061f),new(.22f,.05f,.044f),chrome);
                 RoundedPart(transform,"Running board",new(0,.41f,side*1.11f),new(2.16f,.098f,.24f),rubber);
                 RoundedPart(transform,"Mirror stalk",new(.91f,1.41f,side*1.065f),new(.054f,.066f,.34f),chrome);
@@ -91,17 +139,35 @@ namespace SmokeYourHeartOut
                     wheel.transform.localRotation=Quaternion.Euler(90,0,0);
                     wheel.GetComponent<MeshFilter>().sharedMesh=tire;
                     wheel.GetComponent<MeshRenderer>().sharedMaterial=rubber;
-                    for(int j=-7;j<=7;j++)
+                    void Fitting(Mesh shape,Material mat,bool radial=true)
                     {
-                        float a=j*Mathf.PI/14;
-                        var off=new Vector3(.56f*Mathf.Sin(a),.56f*Mathf.Cos(a),side*.037f);
-                        RoundedPart(transform,"Fender",center+off,new(.166f,.124f,.235f),jade)
-                            .localRotation=Quaternion.Euler(0,0,-j*180/14f);
+                        var part=new GameObject(shape.name,typeof(MeshFilter),typeof(MeshRenderer));
+                        part.transform.SetParent(transform,false);
+                        part.transform.localPosition=center;
+                        part.transform.localRotation=radial ? Quaternion.Euler(90*side,0,0)
+                            : Quaternion.Euler(0,side==1?0:180,0);
+                        part.GetComponent<MeshFilter>().sharedMesh=shape;
+                        part.GetComponent<MeshRenderer>().sharedMaterial=mat;
                     }
-                    PrimitivePart(transform,PrimitiveType.Cylinder,"Whitewall",center,new(.766f,.158f,.766f),cream).localRotation=Quaternion.Euler(90,0,0);
-                    PrimitivePart(transform,PrimitiveType.Cylinder,"Rim",center,new(.6f,.166f,.6f),jade).localRotation=Quaternion.Euler(90,0,0);
-                    PrimitivePart(transform,PrimitiveType.Sphere,"Hubcap",center+Vector3.forward*(side*.16f),new(.424f,.15f,.424f),chrome)
-                        .localRotation=Quaternion.Euler(90,0,0);
+                    Fitting(arch,jade,false);
+                    Fitting(trim,cream);
+                    Fitting(rim,jade);
+                    Fitting(bead,chrome);
+                    Fitting(cap,chrome);
+                    for(int j=0;j<10;j++)
+                    {
+                        float a=j*Mathf.PI/5;
+                        Vector3 axis=new(Mathf.Cos(a),Mathf.Sin(a),0);
+                        var vent=center+axis*.221f+Vector3.forward*(side*.132f);
+                        RoundedPart(transform,"Rim vent",vent,new(.049f,.076f,.022f),rubber)
+                            .localRotation=Quaternion.Euler(0,0,j*36);
+                        if(j%2==0)
+                        {
+                            var bolt=center+axis*.119f+Vector3.forward*(side*.184f);
+                            RoundedPart(transform,"Lug",bolt,new(.028f,.028f,.03f),steel)
+                                .localRotation=Quaternion.Euler(0,0,j*36);
+                        }
+                    }
                 }
             }
             Batch();
