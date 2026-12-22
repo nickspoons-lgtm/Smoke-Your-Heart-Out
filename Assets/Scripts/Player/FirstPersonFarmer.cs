@@ -174,9 +174,15 @@ namespace SmokeYourHeartOut
                 _travelHeld = 0;
                 return;
             }
+            if(game.AtRoller)
+            {
+                if(Input.GetKeyDown(KeyCode.X))game.ServiceRoller(false,Input.GetKey(KeyCode.LeftShift));
+                if(Input.GetKeyDown(KeyCode.Z))game.ServiceRoller(true);
+            }
             if(Input.GetKeyDown(KeyCode.C)) game.CycleReserve();
             if(Input.GetKeyDown(KeyCode.V)) game.ToggleRoller();
             var truck=game.World.Pickup;
+            if(Input.GetKeyDown(KeyCode.H) && !truck.Driving)game.World.Barrow.Toggle(game);
             if(truck && (truck.Driving || (Input.GetKeyDown(KeyCode.G) && truck.Near(transform.position))))
             {
                 _travelHeld=0;
@@ -254,7 +260,7 @@ namespace SmokeYourHeartOut
                 else if (Input.GetKeyDown(KeyCode.E)) game.HUD.Toast("Harvest crate full. Roll some joints or upgrade storage.");
                 else if (Input.GetKey(KeyCode.R) && game.Roll()) _actionCooldown = _rollTotal;
                 else if (Input.GetMouseButton(0) && game.Smoke()) _actionCooldown = _smokeAnimationTotal;
-                else if (Input.GetKeyDown(KeyCode.F) || (Input.GetKey(KeyCode.F) && game.AtPress && game.Data.press>0 && game.Data.bud>0))
+                else if (Input.GetKeyDown(KeyCode.F) || (Input.GetKey(KeyCode.F) && game.CanPressHere && game.Data.press>0 && game.Data.bud>0))
                 {
                     if (game.Press()) _actionCooldown = BarnPress.Duration;
                 }
@@ -295,14 +301,14 @@ namespace SmokeYourHeartOut
             _jointRenderer.sharedMaterial = _jointPaperMaterial = paper;
             _goldJointMaterial = goldPaper;
             _ember = PropPart(_joint, PrimitiveType.Sphere, "Glowing Tip", new(0,.497f,0),
-                new(.098f,.068f,.098f), ember);
+                new(.124f,.068f,.124f), ember);
             _char=PropPart(_joint, PrimitiveType.Cylinder, "Charred paper", new(0,.456f,0),
-                new(.089f,.019f,.089f), FarmWorld.Mat(new Color(.18f,.092f,.058f)));
+                new(.126f,.019f,.126f), FarmWorld.Mat(new Color(.18f,.092f,.058f)));
             var cork=FarmWorld.Mat(new Color(.8f,.48f,.23f),0,Resources.Load<Texture2D>("Textures/Generated/CedarGrain"));
             _filter=PropPart(_joint, PrimitiveType.Cylinder, "Mouthpiece", new(0,-.449f,0),
-                new(.079f,.09f,.079f),cork);
+                new(.052f,.09f,.052f),cork);
             PropPart(_joint, PrimitiveType.Cylinder, "Filter seam", new(0,-.346f,0),
-                new(.081f,.009f,.081f),cork);
+                new(.055f,.009f,.055f),cork);
             _tipSmoke = new GameObject("Ember wisp").AddComponent<LineRenderer>();
             _tipSmoke.transform.SetParent(_handsRoot, false);
             _tipSmoke.useWorldSpace = false;

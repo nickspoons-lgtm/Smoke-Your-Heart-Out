@@ -31,6 +31,7 @@ try
         rows[i].OnPointerExit(pointer);
         cases++;
     }
+    if(!buttons[10].interactable)throw new System.Exception("Ticket gated");
     rows[4].OnPointerEnter(null);
     buttons[4].onClick.Invoke();
     if(d.press!=1 || d.vibes!=35 || !price.text.Contains("Paid 90"))throw new System.Exception("Press receipt");
@@ -43,9 +44,9 @@ try
     d.harvesting=2;d.rolling=2;d.lungs=8;
     refresh();
     rows[2].OnPointerEnter(null);
-    if(!note.text.Contains("crate holds 8"))throw new System.Exception("Crate limit");
+    if(!note.text.Contains("crate holds 3"))throw new System.Exception("Crate limit");
     rows[1].OnPointerEnter(null);
-    if(!note.text.Contains("case holds 4"))throw new System.Exception("Case limit");
+    if(!note.text.Contains("case holds 3"))throw new System.Exception("Case limit");
     rows[0].OnPointerEnter(null);
     if(buttons[0].interactable || !price.text.Contains("Fully"))throw new System.Exception("Max tier");
     h.SetShop(false);h.SetShop(true);

@@ -6,9 +6,10 @@ if(!g.HUD.ShopOpen || !g.AtBarn || d.truck!=0 || d.traction!=0 || g.Player.enabl
 var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
 var buttons=(UnityEngine.UI.Button[])g.HUD.GetType().GetField("_upgradeButtons",flags).GetValue(g.HUD);
 var upgrade=SmokeYourHeartOut.UpgradeType.Traction;
-d.vibes=20000;
+d.vibes=50000;
 g.BuyUpgrade(upgrade);
-if(d.traction!=0 || d.vibes!=20000 || buttons[14].interactable)throw new System.Exception("No pickup");
+if(d.traction!=0 || d.vibes!=50000 || buttons[14].interactable)throw new System.Exception("No pickup");
+d.smoked=SmokeYourHeartOut.GameManager.TruckMilestone;
 buttons[12].onClick.Invoke();
 for(int tier=1;tier<=4;tier++)
 {

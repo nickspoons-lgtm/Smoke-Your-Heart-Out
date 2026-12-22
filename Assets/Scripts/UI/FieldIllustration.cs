@@ -119,7 +119,9 @@ namespace SmokeYourHeartOut
         }
 
         // One continuous leather backing. Cut corners and seams stay proportional to belt height.
-        static void Belt(VertexHelper vh, Rect r)
+        int beltSlots=4;
+        internal void SetSlots(int count){beltSlots=count;SetVerticesDirty();}
+        void Belt(VertexHelper vh, Rect r)
         {
             float h=r.height, w=r.width;
             void Quad(float x,float y,float right,float top,Color bottom,Color upper,float inset=0)
@@ -143,9 +145,9 @@ namespace SmokeYourHeartOut
                 float x=.3f*h+i*step;
                 Quad(x,h*.863f,x+step*.59f,h*.881f,thread,thread);
             }
-            for (int i=1;i<4;i++)
+            for (int i=1;i<beltSlots;i++)
             {
-                float x=w*i*.25f;
+                float x=w*i/beltSlots;
                 Quad(x-.017f*h,.08f*h,x,.82f*h,Ink,Ink);
                 Quad(x,.08f*h,x+.014f*h,.82f*h,welt,welt);
             }
@@ -278,6 +280,16 @@ namespace SmokeYourHeartOut
                         Stroke(cx,42,cx+s*7,43,4,Palette.Cream);
                         Stroke(cx-s*2,45,cx-s*1,34,4,Palette.Cream);
                     }
+                    break;
+                case 16:
+                    Disc(50,56,30,Ink);
+                    Disc(50,56,25,Palette.Cream);
+                    Tube(50,33,50,48,52,Water);
+                    Stroke(19,61,81,61,9,Ink);
+                    Stroke(25,57,32,16,6,Ink);
+                    Stroke(75,57,68,16,6,Ink);
+                    Stroke(30,16,70,16,6,Ink);
+                    Stroke(37,76,63,76,9,Honey);
                     break;
                 case 15: // Pickup tire
                     Disc(50,50,34,Ink);

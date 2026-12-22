@@ -11,7 +11,8 @@ p.transform.position=door;
 if(!t.Near(door) || t.Toggle(g))throw new System.Exception("Purchase required");
 p.transform.position=g.World.Shop.Ledger+new UnityEngine.Vector3(0,-1.08f,1.8f);
 p.View.LookAt(g.World.Shop.Ledger);
-d.vibes=30000;
+d.vibes=200000;
+d.smoked=SmokeYourHeartOut.GameManager.TruckMilestone;
 for(int i=1;i<=4;i++)
 {
     int balance=d.vibes;

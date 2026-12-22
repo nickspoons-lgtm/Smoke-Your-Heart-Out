@@ -22,6 +22,15 @@ namespace SmokeYourHeartOut
             Vector3 delta=Ledger-eye.position;
             return delta.sqrMagnitude<7.29f && delta.z<0 && Vector3.Dot(eye.forward,delta.normalized)>.76f;
         }
+        readonly FieldFork[] samples=new FieldFork[4];
+        public int DisplayInReach(Transform eye)
+        {
+            Vector3 p=transform.InverseTransformPoint(eye.position);
+            if(p.z<=.12f)return 0;
+            int side=p.x>0?1:-1;
+            var delta=new Vector3(side*5.268f,1.49f,-.31f)-p;
+            return delta.sqrMagnitude<9 && Vector3.Dot(transform.InverseTransformDirection(eye.forward),delta.normalized)>.69f ? side : 0;
+        }
         void Solid(Vector3 center,Vector3 size)
         {
             var box=gameObject.AddComponent<BoxCollider>();
@@ -31,6 +40,7 @@ namespace SmokeYourHeartOut
         {
             var obj=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
             obj.transform.SetParent(transform,false);
+            if(batch!=glow)finish.shader=Resources.Load<Shader>("BarnLight");
             var mesh=batch.Bake(name);
             obj.GetComponent<MeshFilter>().sharedMesh=mesh;
             obj.GetComponent<MeshRenderer>().sharedMaterial=finish;
@@ -101,6 +111,7 @@ namespace SmokeYourHeartOut
                     gold.Timber(new(s*1.403f,.098f,.388f+j*.23f),new(.105f,.006f,.105f),0,0,45);
             }
             Counter();
+            Bucket();
             Bake(wood,"Shop floor and shelves",FarmWorld.PbrMat(new Color(.81f,.56f,.34f),"farm_wood",0,.004f,new(2,2)));
             Bake(dark,"Walnut beams",FarmWorld.Mat(new Color(.255f,.109f,.051f),0,Resources.Load<Texture2D>("Textures/Generated/CedarGrain")));
             Bake(pine,"Enamel cabinets",FarmWorld.Mat(new Color(.024f,.23f,.189f),.18f));
@@ -153,14 +164,37 @@ namespace SmokeYourHeartOut
                 for(int i=0;i<4;i++)
                 {
                     float u=x-1.24f+i*.822f;
-                    dark.Timber(new(u,1.18f,-.575f),new(.08f,1.338f,.08f));
-                    red.Timber(new(u,.766f,-.575f),new(.102f,.435f,.102f));
-                    pine.Timber(new(u,1.773f,-.575f),new(.53f,.099f,.098f));
-                    gold.Timber(new(u,1.68f,-.575f),new(.108f,.1f,.116f));
-                    for(int t=0;t<i+4;t++)
-                        cream.Timber(new(u-.242f+t*.484f/(i+3),2.026f,-.57f),new(.038f,.454f,.053f),0,9);
+                    var stand=new GameObject("Forged fork "+(i+1)).transform;
+                    stand.SetParent(transform,false);
+                    stand.localPosition=new(u,1.164f,-.47f);
+                    stand.localScale=Vector3.one*1.91f;
+                    samples[i]=new FieldFork(stand);
+                    samples[i].SetLevel(i+1);
+                    pine.Timber(new(u,.54f,-.47f),new(.31f,.082f,.27f));
+                    gold.Timber(new(u,.589f,-.47f),new(.168f,.039f,.151f));
+                    dark.Timber(new(u,1.339f,-.72f),new(.146f,.076f,.389f));
+                    for(int j=0;j<=i;j++)gold.Timber(new(u+(j-i*.5f)*.118f,.28f,.003f),new(.067f,.067f,.035f),45);
                 }
             }
+        }
+        void Bucket()
+        {
+            Vector3 basePoint=new(1.014f,1.142f,-.86f);
+            var pail=new GameObject("Enamel bucket",typeof(MeshFilter),typeof(MeshRenderer));
+            pail.transform.SetParent(transform,false);
+            pail.transform.localPosition=basePoint;
+            var mesh=ProceduralArt.BuildLatheMesh("Rolled enamel rim",new Vector2[]{
+                new(0,0),new(.164f,0),new(.174f,.019f),new(.17f,.029f),new(.212f,.35f),
+                new(.225f,.355f),new(.226f,.37f),new(.219f,.38f),new(.202f,.378f),
+                new(.197f,.36f),new(.156f,.037f),new(0,.037f)},48);
+            var finish=FarmWorld.PbrMat(new Color(.11f,.67f,.56f),"equipment_enamel",.22f,.003f,Vector2.one);
+            pail.GetComponent<MeshFilter>().sharedMesh=mesh;
+            pail.GetComponent<MeshRenderer>().sharedMaterial=finish;
+            owned.Add(mesh);owned.Add(finish);
+            Vector3 Handle(float a)=>basePoint+new Vector3(.224f*Cos(a),.308f+.279f*Sin(a),0);
+            for(int i=0;i<24;i++)
+                gold.Beam(Handle(i*PI/24),Handle((i+1)*PI/24),.014f,.014f);
+            dark.Timber(basePoint+Vector3.up*.584f,new(.148f,.038f,.041f));
         }
         void Counter()
         {
@@ -259,7 +293,7 @@ namespace SmokeYourHeartOut
             var point=new GameObject("Shop pendant").AddComponent<Light>();
             point.transform.SetParent(transform,false);
             point.transform.localPosition=new(x,y-.298f,z);
-            point.type=LightType.Point;point.range=5;point.intensity=2.3f;
+            point.type=LightType.Point;point.range=5;point.intensity=1.1f;
             point.color=new Color(1,.704f,.407f);lamps.Add(point);
         }
         void LateUpdate()
@@ -272,6 +306,7 @@ namespace SmokeYourHeartOut
         void OnDestroy()
         {
             Shader.SetGlobalVector(Shelter,Vector4.zero);
+            foreach(var sample in samples)sample?.Dispose();
             foreach(var item in owned)Destroy(item);
         }
     }

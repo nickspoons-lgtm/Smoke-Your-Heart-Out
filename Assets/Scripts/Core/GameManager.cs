@@ -15,8 +15,18 @@ namespace SmokeYourHeartOut
         public bool Paused { get; private set; }
         public float AdrenalineSeconds { get; private set; }
         public float DayPhase => (Data.playSeconds % 180f) / 180f;
-        public int HarvestCapacity => CrateSize(Data.harvestCrate);
-        public int JointCapacity => CaseSize(Data.jointCase);
+        public int HarvestCapacity => BudLimit(Data.harvestCrate);
+        public int JointCapacity => RollLimit(Data.jointCase);
+        public int BudLimit(int rank)=>(CrateSize(rank)+BucketBonus)*CarryFactor;
+        public int RollLimit(int rank)=>(CaseSize(rank)+BucketBonus)*CarryFactor;
+        public int BucketBonus=>Data.hauling>0?5:0;
+        public int CarryFactor => Data.hauling==2 && Data.pushingBarrow?2:1;
+        public const int BarrowMilestone=GameData.Goal/4;
+        public bool BarrowLocked=>Data.hauling==1 && Data.smoked<BarrowMilestone;
+        public string BarrowHint=>$"Smoke {BarrowMilestone-Data.smoked:N0} more plants to unlock the wheelbarrow.";
+        public const int TruckMilestone=GameData.Goal/2;
+        public bool TruckLocked=>Data.truck==0 && Data.smoked<TruckMilestone;
+        public string TruckHint=>$"Smoke {TruckMilestone-Data.smoked:N0} more plants to unlock the pickup.";
         public SmokeTool SelectedSmokeTool => Data.selectedSmokeTool == (int)SmokeTool.Bong ? SmokeTool.Bong : SmokeTool.Joint;
 
         public event Action StateChanged;
@@ -73,7 +83,7 @@ namespace SmokeYourHeartOut
         public int BoostDuration => 15 << Mathf.Clamp(Data.tobaccoLevel,0,3);
         public void BuyTicket()
         {
-            if (!AtCounter || !HUD.ShopOpen) { HUD.Toast(SupplyHint); return; }
+            if (!AtCounter || !HUD.LedgerOpen) { HUD.Toast(SupplyHint); return; }
             if (Data.vibes < TicketPrice) { HUD.Toast($"A barn ticket costs {TicketPrice} vibes."); return; }
             Data.vibes -= TicketPrice;
             Data.barnTickets++;
@@ -81,8 +91,8 @@ namespace SmokeYourHeartOut
         }
 
         // Index zero is starter gear (or locked). Keep purchase levels stable across saves.
-        internal static int CrateSize(int level) => level switch { 0=>8, 1=>16, 2=>36, 3=>128, 4=>512, 5=>2048, 6=>8192, 7=>32768, _=>98304 };
-        internal static int CaseSize(int level) => CrateSize(level) / 2;
+        internal static int CrateSize(int level) => level switch { 0=>3, 1=>16, 2=>36, 3=>128, 4=>512, 5=>2048, 6=>8192, 7=>32768, _=>98304 };
+        internal static int CaseSize(int level) => level==0?3:CrateSize(level) / 2;
         internal static int HarvestBatch(int level) => level switch { 0=>1, 1=>3, 2=>6, 3=>12, 4=>24, 5=>48, 6=>96, 7=>192, _=>384 };
         internal static float HarvestRange(int level) => level >= 8 ? 16 : level == 7 ? 11 : 3.5f + level * .75f;
         internal static float TractorRange(int level) => level >= 6 ? 14 : level == 5 ? 10 : 4 + level;
@@ -153,9 +163,49 @@ namespace SmokeYourHeartOut
             Notify();
         }
         // Only loose ordinary bud feeds the press and bong.
-        public int RollerSupply=>Mathf.Max(0,Data.bud-ReservedBud)+Data.goldenBud;
-        public bool RollerRunning=>Data.autoRoller>0 && !Data.rollerOff && RollerSupply>0 &&
-            Data.joints+Data.goldenJoints<JointCapacity;
+        public static int BinSize(int level)=>level switch
+        {
+            0=>0,1=>12,2=>36,3=>120,4=>512,5=>2048,6=>8192,7=>32768,_=>98304
+        };
+        public int RollerCapacity=>BinSize(Data.autoRoller);
+        public int RollerSupply=>Data.hopper+Data.hopperGold;
+        public int TrayLoad=>Data.tray+Data.trayGold;
+        public bool AtRoller=>!InsideShop && World.Pickup?.Driving!=true &&
+            (Player.transform.position-World.RollerPosition).sqrMagnitude<5.76f;
+        public bool RollerRunning=>Data.autoRoller>0 && !Data.rollerOff && RollerSupply>0 && TrayLoad<RollerCapacity;
+
+        // A transfer never takes reserved stock or consumes inventory beyond the destination's free space.
+        static int Transfer(ref int normal,ref int rare,ref int target,ref int targetRare,int room,int keep=0)
+        {
+            if(room<=0)return 0;
+            int special=Mathf.Min(rare,room);
+            int regular=Mathf.Min(Mathf.Max(0,normal-keep),room-special);
+            normal-=regular;rare-=special;
+            target+=regular;targetRare+=special;
+            return regular+special;
+        }
+        int FillHopper()=>Transfer(ref Data.bud,ref Data.goldenBud,ref Data.hopper,ref Data.hopperGold,
+            RollerCapacity-RollerSupply,ReservedBud);
+        int EmptyTray()=>Transfer(ref Data.tray,ref Data.trayGold,ref Data.joints,ref Data.goldenJoints,
+            JointCapacity-Data.joints-Data.goldenJoints);
+        public void ServiceRoller(bool collect,bool unload=false)
+        {
+            if(!AtRoller || Data.autoRoller==0)return;
+            if(unload && Data.autoRoller>=7 && !Data.rollerOff)
+            {
+                HUD.Toast("Pause automatic loading with V first.");
+                return;
+            }
+            int moved=collect?EmptyTray():unload?
+                Transfer(ref Data.hopper,ref Data.hopperGold,ref Data.bud,ref Data.goldenBud,
+                    HarvestCapacity-Data.bud-Data.goldenBud):FillHopper();
+            string verb=collect?"Collected":unload?"Returned":"Loaded";
+            HUD.Toast(moved>0?$"{verb} {moved:N0} "+(collect?"joints":"bud"):
+                collect?(TrayLoad>0?"Joint case full":"Tray empty"):
+                unload?(RollerSupply>0?"Crate full":"Hopper empty"):
+                RollerSupply>=RollerCapacity?"Hopper full":"No spare bud. Check your reserve.");
+            if(moved>0)Notify();
+        }
         public void ToggleRoller()
         {
             if(Data.autoRoller==0)return;
@@ -166,13 +216,23 @@ namespace SmokeYourHeartOut
         void AdvanceRoller(float dt)
         {
             int level=Data.autoRoller;
-            if(!RollerRunning)return;
-            AutoProgress+=dt/AutoInterval(level);
-            if(AutoProgress<1)return;
-            AutoProgress-=1;
-            Pack(Mathf.Min(AutoBatch(level),RollerSupply),out int count,out int special);
-            LastAutoBatch=count+special;
-            Notify();
+            if(level==0 || Data.rollerOff)return;
+            int moved=level>=7?FillHopper():0;
+            if(level>=8)moved+=EmptyTray();
+            if(RollerRunning)
+            {
+                AutoProgress+=dt/AutoInterval(level);
+                while(AutoProgress>=1 && RollerRunning)
+                {
+                    AutoProgress-=1;
+                    LastAutoBatch=Transfer(ref Data.hopper,ref Data.hopperGold,ref Data.tray,ref Data.trayGold,
+                        Mathf.Min(AutoBatch(level),RollerCapacity-TrayLoad));
+                    moved+=LastAutoBatch;
+                    if(level>=8)moved+=EmptyTray();
+                }
+                if(!RollerRunning)AutoProgress=0;
+            }
+            if(moved>0)Notify();
         }
         void Pack(int limit,out int amount,out int goldenAmount)
         {
@@ -225,21 +285,26 @@ namespace SmokeYourHeartOut
         }
 
         public float PressDistance => Vector3.Distance(Player.transform.position, World.PressTable.transform.position);
+        public bool PortableLocked=>Data.press==0 || Data.smoked<TruckMilestone;
+        public bool CanPressHere=>AtPress || Data.portablePress;
+        float portableUntil;
+        public float PortablePhase=>portableUntil>Time.time?Mathf.Clamp01(1-(portableUntil-Time.time)/BarnPress.Duration):-1;
         public bool AtPress => AtBarn && PressDistance <= 2.25f;
 
         public bool Press()
         {
-            if (!AtPress)
+            if (!CanPressHere)
             {
                 HUD.Toast(AtBarn ? "Walk to the press table on the right of the barn doors." : "Visit the press at the red barn.");
                 return false;
             }
-            if (World.PressTable.Busy) return false;
+            if (World.PressTable.Busy || PortablePhase>=0) return false;
             if (Data.press < 1) { HUD.Toast("Buy the farm press first."); return false; }
             int cost = Mathf.Min(Data.bud, PressBatch(Data.press));
             if (cost < 1) { HUD.Toast("Harvest fresh bud for the press."); return false; }
             Data.bud -= cost; Data.concentrate += cost;
-            World.PressTable.StartCycle();
+            if(AtPress)World.PressTable.StartCycle();
+            else portableUntil=Time.time+BarnPress.Duration;
             JuiceSystem.Instance.PlayPress();
             JuiceSystem.Instance.Punch(.16f, 8f, Palette.Orange); HUD.PopCenter($"+{cost:N0} PRESSED", Palette.Orange); Notify(); return true;
         }
@@ -259,12 +324,13 @@ namespace SmokeYourHeartOut
         public float BarnDistance => Vector3.ProjectOnPlane(Player.transform.position - World.SupplyDoor, Vector3.up).magnitude;
         public bool InsideShop => World.Shop && World.Shop.Contains(Player.transform.position);
         public bool AtBarn => BarnDistance <= 6.5f || InsideShop;
+        public int DisplaySide => InsideShop && World.Pickup?.Driving!=true ? World.Shop.DisplayInReach(Player.View) : 0;
         public bool AtCounter => InsideShop && World.Shop.InReach(Player.View) && World.Pickup?.Driving!=true;
         public const string SupplyHint = "Go inside the red barn and press E at the ledger.";
 
         public void BuyTobacco()
         {
-            if (!AtCounter || !HUD.ShopOpen) { HUD.Toast(SupplyHint); return; }
+            if (!AtCounter || !HUD.LedgerOpen) { HUD.Toast(SupplyHint); return; }
             if (PermaBaco) { HUD.Toast("Perma Baco is active."); return; }
             if (Data.vibes < TobaccoPrice) { HUD.Toast($"Rush Tobacco costs {TobaccoPrice} vibes."); return; }
             Data.vibes -= TobaccoPrice; Data.tobacco++; HUD.Toast("Rush Tobacco added. Press T to use."); Notify();
@@ -285,16 +351,18 @@ namespace SmokeYourHeartOut
             UpgradeType.Harvesting => Data.harvesting, UpgradeType.Bong => Data.bong,
             UpgradeType.Press => Data.press, UpgradeType.Rig => Data.rig,
             UpgradeType.Tractor => Data.tractor, UpgradeType.HarvestCrate => Data.harvestCrate,
-            UpgradeType.JointCase => Data.jointCase, UpgradeType.Tobacco => Data.tobaccoLevel, UpgradeType.Truck => Data.truck, UpgradeType.Traction=>Data.traction, UpgradeType.AutoRoller=>Data.autoRoller, _ => 0
+            UpgradeType.JointCase => Data.jointCase, UpgradeType.Tobacco => Data.tobaccoLevel, UpgradeType.Truck => Data.truck, UpgradeType.Traction=>Data.traction, UpgradeType.AutoRoller=>Data.autoRoller, UpgradeType.Hauling=>Data.hauling, UpgradeType.PortablePress=>Data.portablePress?1:0, _ => 0
         };
 
         static readonly int[] UpgradePrices = { 12, 9, 9, 36, 90, 120, 150, 15, 12 };
         public int UpgradeCost(UpgradeType type)
         {
             int level=UpgradeLevel(type);
+            if(type==UpgradeType.PortablePress)return 18000;
+            if(type==UpgradeType.Hauling)return level==0?9:9000;
             if(type==UpgradeType.AutoRoller) return level switch {0=>60,1=>160,2=>450,3=>1200,4=>3200,5=>8000,6=>18000,_=>42000};
             if(type==UpgradeType.Traction) return level switch {0=>180,1=>650,2=>2400,_=>8500};
-            if(type==UpgradeType.Truck) return level switch { 0=>300, 1=>1250, 2=>5500, _=>22000 };
+            if(type==UpgradeType.Truck) return level switch { 0=>24000, 1=>32000, 2=>48000, _=>72000 };
             if(type==UpgradeType.Tobacco)
                 return level switch { 0=>90, 1=>750, 2=>4800, _=>36000 };
             // Original tiers keep their prices. Cap late inflation as larger hits pay less per plant.
@@ -309,11 +377,14 @@ namespace SmokeYourHeartOut
         }
 
         public static int MaxLevel(UpgradeType type) =>
-            type == UpgradeType.Tobacco || type == UpgradeType.Truck || type == UpgradeType.Traction ? 4 : type <= UpgradeType.Bong || type >= UpgradeType.HarvestCrate ? 8 : 6;
+            type == UpgradeType.PortablePress ? 1 : type == UpgradeType.Hauling ? 2 : type == UpgradeType.Tobacco || type == UpgradeType.Truck || type == UpgradeType.Traction ? 4 : type <= UpgradeType.Bong || type >= UpgradeType.HarvestCrate ? 8 : 6;
 
         public void BuyUpgrade(UpgradeType type)
         {
-            if (!AtCounter || !HUD.ShopOpen) { HUD.Toast(SupplyHint); return; }
+            if (!HUD.CanOrder(this,type)) { HUD.Toast(SupplyHint); return; }
+            if(type==UpgradeType.PortablePress && PortableLocked){HUD.Toast("Requires the barn press and 50% smoked.");return;}
+            if(type==UpgradeType.Hauling && BarrowLocked){HUD.Toast(BarrowHint);return;}
+            if (type==UpgradeType.Truck && TruckLocked) { HUD.Toast(TruckHint); return; }
             if (type==UpgradeType.Traction && Data.truck==0) { HUD.Toast("Buy the farm truck first."); return; }
             if (type == UpgradeType.Rig && Data.press == 0) { HUD.Toast("The rig requires a press."); return; }
             int max = MaxLevel(type);
@@ -331,6 +402,8 @@ namespace SmokeYourHeartOut
                 case UpgradeType.JointCase: Data.jointCase++; break;
                 case UpgradeType.AutoRoller: Data.autoRoller++; break;
                 case UpgradeType.Traction: Data.traction++; break;
+                case UpgradeType.PortablePress: Data.portablePress=true; break;
+                case UpgradeType.Hauling: Data.hauling++; break;
                 case UpgradeType.Truck: Data.truck++; break;
                 case UpgradeType.Tobacco:
                     Data.tobaccoLevel++;

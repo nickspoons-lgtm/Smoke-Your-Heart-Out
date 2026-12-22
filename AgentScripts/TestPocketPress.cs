@@ -1,0 +1,24 @@
+if(!UnityEditor.SessionState.GetBool("SYHO.PreviewOnly",false))throw new System.Exception("Preview only");
+var g=SmokeYourHeartOut.GameManager.Instance;
+var d=g.Data;
+if(!g.HUD.LedgerOpen || !g.AtCounter || d.portablePress || d.press!=0)throw new System.Exception("Fresh counter");
+var pocket=SmokeYourHeartOut.UpgradeType.PortablePress;
+d.vibes=18000;
+d.smoked=SmokeYourHeartOut.GameManager.TruckMilestone;
+g.BuyUpgrade(pocket);
+if(d.portablePress)throw new System.Exception("Requires table");
+d.press=1;
+d.smoked--;
+g.BuyUpgrade(pocket);
+if(d.portablePress || d.vibes!=18000)throw new System.Exception("Too early");
+d.smoked++;
+g.BuyUpgrade(pocket);
+if(!d.portablePress || d.vibes!=0)throw new System.Exception("Purchase");
+g.HUD.SetShop(false);
+g.Player.transform.position=new UnityEngine.Vector3(1,.1f,25);
+d.bud=3;
+if(g.AtPress || !g.Press() || d.bud!=0 || d.concentrate!=3 || g.World.PressTable.Busy || g.PortablePhase<0)throw new System.Exception("Field cycle");
+d.bud=3;
+if(g.Press() || d.bud!=3)throw new System.Exception("Cooldown");
+g.SetPaused(true);
+"Pocket press prerequisites, price, field cycle, cooldown and stationary table passed"

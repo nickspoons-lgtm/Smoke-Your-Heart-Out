@@ -37,7 +37,7 @@ namespace SmokeYourHeartOut
             BuildBarnyard();
             PressTable = new GameObject("Barn press bench").AddComponent<BarnPress>();
             PressTable.Build(transform, SupplyDoor + new Vector3(-3.18f,0,1.64f));
-            gameObject.AddComponent<RollingBench>().Build(SupplyDoor+new Vector3(3f,0,1.4f));
+            gameObject.AddComponent<RollingBench>().Build(RollerPosition);
             BuildFieldInfrastructure();
             BuildBoundary();
             BuildHorizon();
@@ -402,6 +402,8 @@ namespace SmokeYourHeartOut
         public BarnPress PressTable { get; private set; }
         public Vector3 SupplyDoor { get; private set; } = new(-34,0,-1);
 
+        public Vector3 RollerPosition=>SupplyDoor+new Vector3(3f,0,1.4f);
+        public GardenBarrow Barrow { get; private set; }
         public OrchardTruck Pickup { get; private set; }
 
         private bool BuildProductionBarnyard()
@@ -427,7 +429,7 @@ namespace SmokeYourHeartOut
             var bucket=loader.gameObject.AddComponent<BoxCollider>();
             bucket.center=new(0,.52f,3.018f);bucket.size=new(2.05f,1.02f,1.62f);
             OrchardCrates.Place(transform);
-            GardenBarrow.Park(transform, new Vector3(-45.53f, 0f, -13.84f));
+            Barrow=GardenBarrow.Park(transform, new Vector3(-45.53f, 0f, -13.84f));
             PlaceModel("GardenTools", "Detailed Garden Tool Rack", new Vector3(-16f, 0f, -16.8f), Vector3.one, 180f, false);
             PlaceModel("FuelTank", "Detailed Farm Fuel Tank", new Vector3(-10f, 0f, -21f), Vector3.one, 90f, true);
             gameObject.AddComponent<HayStack>().Build(new Vector3(-42.68f, 0f, -14.55f));

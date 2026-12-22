@@ -42,10 +42,10 @@ try
     int bits=0;
     foreach(byte b in System.Convert.FromBase64String(g.World.ExportHarvestState()))for(int i=0;i<8;i++)bits+=(b>>i)&1;
     if(bits!=old || old!=d.bud+d.goldenBud)throw new System.Exception("Distinct plots");
-    d.harvestCrate=0;d.bud=7;
+    d.harvestCrate=0;d.bud=g.HarvestCapacity-1;
     t.transform.position=new UnityEngine.Vector3(100,0,600);
     for(int i=0;i<45;i++)t.Drive(g,1,0,false,0,.02f);
-    if(d.bud!=8 || d.harvested!=old+1 || t.Cutting)throw new System.Exception("Overflow");
+    if(d.bud!=g.HarvestCapacity || d.harvested!=old+1 || t.Cutting)throw new System.Exception("Overflow");
 }
 finally
 {

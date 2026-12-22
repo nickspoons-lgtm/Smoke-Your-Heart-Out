@@ -20,8 +20,10 @@ namespace SmokeYourHeartOut
         public static Mesh RoundedBoxMesh => _roundedBoxMesh != null ? _roundedBoxMesh : _roundedBoxMesh = BuildRoundedBoxMesh();
         public static Mesh JointMesh => _jointMesh != null ? _jointMesh : _jointMesh = BuildLatheMesh("Hand Rolled Tapered Joint", new[]
         {
-            new Vector2(0f, -.52f), new Vector2(.034f, -.5f), new Vector2(.041f, .33f), new Vector2(.028f, .5f), new Vector2(0f, .52f)
-        }, 18);
+            new Vector2(0,-.52f),new Vector2(.025f,-.515f),new Vector2(.026f,-.346f),
+            new Vector2(.029f,-.30f),new Vector2(.043f,.018f),new Vector2(.061f,.427f),
+            new Vector2(.062f,.466f),new Vector2(.059f,.492f),new Vector2(0,.496f)
+        }, 40);
 
 
         internal static Mesh BuildLatheMesh(string meshName, Vector2[] profile, int sides)

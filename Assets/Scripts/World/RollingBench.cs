@@ -89,8 +89,8 @@ namespace SmokeYourHeartOut
             Flush();
 
             output=Fitting("Fresh roll",Vector3.zero);
-            Axis(-X*.2f,X*.2f,.019f,Paper,18,.027f);
-            Axis(-X*.222f,-X*.165f,.021f,Brass);
+            Axis(-X*.2f,X*.2f,.011f,Paper,32,.029f);
+            Axis(-X*.222f,-X*.165f,.014f,Brass);
             Flush();
 
             reserve=Fitting("Reserve selector",new(.572f,1.245f,.29f));
@@ -221,7 +221,7 @@ namespace SmokeYourHeartOut
                 previous=rank;
             }
             string status=rank==0?"AUTO ROLLER":g.Data.rollerOff?"PAUSED":g.RollerRunning?"ROLLING":
-                g.Data.joints+g.Data.goldenJoints>=g.JointCapacity?"CASE FULL":g.Data.bud>0?"RESERVED":"READY";
+                g.TrayLoad>=g.RollerCapacity?"TRAY FULL":g.TrayLoad>0?"COLLECT":"LOAD BUD";
             if(message!=status)
             {
                 message=status;plate.text=status;

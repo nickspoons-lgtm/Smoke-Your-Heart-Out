@@ -21,6 +21,24 @@ namespace SmokeYourHeartOut
         private Text _rollerStatus, _reserveStatus;
         private Image _rollFill;
         private Text _supplyLabel, _driveHint, _moveKeys, _workKeys;
+        FieldIllustration beltBacking;
+        readonly RectTransform[] slots=new RectTransform[4];
+        void FitBelt(bool portable)
+        {
+            if(slots[2].gameObject.activeSelf==portable)return;
+            slots[2].gameObject.SetActive(portable);
+            var panel=(RectTransform)_belt.transform;
+            panel.anchorMin=new(portable?.245f:.288f,0);
+            panel.anchorMax=new(portable?.808f:.712f,.136f);
+            int count=portable?4:3;
+            beltBacking.SetSlots(count);
+            for(int i=0;i<4;i++)
+            {
+                float left=(!portable && i==3?2:i)/(float)count;
+                slots[i].anchorMin=new(left,0);
+                slots[i].anchorMax=new(left+1f/count-.005f,1);
+            }
+        }
         private GameObject _belt, _reticle;
         private readonly FieldIllustration[] _cycles = new FieldIllustration[4];
         private readonly FieldIllustration[] _meters = new FieldIllustration[4];
@@ -68,7 +86,7 @@ namespace SmokeYourHeartOut
             if (_intro && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
                 StartGameFromUI();
 
-            if (ShopOpen) SupplyTick(game);
+            if (LedgerOpen) SupplyTick(game);
             if (PauseOpen)
             {
                 TuneRadio();
@@ -116,8 +134,10 @@ namespace SmokeYourHeartOut
         {
             if (_intro || _ending || GameManager.Instance.RaidActive) return;
             if (open && GameManager.Instance.World.Pickup?.Driving==true) { Toast("Park and exit to shop."); return; }
-            if (open && !GameManager.Instance.AtCounter) { Toast(GameManager.SupplyHint); return; }
+            int side=open?GameManager.Instance.DisplaySide:0;
+            if (open && side==0 && !GameManager.Instance.AtCounter) { Toast(GameManager.SupplyHint); return; }
             _hudRoot.SetActive(!open);
+            SelectDisplay(side);
             _shopRoot.SetActive(open);
             _pauseRoot.SetActive(false);
             GameManager.Instance.SetPaused(open);
@@ -231,10 +251,10 @@ namespace SmokeYourHeartOut
             var belt = CreateImage("Tool belt", hud, Color.clear, new(.245f,0), new(.808f,.136f), default, default);
             _belt=belt.gameObject;
             belt.raycastTarget = false;
-            FieldIllustration.Add(belt.transform,-4,Vector2.zero,Vector2.one);
+            beltBacking=FieldIllustration.Add(belt.transform,-4,Vector2.zero,Vector2.one);
             _jointWidget = CreateEquipmentWidget(belt.transform, 0, "1   Joint", Palette.Gold);
             _bongWidget = CreateEquipmentWidget(belt.transform, 1, "2   Bong", Palette.Sky);
-            _pressWidget = CreateEquipmentWidget(belt.transform, 2, "F   Press", Palette.Orange);
+            _pressWidget = CreateEquipmentWidget(belt.transform, 2, "F   Pocket", Palette.Orange);
             _rigWidget = CreateEquipmentWidget(belt.transform, 3, "Q   Dab rig", Palette.Purple);
             _rollerStatus=FieldText(hud,"Auto roller",24,Palette.Cream,.025f,.79f,.34f,.843f);
             _reserveStatus=FieldText(hud,"Bud reserve",24,Palette.Cream,.025f,.738f,.375f,.78f);
@@ -299,6 +319,7 @@ namespace SmokeYourHeartOut
             float trip = game.Player.TripProgress;
             var truck=game.World.Pickup;
             bool driving=truck && truck.Driving;
+            FitBelt(game.Data.portablePress);
             _belt.SetActive(!driving);
             _reticle.SetActive(!driving);
             _workKeys.gameObject.SetActive(!driving);
@@ -311,10 +332,22 @@ namespace SmokeYourHeartOut
                 cutter=$"     {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}";
             }
             _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake     G   Exit     M   Map{cutter}" :
-                truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":"Farm truck   ·   Buy at Farm Supply") : "";
+                truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":game.TruckLocked?game.TruckHint:"Farm truck   ·   Buy at Farm Supply") : "";
             bool atBarn=game.AtBarn;
+            if(!driving && game.World.Barrow)
+            {
+                if(game.Data.pushingBarrow && _driveHint.text.Length==0)
+                    _driveHint.text="Wheelbarrow   x2 storage      H    Return to barn";
+                else if(!game.Data.pushingBarrow && game.World.Barrow.Near(game.Player.transform.position))
+                    _driveHint.text=game.Data.hauling<2?"Wheelbarrow   ·   Buy at Farm Supply after 25% smoked":"H    Push wheelbarrow   ·   Double bud and joint storage";
+            }
             if(!driving && game.InsideShop)
-                _driveHint.text=game.AtCounter?"E    Open upgrade ledger":"Face the open ledger at the counter";
+                _driveHint.text=game.DisplaySide switch
+                {
+                    1=>"E    Inspect field tools",
+                    -1=>"E    Inspect truck tires",
+                    _=>game.AtCounter?"E    Open upgrade ledger":"Visit the counter or a display rack"
+                };
             _supplyLabel.transform.parent.gameObject.SetActive(!driving && (atBarn || game.Data.barnTickets>0));
             _supplyLabel.text = trip > 0 ? $"{(game.AtBarn ? "Field" : "Barn")}    {trip:P0}"
                 : game.AtPress && game.Data.press>0 ? "Hold F   Press bud"
@@ -332,11 +365,12 @@ namespace SmokeYourHeartOut
             _rollFill.transform.parent.gameObject.SetActive(d.autoRoller>0);
             if(d.autoRoller>0)
             {
-                string status=d.rollerOff?"Off":d.joints+d.goldenJoints>=game.JointCapacity?"Case full":
-                    load==0?"Awaiting bud":game.RollerSupply==0?"Reserve reached":$"{GameManager.AutoBatch(d.autoRoller):N0} every {GameManager.AutoInterval(d.autoRoller):0.##} s";
-                _rollerStatus.text=$"V   Auto roller    /    {status}";
-                _reserveStatus.text=d.autoRoller<2?"":game.ReservedBud==0?"C   Reserve    /    None":
-                    $"C   {game.ReserveLabel} reserve    /    {Mathf.Min(d.bud,game.ReservedBud):N0} of {game.ReservedBud:N0}";
+                string status=d.rollerOff?"Paused":game.TrayLoad>=game.RollerCapacity?"Tray full":
+                    game.RollerSupply==0?"Empty":$"{GameManager.AutoBatch(d.autoRoller):N0} per cycle";
+                _rollerStatus.text=$"V   Roller   {status}    /    {game.RollerSupply:N0} bud    {game.TrayLoad:N0} ready";
+                _reserveStatus.text=$"Capacity {game.RollerCapacity:N0} each"+(d.autoRoller<2?"":$"     C   Reserve {game.ReserveLabel}")+
+                    (d.autoRoller>=8?"    Auto both":d.autoRoller==7?"    Auto load":"");
+                if(game.AtRoller)_driveHint.text="X   Load bud     Shift X   Unload     Z   Collect joints";
                 _rollFill.color=game.RollerRunning?Palette.Gold:Palette.Cream;
             }
             else _rollerStatus.text=_reserveStatus.text="";
@@ -352,13 +386,11 @@ namespace SmokeYourHeartOut
             int bowl = Mathf.Max(1,GameManager.BongBatch(d.bong));
             _bongWidget.text = d.bong > 0 ? $"{Mathf.Min(d.bud,bowl)} / {bowl} bud" : $"{game.UpgradeCost(UpgradeType.Bong)} vibes";
             int pressCost = Mathf.Max(1,GameManager.PressBatch(d.press));
-            _pressWidget.text = d.press < 1 ? $"{game.UpgradeCost(UpgradeType.Press)} vibes"
-                : game.AtPress ? $"{Mathf.Min(d.bud,pressCost)} / {pressCost} bud"
-                : game.AtBarn ? $"Table {game.PressDistance:0}m" : "At barn";
+            _pressWidget.text=$"{Mathf.Min(d.bud,pressCost)} / {pressCost} bud";
             _rigWidget.text = d.rig > 0 ? $"{d.concentrate:N0} pressed" : d.press<1 ? "Needs press" : $"{game.UpgradeCost(UpgradeType.Rig)} vibes";
             SetTool(0, game.SelectedSmokeTool == SmokeTool.Joint, true, d.joints+d.goldenJoints, capacity);
             SetTool(1, game.SelectedSmokeTool == SmokeTool.Bong, d.bong>0, d.bud, bowl);
-            SetTool(2, game.AtPress && d.press>0, d.press>0, d.bud, pressCost);
+            SetTool(2, game.PortablePhase>=0, d.portablePress, d.bud, pressCost);
             SetTool(3, false, d.rig>0, d.concentrate, Mathf.Max(1,GameManager.DabBatch(d.rig)));
             GameObject adrenaline = _adrenalineText.transform.parent.gameObject;
             bool boosted = game.AdrenalineSeconds > 0f;
@@ -406,7 +438,8 @@ namespace SmokeYourHeartOut
             var press = game.World.PressTable;
             for (int i = 0; i < _icons.Length; i++)
             {
-                float phase = i == 2 && press ? press.CyclePhase : player.HandPhase(i);
+                if(i==2 && !game.Data.portablePress)continue;
+                float phase = i==2 ? (press && press.Busy?press.CyclePhase:game.PortablePhase) : player.HandPhase(i);
                 _cycles[i].Cycle(phase);
                 _icons[i].AnimateTool(phase, i == 0 && (_goldenPaper || player.DrawingGold), i == 0 && player.Rolling);
             }
@@ -533,6 +566,7 @@ namespace SmokeYourHeartOut
             var panel = CreateImage(label, parent, Color.clear, new(x,0), new(x+.245f,1), default, default);
             panel.raycastTarget = false;
             var root = panel.rectTransform;
+            slots[slot]=root;
             float left = slot == 0 ? .072f : .016f;
             _cycles[slot] = FieldIllustration.Add(root,-7,new(left+.035f,.841f),new(.93f,.965f));
             _cycles[slot].name = "Action timing";

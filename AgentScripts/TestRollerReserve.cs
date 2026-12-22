@@ -6,6 +6,8 @@ var mill=UnityEngine.Object.FindFirstObjectByType<SmokeYourHeartOut.RollingBench
 var animate=mill.GetType().GetMethod("Refresh",flags);
 var tick=g.GetType().GetMethod("AdvanceRoller",flags);
 var progress=g.GetType().GetProperty("AutoProgress");
+var start=g.Player.transform.position;
+g.Player.transform.position=g.World.RollerPosition+UnityEngine.Vector3.forward*1.6f;
 var old=g.Data;
 var oldPhase=g.AutoProgress;
 int cases=0;
@@ -32,12 +34,15 @@ try
             {
                 d.harvestCrate=crate;d.jointCase=8;
                 int keep=mode==5?3:mode==4?8:mode*g.HarvestCapacity/4;
+                keep=UnityEngine.Mathf.Min(keep,g.HarvestCapacity);
                 if(g.ReservedBud!=keep)throw new System.Exception("Threshold");
                 d.bud=UnityEngine.Mathf.Min(g.HarvestCapacity,keep+1);
                 d.goldenBud=1;d.joints=d.goldenJoints=0;
                 int total=d.bud+1;
+                g.ServiceRoller(false);
                 progress.SetValue(g,0f);
                 for(int j=0;j<4;j++)tick.Invoke(g,new object[]{SmokeYourHeartOut.GameManager.AutoInterval(rank)});
+                g.ServiceRoller(true);
                 if(d.bud!=keep || d.goldenJoints!=1 || d.joints+d.bud+1!=total || g.RollerRunning)
                     throw new System.Exception("Reserve "+rank+" "+mode+" "+crate);
                 cases++;
@@ -60,6 +65,7 @@ try
 finally
 {
     g.GetType().GetProperty("Data").SetValue(g,old);
+    g.Player.transform.position=start;
     progress.SetValue(g,oldPhase);
     animate.Invoke(mill,new object[]{g});
 }

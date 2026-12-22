@@ -8,13 +8,83 @@ namespace SmokeYourHeartOut
     {
         readonly List<Object> owned=new();
 
-        internal static void Park(Transform parent,Vector3 position)
+        internal static GardenBarrow Park(Transform parent,Vector3 position)
         {
             var cart=new GameObject("Orchard wheelbarrow").AddComponent<GardenBarrow>();
             cart.transform.SetParent(parent,false);
             cart.transform.localPosition=position;
             cart.transform.localRotation=Quaternion.Euler(0,-39,0);
+            cart.home=cart.transform.position;
             cart.Assemble();
+            cart.contacts=cart.GetComponents<Collider>();
+            return cart;
+        }
+
+        Vector3 home;
+        Collider[] contacts;
+        Transform tireRoot;
+        readonly List<Transform> budLoad=new(), jointLoad=new();
+        bool moving;
+        public bool Near(Vector3 p)=>(p-home).sqrMagnitude<6.76f;
+        public void Toggle(GameManager game)
+        {
+            var d=game.Data;
+            if(game.World.Pickup.Driving)return;
+            if(d.hauling<2)
+            {
+                game.HUD.Toast(game.BarrowLocked?game.BarrowHint:"Visit Farm Supply for the bucket and wheelbarrow.");
+                return;
+            }
+            if(!d.pushingBarrow && !Near(game.Player.transform.position))
+            {
+                game.HUD.Toast("Find the teal wheelbarrow beside the barn.");
+                return;
+            }
+            if(d.pushingBarrow && (d.bud+d.goldenBud>GameManager.CrateSize(d.harvestCrate)+game.BucketBonus ||
+                d.joints+d.goldenJoints>GameManager.CaseSize(d.jointCase)+game.BucketBonus))
+            {
+                game.HUD.Toast("Use the extra bud and joints before returning the wheelbarrow.");
+                return;
+            }
+            d.pushingBarrow=!d.pushingBarrow;
+            game.Notify();
+            game.HUD.Toast(d.pushingBarrow?"Wheelbarrow ready. Double crate and case capacity.":"Wheelbarrow returned to the barn.");
+            Follow(game);
+        }
+
+        void LateUpdate()
+        {
+            var game=GameManager.Instance;
+            if(game && game.Player && game.Data!=null)Follow(game);
+        }
+        void Follow(GameManager game)
+        {
+            var d=game.Data;
+            if(!d.pushingBarrow && !moving)return;
+            if(moving!=d.pushingBarrow)
+            {
+                moving=d.pushingBarrow;
+                foreach(var c in contacts)c.enabled=!moving;
+            }
+            if(!moving)transform.SetPositionAndRotation(home,Quaternion.Euler(0,-39,0));
+            else
+            {
+                var player=game.Player.transform;
+                Vector3 direction=player.forward;
+                Vector3 target=player.position+direction*1.59f;
+                if(game.InsideShop || game.World.Pickup.Driving)target=home;
+                float travel=Vector3.Dot(target-transform.position,direction);
+                tireRoot.Rotate(Vector3.up,-travel/.24f*Mathf.Rad2Deg,Space.Self);
+                transform.SetPositionAndRotation(target,target==home?Quaternion.Euler(0,-39,0):player.rotation*Quaternion.Euler(0,-90,0));
+            }
+            void Load(List<Transform> cargo,int amount,int limit)
+            {
+                int count=moving?Mathf.CeilToInt(cargo.Count*(float)amount/limit):0;
+                for(int i=0;i<cargo.Count;i++)
+                    if(cargo[i].gameObject.activeSelf!=(i<count))cargo[i].gameObject.SetActive(i<count);
+            }
+            Load(budLoad,d.bud+d.goldenBud,game.HarvestCapacity);
+            Load(jointLoad,d.joints+d.goldenJoints,game.JointCapacity);
         }
 
         void Assemble()
@@ -53,6 +123,46 @@ namespace SmokeYourHeartOut
             owned.Add(tire);
             Vector3 axle=new(.692f,.24f,0);
             var wheel=new GameObject("Pneumatic tire",typeof(MeshFilter),typeof(MeshRenderer));
+            tireRoot=wheel.transform;
+            var leaf=FarmWorld.PbrMat(new Color(.86f,1,.59f),"plant_bud",0,.003f,new(3,2));
+            Mesh cluster=null;
+            owned.Add(leaf);
+            for(int i=0;i<12;i++)
+            {
+                float x=-.275f+i%4*.178f;
+                var bud=PrimitivePart(transform,PrimitiveType.Sphere,"Bud",new(x,.678f+i/4*.114f,-.142f),new(.236f,.247f,.268f),leaf);
+                var filter=bud.GetComponent<MeshFilter>();
+                if(!cluster)
+                {
+                    cluster=Instantiate(filter.sharedMesh);
+                    var points=cluster.vertices;
+                    for(int j=0;j<points.Length;j++)
+                    {
+                        var q=points[j];
+                        float noise=Mathf.Sin(21*q.x+5*q.y)*Mathf.Cos(14*q.z+6*q.y);
+                        points[j]=q*(1+.22f*noise+.12f*Mathf.Sin(35*q.y+9*q.z));
+                    }
+                    cluster.vertices=points;
+                    cluster.RecalculateNormals();
+                    cluster.RecalculateBounds();
+                    owned.Add(cluster);
+                }
+                filter.sharedMesh=cluster;
+                bud.localRotation=Quaternion.Euler(i*27,0,i*31);
+                var roll=new GameObject("Conical roll",typeof(MeshFilter),typeof(MeshRenderer)).transform;
+                roll.SetParent(transform,false);
+                roll.localPosition=new(x,.625f+i/4*.096f,.163f);
+                roll.localScale=new(.69f,.29f,.69f);
+                roll.GetComponent<MeshFilter>().sharedMesh=ProceduralArt.JointMesh;
+                roll.GetComponent<MeshRenderer>().sharedMaterial=cream;
+                PrimitivePart(roll,PrimitiveType.Cylinder,"Filter",new(0,-.43f,0),new(.053f,.086f,.053f),lacquer);
+                PrimitivePart(roll,PrimitiveType.Cylinder,"Packed tip",new(0,.496f,0),new(.101f,.004f,.101f),leaf);
+                roll.localRotation=Quaternion.Euler(90,i%3*4,0);
+                bud.gameObject.SetActive(false);
+                roll.gameObject.SetActive(false);
+                budLoad.Add(bud);
+                jointLoad.Add(roll);
+            }
             wheel.transform.SetParent(transform,false);
             wheel.transform.localPosition=axle;
             wheel.transform.localRotation=Quaternion.Euler(90,0,0);
