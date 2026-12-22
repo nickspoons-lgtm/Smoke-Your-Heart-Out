@@ -27,6 +27,11 @@ namespace SmokeYourHeartOut
             FarmCoop.Choose(guest);
             var old=GameManager.Instance;
             Object.Destroy(old.gameObject);
+            ReloadFarm();
+        }
+
+        internal static void ReloadFarm()
+        {
             UnityEngine.SceneManagement.SceneManager.sceneLoaded+=OnFarmLoaded;
             UnityEngine.SceneManagement.SceneManager.LoadScene(0);
         }

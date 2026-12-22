@@ -383,7 +383,7 @@ namespace SmokeYourHeartOut
                 if(AtPress)return 3;
                 if(World.Barrow && !Data.pushingBarrow && World.Barrow.Near(p))return 8;
                 if(World.Shop.AtTruckDesk(p))return 4;
-                if((p-World.LoaderSpot).sqrMagnitude<20.25f)return 5;
+                if(World.Shop.AtTractorDesk(p))return 5;
                 if(p.z>-15.45f && p.z<-11.72f && p.x>-22.42f && p.x<-16.64f)
                     return p.x>-19.96f?6:7;
                 return 0;
@@ -501,9 +501,18 @@ namespace SmokeYourHeartOut
         public void NewGame()
         {
             if(Coop){HUD.Toast("Leave co-op to reset a farm.");return;}
-            SaveSystem.Delete(); Time.timeScale = 1f; SteamHooks.Shutdown();
+            if(!SaveSystem.ResetSolo())
+            {
+                HUD.Toast("Could not start a new farm. Check save folder permissions and disk space.");
+                return;
+            }
+            Time.timeScale = 1f;
+            Shader.SetGlobalFloat(Aurora,0);
+            SteamHooks.Shutdown();
+            // Destroy is deferred. Keep the retiring manager out of sceneLoaded searches.
+            gameObject.SetActive(false);
             Destroy(World.gameObject); Destroy(Player.gameObject); Instance = null; Destroy(gameObject);
-            UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+            GameBootstrap.ReloadFarm();
         }
 
         private void OnApplicationQuit() { if (Data != null) SaveNow(); SteamHooks.Shutdown(); }

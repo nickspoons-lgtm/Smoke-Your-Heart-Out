@@ -68,7 +68,7 @@ if(d.vibes!=balance || d.truck!=1 || d.traction!=1)throw new System.Exception("R
 g.HUD.SetShop(false);
 g.HUD.SetShop(true);
 if(g.HUD.ShopOpen)throw new System.Exception("Owned truck opened catalog");
-open(-10.5f,-13.1f,5);
+open(-13.42f,-13.1f,5);
 buy();
 open(-18.98f,-12.58f,6);
 buy();

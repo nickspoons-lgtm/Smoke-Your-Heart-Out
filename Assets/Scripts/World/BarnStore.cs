@@ -112,7 +112,8 @@ namespace SmokeYourHeartOut
             }
             Counter();
             Bucket();
-            TruckKiosk();
+            EquipmentKiosk(TruckCounter,false);
+            EquipmentKiosk(TractorCounter,true);
             Bake(wood,"Shop floor and shelves",FarmWorld.PbrMat(new Color(.81f,.56f,.34f),"farm_wood",0,.004f,new(2,2)));
             Bake(dark,"Walnut beams",FarmWorld.Mat(new Color(.255f,.109f,.051f),0,Resources.Load<Texture2D>("Textures/Generated/CedarGrain")));
             Bake(pine,"Enamel cabinets",FarmWorld.Mat(new Color(.024f,.23f,.189f),.18f));
@@ -172,21 +173,23 @@ namespace SmokeYourHeartOut
                 }
             }
         }
-        public Vector3 TruckDesk=>transform.TransformPoint(new Vector3(5.56f,1.04f,10.81f));
-        public bool AtTruckDesk(Vector3 position)
+        static readonly Vector3 TruckCounter=new(5.56f,0,10.28f);
+        static readonly Vector3 TractorCounter=new(22.58f,0,7.17f);
+        bool AtDesk(Vector3 position,Vector3 counter)
         {
-            // Only the customer side of the 2.72 m counter, clear of the driver's door.
-            var offset=transform.InverseTransformDirection(position-TruckDesk);
-            return Mathf.Abs(offset.x)<=1.36f && offset.z>=0 && offset.z<=2.4f && Mathf.Abs(offset.y)<1.8f;
+            var offset=transform.InverseTransformPoint(position)-counter;
+            return Mathf.Abs(offset.x)<=1.36f && offset.z>=.53f && offset.z<=2.93f && Mathf.Abs(offset.y-1.04f)<1.8f;
         }
+        public bool AtTruckDesk(Vector3 position)=>AtDesk(position,TruckCounter);
+        public bool AtTractorDesk(Vector3 position)=>AtDesk(position,TractorCounter);
 
-        void TruckKiosk()
+        void EquipmentKiosk(Vector3 counter,bool tractor)
         {
             var oak=new TimberBatch();
             var enamel=new TimberBatch();
             var trim=new TimberBatch();
             var tread=new TimberBatch();
-            const float x=5.56f,z=10.28f;
+            float x=counter.x,z=counter.z;
             Solid(new(x,1.18f,z),new(2.72f,2.36f,1.06f));
             for(int i=-6;i<=6;i++)
                 oak.Timber(new(x+i*.201f,1.19f,z-.351f),new(.195f,2.35f,.069f));
@@ -201,7 +204,7 @@ namespace SmokeYourHeartOut
             trim.Timber(new(x,.55f,z),new(2.81f,.058f,.78f));
             trim.Timber(new(x,2.1f,z-.074f),new(2.79f,.484f,.21f));
             enamel.Timber(new(x,2.1f,z+.044f),new(2.73f,.42f,.074f));
-            Label("TRUCK & TIRES",new(x,2.1f,z+.089f),2.31f);
+            Label(tractor?"TRACTORS":"TRUCK & TIRES",new(x,2.1f,z+.089f),2.31f);
             enamel.Timber(new(x,2.41f,z-.006f),new(2.93f,.085f,1.08f),0,8);
             glow.Timber(new(x,2.313f,z+.22f),new(1.71f,.028f,.041f));
             var light=new GameObject("Forecourt lamp").AddComponent<Light>();
@@ -209,26 +212,41 @@ namespace SmokeYourHeartOut
             light.transform.localPosition=new(x,2.03f,z+.88f);
             light.type=LightType.Point;light.color=new Color(1,.79f,.52f);
             light.intensity=1.9f;light.range=3.1f;lamps.Add(light);
-            var tire=ProceduralArt.BuildLatheMesh("Road tread",new Vector2[]{
-                new(.241f,-.153f),new(.403f,-.154f),new(.472f,-.118f),new(.49f,-.068f),
-                new(.49f,.068f),new(.472f,.118f),new(.403f,.154f),new(.241f,.153f),new(.241f,-.153f)},48);
-            var rubber=FarmWorld.Mat(new Color(.088f,.082f,.089f));
-            owned.Add(tire);owned.Add(rubber);
-            for(int sign=-1;sign<=1;sign+=2)
+            if(tractor)
             {
-                Vector3 center=new(x+sign*.612f,1.092f,z);
-                var wheel=new GameObject("Field tire",typeof(MeshFilter),typeof(MeshRenderer));
-                wheel.transform.SetParent(transform,false);
-                wheel.transform.localPosition=center;
-                wheel.transform.localRotation=Quaternion.Euler(90,0,0);
-                wheel.GetComponent<MeshFilter>().sharedMesh=tire;
-                wheel.GetComponent<MeshRenderer>().sharedMaterial=rubber;
-                for(int j=0;j<32;j++)
+                for(int side=-1;side<=1;side+=2)
                 {
-                    float a=j*360f/32;
-                    var radial=Quaternion.Euler(0,0,a)*Vector3.up;
-                    tread.Timber(center+radial*.497f,new(.068f,.042f,.28f),a);
-                    if(j%4==0)trim.Timber(center+radial*.326f+Vector3.forward*.158f,new(.05f,.012f,.014f),a);
+                    float u=x+side*.891f;
+                    enamel.Timber(new(u,.955f,z),new(.51f,.69f,.29f));
+                    trim.Timber(new(u,1.315f,z),new(.2f,.09f,.24f));
+                    for(int k=-1;k<=1;k++)
+                        trim.Timber(new(u,.945f+k*.105f,z+.155f),new(.32f,.032f,.014f),-18);
+                }
+                Label("FIELD SERVICE",new(x,1.742f,z-.29f),1.85f);
+            }
+            else
+            {
+                var tire=ProceduralArt.BuildLatheMesh("Road tread",new Vector2[]{
+                    new(.241f,-.153f),new(.403f,-.154f),new(.472f,-.118f),new(.49f,-.068f),
+                    new(.49f,.068f),new(.472f,.118f),new(.403f,.154f),new(.241f,.153f),new(.241f,-.153f)},48);
+                var rubber=FarmWorld.Mat(new Color(.088f,.082f,.089f));
+                owned.Add(tire);owned.Add(rubber);
+                for(int sign=-1;sign<=1;sign+=2)
+                {
+                    Vector3 center=new(x+sign*.612f,1.092f,z);
+                    var wheel=new GameObject("Field tire",typeof(MeshFilter),typeof(MeshRenderer));
+                    wheel.transform.SetParent(transform,false);
+                    wheel.transform.localPosition=center;
+                    wheel.transform.localRotation=Quaternion.Euler(90,0,0);
+                    wheel.GetComponent<MeshFilter>().sharedMesh=tire;
+                    wheel.GetComponent<MeshRenderer>().sharedMaterial=rubber;
+                    for(int j=0;j<32;j++)
+                    {
+                        float a=j*360f/32;
+                        var radial=Quaternion.Euler(0,0,a)*Vector3.up;
+                        tread.Timber(center+radial*.497f,new(.068f,.042f,.28f),a);
+                        if(j%4==0)trim.Timber(center+radial*.326f+Vector3.forward*.158f,new(.05f,.012f,.014f),a);
+                    }
                 }
             }
             oak.Timber(new(x,.915f,z+.415f),new(.16f,.85f,.136f));
@@ -242,9 +260,9 @@ namespace SmokeYourHeartOut
             enamel.Timber(new(x,.82f,z+.577f),new(1.41f,.293f,.066f));
             Label("F   CATALOG",new(x,.82f,z+.617f),1.118f);
             Bake(oak,"Roadside oak",FarmWorld.PbrMat(new Color(.8f,.54f,.32f),"farm_wood",0,.002f,new(2,2)),true);
-            Bake(enamel,"Service green",FarmWorld.Mat(new Color(.037f,.254f,.201f),.18f),true);
+            Bake(enamel,"Service enamel",FarmWorld.Mat(tractor?new Color(.58f,.091f,.031f):new Color(.037f,.254f,.201f),.18f),true);
             Bake(trim,"Service brass",FarmWorld.Mat(new Color(.94f,.55f,.16f),.39f),true);
-            Bake(tread,"Field tread",FarmWorld.Mat(new Color(.068f,.06f,.065f)),true);
+            if(!tractor)Bake(tread,"Field tread",FarmWorld.Mat(new Color(.068f,.06f,.065f)),true);
         }
 
         void Bucket()

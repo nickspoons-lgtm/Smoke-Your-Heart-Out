@@ -408,7 +408,7 @@ namespace SmokeYourHeartOut
         public BarnPress PressTable { get; private set; }
         public Vector3 SupplyDoor { get; private set; } = new(-34,0,-1);
 
-        internal Vector3 LoaderSpot=>new(-13.42f,0,-14.83f);
+
         public Vector3 RollerPosition=>SupplyDoor+new Vector3(3f,0,1.4f);
         public GardenBarrow Barrow { get; private set; }
         public OrchardTruck Pickup { get; private set; }
@@ -426,15 +426,6 @@ namespace SmokeYourHeartOut
             PlaceModel("MachineryShed", "Production Equipment Workshop", new Vector3(-19f, 0f, -22f), Vector3.one * 1.12f, 180f, true);
             Farmhouse.Build(transform,new Vector3(-61,0,-23.6f));
             Pickup=OrchardTruck.Park(transform,new Vector3(-27.06f,0f,-12.97f));
-            var loader=new GameObject("Parked Loader Tractor").transform;
-            loader.SetParent(transform,false);
-            loader.localPosition=LoaderSpot;
-            loader.localRotation=Quaternion.Euler(0,-21,0);
-            TractorCoachwork.Fit(loader,_equipmentEnamel,true);
-            var frame=loader.gameObject.AddComponent<BoxCollider>();
-            frame.center=new(0,1.51f,.27f);frame.size=new(2.38f,3.04f,3.99f);
-            var bucket=loader.gameObject.AddComponent<BoxCollider>();
-            bucket.center=new(0,.52f,3.018f);bucket.size=new(2.05f,1.02f,1.62f);
             OrchardCrates.Place(transform);
             Barrow=GardenBarrow.Park(transform, new Vector3(-45.53f, 0f, -13.84f));
             PlaceModel("GardenTools", "Detailed Garden Tool Rack", new Vector3(-16f, 0f, -16.8f), Vector3.one, 180f, false);
@@ -625,7 +616,7 @@ namespace SmokeYourHeartOut
 
         public void EnsureTractor()
         {
-            if (_tractor != null) return;
+            if (_tractor != null || GameManager.Instance.Data.tractor<1) return;
             _tractor = TractorController.Create(transform, _tractorPaint);
         }
 

@@ -23,20 +23,31 @@ namespace SmokeYourHeartOut
         private Text _supplyLabel, _driveHint, _moveKeys, _workKeys;
         FieldIllustration beltBacking;
         readonly RectTransform[] slots=new RectTransform[4];
-        void FitBelt(bool portable)
+        int beltMask;
+        static readonly int[] BeltOrder={0,1,3,2};
+        void FitBelt(GameData data)
         {
-            if(slots[2].gameObject.activeSelf==portable)return;
-            slots[2].gameObject.SetActive(portable);
-            var panel=(RectTransform)_belt.transform;
-            panel.anchorMin=new(portable?.245f:.288f,0);
-            panel.anchorMax=new(portable?.808f:.712f,.136f);
-            int count=portable?4:3;
-            beltBacking.SetSlots(count);
-            for(int i=0;i<4;i++)
+            int mask=1|(data.bong>0?2:0)|(data.portablePress?4:0)|(data.rig>0?8:0);
+            if(mask==beltMask)return;
+            beltMask=mask;
+            int count=0;
+            foreach(int i in BeltOrder)
             {
-                float left=(!portable && i==3?2:i)/(float)count;
-                slots[i].anchorMin=new(left,0);
-                slots[i].anchorMax=new(left+1f/count-.005f,1);
+                bool owned=(mask&(1<<i))!=0;
+                slots[i].gameObject.SetActive(owned);
+                if(owned)count++;
+            }
+            var panel=(RectTransform)_belt.transform;
+            float center=count==4?.5265f:.5f;
+            panel.anchorMin=new(center-.0705f*count,0);
+            panel.anchorMax=new(center+.0705f*count,.136f);
+            beltBacking.SetSlots(count);
+            int index=0;
+            foreach(int i in BeltOrder)
+            {
+                if(!slots[i].gameObject.activeSelf)continue;
+                slots[i].anchorMin=new(index/(float)count,0);
+                slots[i].anchorMax=new(++index/(float)count-.005f,1);
             }
         }
         private GameObject _belt, _reticle;
@@ -329,7 +340,7 @@ namespace SmokeYourHeartOut
             float trip = game.Player.TripProgress;
             var truck=game.World.Pickup;
             bool driving=truck && truck.Driving;
-            FitBelt(game.Data.portablePress);
+            FitBelt(game.Data);
             _belt.SetActive(!driving);
             _reticle.SetActive(!driving);
             _workKeys.gameObject.SetActive(!driving);
@@ -400,10 +411,10 @@ namespace SmokeYourHeartOut
             _goldenPaper = d.goldenJoints > 0;
             _headings[0].text = _goldenPaper ? $"Gold x{d.goldenJoints}" : "Joint";
             int bowl = Mathf.Max(1,GameManager.BongBatch(d.bong));
-            _bongWidget.text = d.bong > 0 ? $"{Mathf.Min(d.bud,bowl)} / {bowl} bud" : $"{game.UpgradeCost(UpgradeType.Bong)} vibes";
+            _bongWidget.text = d.bong > 0 ? $"{Mathf.Min(d.bud,bowl)} / {bowl} bud" : "";
             int pressCost = Mathf.Max(1,GameManager.PressBatch(d.press));
             _pressWidget.text=$"{Mathf.Min(d.bud,pressCost)} / {pressCost} bud";
-            _rigWidget.text = d.rig > 0 ? $"{d.concentrate:N0} pressed" : d.press<1 ? "Needs press" : $"{game.UpgradeCost(UpgradeType.Rig)} vibes";
+            _rigWidget.text = d.rig > 0 ? $"{d.concentrate:N0} pressed" : "";
             SetTool(0, game.SelectedSmokeTool == SmokeTool.Joint, true, d.joints+d.goldenJoints, capacity);
             SetTool(1, game.SelectedSmokeTool == SmokeTool.Bong, d.bong>0, d.bud, bowl);
             SetTool(2, game.PortablePhase>=0, d.portablePress, d.bud, pressCost);

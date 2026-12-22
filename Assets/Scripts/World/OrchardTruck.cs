@@ -49,6 +49,52 @@ namespace SmokeYourHeartOut
             return arch;
         }
 
+        void Cabin(Material cream,Material rubber,Material chrome,Material saddle)
+        {
+            Transform Bar(string name,Vector3 a,Vector3 b,float width,Material material)
+            {
+                var part=RoundedPart(transform,name,(a+b)*.5f,new(width,Vector3.Distance(a,b),width),material);
+                part.localRotation=Quaternion.FromToRotation(Vector3.up,b-a);
+                return part;
+            }
+            RoundedPart(transform,"Headliner",new(.14f,2.062f,0),new(1.16f,.058f,1.59f),saddle);
+            RoundedPart(transform,"Dash pad",new(.825f,1.389f,0),new(.402f,.128f,1.693f),rubber);
+            RoundedPart(transform,"Radio fascia",new(.627f,1.405f,0),new(.03f,.076f,1.59f),cream);
+            RoundedPart(transform,"Bench seat",new(-.132f,1.397f,0),new(.353f,.182f,1.666f),saddle);
+            RoundedPart(transform,"Bench back",new(-.273f,1.584f,0),new(.166f,.412f,1.58f),saddle)
+                .localRotation=Quaternion.Euler(0,0,8);
+            for(int j=-8;j<=8;j++)
+                Bar("Fluted upholstery",new(-.163f,1.48f,j*.086f),new(-.2f,1.739f,j*.086f),.046f,saddle);
+            Bar("Seat piping",new(-.284f,1.778f,-.744f),new(-.284f,1.778f,.744f),.024f,cream);
+            var hub=new Vector3(.427f,1.559f,.431f);
+            var tilt=Quaternion.Euler(0,0,56);
+            Bar("Steering column",new(.65f,1.389f,.431f),hub,.066f,rubber);
+            Vector3 Rim(float a)=>hub+tilt*new Vector3(.199f*Mathf.Cos(a),0,.199f*Mathf.Sin(a));
+            for(int j=0;j<40;j++)
+            {
+                var a=Rim(j*Mathf.PI/20);
+                var b=Rim((j+1)*Mathf.PI/20);
+                Bar("Bakelite wheel",Vector3.LerpUnclamped(a,b,-.15f),Vector3.LerpUnclamped(a,b,1.15f),.033f,rubber);
+                if(j==10 || j==30 || j==20)Bar("Wheel spoke",hub,a,.024f,chrome);
+            }
+            PrimitivePart(transform,PrimitiveType.Sphere,"Horn button",hub,new(.103f,.073f,.103f),cream).localRotation=tilt;
+            Bar("Mirror bracket",new(.58f,2.04f,0),new(.555f,1.926f,0),.023f,chrome);
+            RoundedPart(transform,"Rear view",new(.555f,1.918f,0),new(.043f,.096f,.278f),rubber);
+            RoundedPart(transform,"Mirror silver",new(.533f,1.918f,0),new(.009f,.077f,.244f),chrome);
+            foreach(int side in new[]{-1,1})
+            {
+                float z=side*.33f;
+                Bar("Wiper arm",new(1.173f,1.413f,z+.211f),new(1.133f,1.48f,z),.022f,chrome);
+                Bar("Wiper blade",new(1.155f,1.44f,z+.24f),new(1.104f,1.523f,z-.24f),.024f,rubber);
+                Bar("Vent bar",new(.682f,1.377f,side*.951f),new(.444f,2.04f,side*.835f),.038f,chrome);
+                Bar("Glass seal",new(-.356f,1.394f,side*.958f),new(.988f,1.394f,side*.958f),.037f,rubber);
+                Bar("Belt moulding",new(-.441f,1.369f,side*.97f),new(1.03f,1.369f,side*.97f),.037f,chrome);
+                RoundedPart(transform,"Sun visor",new(.608f,1.973f,side*.404f),new(.045f,.115f,.455f),saddle)
+                    .localRotation=Quaternion.Euler(0,0,17);
+                PrimitivePart(transform,PrimitiveType.Sphere,"Mirror face",new(.89f,1.466f,side*1.23f),new(.104f,.157f,.22f),chrome);
+            }
+        }
+
         void Build()
         {
             var body=gameObject.AddComponent<BoxCollider>();
@@ -61,7 +107,10 @@ namespace SmokeYourHeartOut
             }
             var jade=Finish(.025f,.33f,.306f,.32f);
             var cream=Finish(.91f,.73f,.47f,.16f);
-            var glass=Finish(.063f,.137f,.19f,.65f);
+            var glass=new Material(Resources.Load<Shader>("PickupGlass"));
+            owned.Add(glass);
+            glass.SetTexture("_Valley",Resources.Load<Texture2D>("Textures/ApricotValley"));
+            glass.SetTexture("_Billows",Resources.Load<Texture2D>("Textures/SunsetBillows"));
             var rubber=Finish(.058f,.052f,.077f);
             var chrome=Finish(.68f,.73f,.76f,.62f);
             var steel=Finish(.29f,.255f,.208f,.57f);
@@ -75,6 +124,7 @@ namespace SmokeYourHeartOut
             Shell(transform,"Curved hood",jade,
                 new(.79f,-.52f,2.57f,1.023f,.24f),new(1.18f,-.52f,2.51f,.995f,.25f),
                 new(1.34f,-.49f,2.34f,.95f,.29f),new(1.39f,-.46f,2.11f,.84f,.26f));
+            Cabin(cream,rubber,chrome,Finish(.53f,.205f,.067f));
             Shell(transform,"Cab windows",glass,
                 new(1.32f,-.52f,1.2f,.96f,.21f),new(2.1f,-.45f,.73f,.827f,.22f));
             Shell(transform,"Ivory roof",cream,
