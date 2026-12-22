@@ -77,6 +77,13 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             vertex.vertex.x += sway * _SwayStrength * height * height;
             vertex.vertex.z += cos(phase * 0.83) * _SwayStrength * 0.55 * height * height;
             #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
+            // Gusts travel across the crop. Keep each blade attached at its petiole.
+            if (_PlantPart == 1)
+            {
+                float flex = vertex.texcoord.y * vertex.texcoord.y;
+                float flutter = sin(phase*2.9 + dot(vertex.vertex.xyz,float3(8,13,5)));
+                vertex.vertex.y += flex * (.013 * flutter * (.7 + .3*sway) - .023*_FarmRain);
+            }
             float t = -_VisiblePlantData[unity_InstanceID].w-1;
             UNITY_BRANCH if (t>=0)
             {
@@ -126,9 +133,20 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             {
                 float across = abs(uv.x-.5)*2;
                 float tissue = saturate(.26+albedo.g*.9);
-                float3 blade = lerp(float3(.012,.115,.044),float3(.18,.59,.018),smoothstep(.02,.98,uv.y));
+                float3 blade = lerp(float3(.009,.115,.062),float3(.18,.59,.018),smoothstep(.02,.98,uv.y));
                 albedo.rgb = blade*tissue + albedo.rgb*float3(.18,.32,.17);
-                albedo.rgb *= .88 + .12*across;
+                // A raised midrib tapers into each tip. Fade small veins below pixel size.
+                float footprint = max(.001,fwidth(across));
+                float rib = 1-smoothstep(.008,.044+footprint,across);
+                float veinPhase = uv.y*9 - across*.83 + .24*across*across;
+                float spacing = fwidth(veinPhase);
+                float lateralVein = (1-smoothstep(.008,.047+spacing,abs(frac(veinPhase)-.5)))
+                                   * (1-smoothstep(.08,.42,spacing));
+                float detail = 1-smoothstep(.07,.33,footprint);
+                float margin = smoothstep(.79,1,across);
+                albedo.rgb *= .69 + .29*across;
+                albedo.rgb += float3(.235,.272,.064)*detail*(rib*(1-.58*uv.y)+lateralVein*.35*(1-across));
+                albedo.rgb += float3(.101,.133,.009)*margin*detail;
             }
             if (_PlantPart == 2)
             {
@@ -185,7 +203,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 float edge = smoothstep(.31,.5,abs(uv.x-.5));
                 float tissue = smoothstep(.03,.42,albedo.g);
                 float backlight = (.13+.87*sunlight) * canopy * (.28+.72*tissue);
-                output.Emission += float3(.43,.227,.009)*backlight*(.13+.87*edge);
+                output.Emission += float3(.52,.258,.009)*backlight*(.07+.91*edge);
                 output.Emission += float3(.016,.046,.006)*canopy*tissue;
             }
             if (_PlantPart == 2)

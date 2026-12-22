@@ -384,9 +384,11 @@ namespace SmokeYourHeartOut
             for (int segment = 0; segment <= segments; segment++)
             {
                 float progress = segment / (float)segments;
-                float body = Mathf.Pow(Mathf.Max(0, Mathf.Sin(progress * Mathf.PI)), .8f);
-                float serration = segment % 2 == 0 ? .84f : 1.08f;
-                float halfWidth = Mathf.Max(.0006f, length * .073f * body * serration);
+                // Widest below the middle, with a long, tapered terminal tooth.
+                float body = Mathf.Pow(Mathf.Max(0, Mathf.Sin(progress * Mathf.PI)), .86f)
+                             * Mathf.Lerp(1.24f, .71f, progress);
+                float serration = segment % 2 == 0 ? .79f : 1.15f;
+                float halfWidth = Mathf.Max(.0006f, length * .081f * body * serration);
                 Vector3 mid = LeafPoint(root, forward, length, progress, leaflet);
                 Vector3 tangent = (LeafPoint(root, forward, length, Mathf.Min(1f, progress + .025f), leaflet) -
                                    LeafPoint(root, forward, length, Mathf.Max(0f, progress - .025f), leaflet)).normalized;
@@ -395,11 +397,16 @@ namespace SmokeYourHeartOut
                 for (int column = 0; column < across; column++)
                 {
                     float horizontal = column / (float)(across - 1) * 2f - 1f;
-                    float ridge = (1f - Mathf.Abs(horizontal)) * halfWidth * .12f;
+                    float ridge = (1f - Mathf.Abs(horizontal)) * halfWidth * .16f;
                     float bank = .36f * Mathf.Sin(leaflet*1.62f + progress*3.8f) * progress;
                     float cup = horizontal * halfWidth * (bank - horizontal*.09f);
-                    Vector3 point = mid + side * (horizontal * halfWidth) + baseNormal * (ridge + cup);
-                    Vector3 normal = (baseNormal + side * (horizontal * .32f - bank)).normalized;
+                    // Rake each tooth towards the tip. The centre line stays smooth.
+                    float edge = Mathf.Abs(horizontal);
+                    float ripple = Mathf.Sin(segment*1.24f + leaflet*2.1f + horizontal);
+                    float rake = (segment%2 == 0 ? -.012f : .027f) * length * body * edge;
+                    Vector3 point = mid + tangent*rake + side * (horizontal * halfWidth * (1+.07f*ripple))
+                                   + baseNormal * (ridge + cup + edge*halfWidth*.095f*ripple);
+                    Vector3 normal = (baseNormal + side * (horizontal * .43f - bank - .07f*ripple)).normalized;
                     v.Add(point);
                     n.Add(normal);
                     uv.Add(new Vector2(column / (float)(across - 1), progress));
