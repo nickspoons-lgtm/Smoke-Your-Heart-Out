@@ -53,7 +53,7 @@ namespace SmokeYourHeartOut
             const string surface = "Textures/Generated/leaf_surface/leaf_surface_";
             _leaf = PlantMat(plantShader, new Color(.86f,.92f,.88f), ProceduralArt.LoadTexture(surface+"basecolor"), .042f,
                 ProceduralArt.LoadTexture(surface+"normal"), ProceduralArt.LoadTexture(surface+"roughness"), ProceduralArt.LoadTexture(surface+"ao"));
-            _bud = PlantMat(plantShader, new Color(.67f,.84f,.58f), ProceduralArt.LoadTexture("Textures/Generated/plant_bud/plant_bud_basecolor"), .028f,
+            _bud = PlantMat(plantShader, new Color(.99f,1f,.91f), ProceduralArt.LoadTexture("Textures/Generated/FlowerFrost"), .028f,
                 ProceduralArt.LoadTexture("Textures/Generated/plant_bud/plant_bud_normal"), ProceduralArt.LoadTexture("Textures/Generated/plant_bud/plant_bud_roughness"), ProceduralArt.LoadTexture("Textures/Generated/plant_bud/plant_bud_ao"));
 
             _soil = PbrMat(new Color(.58f,.48f,.42f), "farm_soil", 0f, .014f, Vector2.one);

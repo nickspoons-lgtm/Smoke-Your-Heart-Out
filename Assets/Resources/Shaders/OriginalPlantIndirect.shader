@@ -113,7 +113,12 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             if(_PlantPart==2)
             {
                 filament=step(1.5,uv.x)*(1-step(3.5,uv.x));
-                surfaceUV=half2(frac(uv.x),uv.y);
+                // Sample the resin and green tissue below the orange background.
+                float patchId=floor(uv.y*.5+.15);
+                uv.y-=2*patchId;
+                float2 offset=frac(patchId*float2(.618034,.414214));
+                surfaceUV=float2(.04,.025)+float2(.38,.21)*offset+float2(.24,.34)*float2(frac(uv.x),uv.y);
+                if(patchId==0) surfaceUV=float2(.04,.02)+float2(.62,.55)*uv;
             }
             fixed4 albedo = tex2D(_MainTex, surfaceUV) * _Color;
             albedo.rgb = pow(saturate(albedo.rgb), 1.42);
@@ -130,7 +135,9 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 float tip = smoothstep(.12,.95,uv.y);
                 float2 blade=uv-float2(4,0);
                 float sideLeaf=step(3.5,uv.x);
-                float2 micro=uv*float2(22,29);
+                float2 micro=uv*float2(27,31);
+                micro.x+=micro.y*.46;
+                micro.y+=micro.x*.28;
                 float2 cell=floor(micro);
                 float3 hash=frac(cell.xyx*float3(.1031,.103,.0973));
                 hash+=dot(hash,hash.yzx+33.33);
@@ -141,10 +148,10 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 float curl=abs(uv.x-.56+.16*sin(uv.y*7.8+uv.x*2.3));
                 float hair=(1-smoothstep(.013,.041,curl))*smoothstep(.24,.52,uv.y)*(1-smoothstep(.76,.96,uv.y));
                 float3 green=lerp(float3(.017,.084,.053),float3(.37,.69,.094),tip);
-                float3 tissue=albedo.rgb*float3(.32,.47,.35)+green*.54;
+                float3 tissue=albedo.rgb*float3(.89,.97,.86)+green*.32;
                 tissue*=.83+.28*jitter.x*fine;
-                tissue=lerp(tissue,float3(.98,.32,.024),hair*.87);
-                tissue+=float3(.71,.67,.44)*crystal*fine;
+                tissue=lerp(tissue,float3(.98,.32,.024),hair*.65);
+                tissue+=float3(.63,.62,.49)*crystal*fine*smoothstep(.25,.85,jitter.y);
                 float3 smallLeaf=lerp(float3(.012,.081,.037),float3(.112,.45,.068),tip);
                 albedo.rgb=lerp(tissue,smallLeaf+float3(.17,.23,.047)*ridge,sideLeaf);
                 albedo.rgb=lerp(albedo.rgb,lerp(float3(1,.15,.016),float3(1,.73,.25),tip),filament);
@@ -184,7 +191,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             if (_PlantPart == 2)
             {
                 float tip = smoothstep(.48,1,uv.y);
-                output.Emission += float3(.11,.088,.017)*tip*canopy*(.36+sunlight);
+                output.Emission += float3(.082,.065,.013)*tip*canopy*(.36+sunlight);
                 output.Emission += float3(.012,.025,.006)*heightShade;
             }
             half shadow = CanopyShade(input.worldPos)*(1-_GoldMode);

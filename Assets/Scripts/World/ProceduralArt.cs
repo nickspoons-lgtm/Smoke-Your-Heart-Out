@@ -433,9 +433,11 @@ namespace SmokeYourHeartOut
                 Vector3 crown=belly+Vector3.up*size*(.44f-.19f*h)+side*width*.28f;
                 Vector3 point=crown+outwards*width*(.88f-.73f*h)+Vector3.up*width*.63f;
                 int k=v.Count;
+                // Reserve alternate V bands for the shader to select a different patch per calyx.
+                float band = 2 * (i + 1);
                 void Node(Vector3 p,Vector3 normal,float u,float y)
                 {
-                    v.Add(p); n.Add(normal.normalized); uv.Add(new(u,y));
+                    v.Add(p); n.Add(normal.normalized); uv.Add(new(u,y+band));
                 }
                 Node(root,outwards-Vector3.up*.7f,.5f,0);
                 Node(belly-side*width,outwards-side,.06f,.36f);
