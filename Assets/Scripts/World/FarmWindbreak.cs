@@ -48,8 +48,8 @@ namespace SmokeYourHeartOut
                     Place(side*Rand(74f,79f),-9-j*5.8f,Rand(1.24f,1.84f));
                 for(int i=0;i<8;i++)
                     Place(side*Rand(2.6f,38f),Rand(-92,-61),Rand(1.15f,2.25f));
-                for(int i=0;i<22;i++)
-                    Place(side*Rand(454,480),Rand(-5,1025),Rand(1.3f,2.4f));
+                for(int i=0;i<45;i++)
+                    Place(side*(FarmWorld.FieldWidth*.5f+Rand(14,40)),Rand(-5,FarmWorld.FieldDepth+5),Rand(1.3f,2.4f));
             }
         }
 

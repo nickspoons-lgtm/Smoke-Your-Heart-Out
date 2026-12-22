@@ -62,7 +62,7 @@ trip();
 test(!g.AtBarn && !g.Press() && g.Dab() && d.bud==6 && d.concentrate==0 && d.smoked==25,"take concentrate back to field");
 g.Player.transform.position=new UnityEngine.Vector3(0,0,508.63f);
 d.harvesting=d.harvestCrate=6;
-test(g.HarvestNearest() && d.goldenBud==1 && d.bud==101 && g.World.IsHarvested(499499),"96 real plants including gold");
+test(g.HarvestNearest() && d.goldenBud==1 && d.bud==101 && g.World.IsHarvested(SmokeYourHeartOut.FarmWorld.OriginalPlot(499499)),"96 real plants including gold");
 test(g.HarvestNearest() && d.harvested==204,"second sweep");
 int bits=0;
 foreach(byte b in System.Convert.FromBase64String(g.World.ExportHarvestState()))for(int i=0;i<8;i++)bits+=(b>>i)&1;

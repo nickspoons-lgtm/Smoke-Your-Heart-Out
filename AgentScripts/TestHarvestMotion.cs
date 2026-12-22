@@ -9,11 +9,11 @@ p.GetComponent<UnityEngine.CharacterController>().enabled=false;
 // Row 10 is closer, behind the player. Row 11 is directly ahead.
 p.transform.position=new UnityEngine.Vector3(-.44f,0,10.05f);
 p.transform.rotation=UnityEngine.Quaternion.identity;
-if(!g.HarvestNearest() || !g.World.IsHarvested(11499) || g.World.IsHarvested(10499))
+if(!g.HarvestNearest() || !g.World.IsHarvested(SmokeYourHeartOut.FarmWorld.OriginalPlot(11499)) || g.World.IsHarvested(SmokeYourHeartOut.FarmWorld.OriginalPlot(10499)))
     throw new System.Exception("Tool did not cut forward");
 var gather=g.GetType().GetMethod("Gather",flags);
 var args=new object[]{p.transform.position,3.5f,1,UnityEngine.Vector3.zero,0};
-if ((int)gather.Invoke(g,args)!=1 || !g.World.IsHarvested(10499)) throw new System.Exception("Tractor no longer takes nearest");
+if ((int)gather.Invoke(g,args)!=1 || !g.World.IsHarvested(SmokeYourHeartOut.FarmWorld.OriginalPlot(10499))) throw new System.Exception("Tractor no longer takes nearest");
 var folds=(System.ValueTuple<UnityEngine.Vector3,float,bool>[])m.GetType().GetField("_folds",flags).GetValue(m);
 var append=m.GetType().GetMethod("AppendFolds",flags);
 var counts=new object[]{p.transform.position,UnityEngine.Time.time+.16f,0,0};

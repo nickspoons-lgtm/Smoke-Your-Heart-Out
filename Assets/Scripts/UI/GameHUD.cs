@@ -307,7 +307,7 @@ namespace SmokeYourHeartOut
             _pocket.text = $"Bud   {d.bud+d.goldenBud:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "");
             _pocket.color = d.bud+d.goldenBud >= game.HarvestCapacity ? Palette.Gold : Color.white;
             int capacity = game.JointCapacity;
-            string caseSize = capacity == GameData.Goal ? "1M" :
+            string caseSize = capacity == GameData.Goal ? $"{GameData.Goal/1000000f:0.#}M" :
                 capacity >= 10000 ? $"{capacity/1000f:0.#}k" : capacity.ToString("N0");
             _jointWidget.text = $"{d.joints+d.goldenJoints:N0} / {caseSize}";
             _goldenPaper = d.goldenJoints > 0;

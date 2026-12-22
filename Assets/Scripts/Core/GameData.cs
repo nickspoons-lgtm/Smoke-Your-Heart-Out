@@ -5,7 +5,7 @@ namespace SmokeYourHeartOut
     [Serializable]
     public sealed class GameData
     {
-        public const int Goal = 1_000_000;
+        public const int Goal = FarmWorld.CropRows * FarmWorld.PlantsPerRow;
         public const int PlantsPerHarvest = 1;
 
         public int harvested;

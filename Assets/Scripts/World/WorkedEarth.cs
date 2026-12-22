@@ -67,11 +67,11 @@ namespace SmokeYourHeartOut
             _ridges = BuildRows(Length);
             _farRidges = BuildRows(6);
             for(int row=0;row<FarmWorld.CropRows;row+=Rows)
-            for(int segment=-2;segment<=2;segment++)
+            for(int segment=-5;segment<5;segment++)
             {
                 var batch = new GameObject($"Furrows {row} / {segment}",typeof(MeshFilter),typeof(MeshRenderer));
                 batch.transform.SetParent(transform,false);
-                batch.transform.localPosition = new(segment*Length*Stride,0,FarmWorld.RowStart+row*Step);
+                batch.transform.localPosition = new((segment+.5f)*Length*Stride,0,FarmWorld.RowStart+row*Step);
                 var filter = batch.GetComponent<MeshFilter>();
                 filter.sharedMesh = _farRidges;
                 _sections.Add(filter);
@@ -210,7 +210,7 @@ namespace SmokeYourHeartOut
             for(int z=Mathf.Max(0,cz-2);z<=Mathf.Min(FarmWorld.CropRows/Rows-1,cz+2);z++)
             for(int x=cx-2;x<=cx+2;x++)
             {
-                if(x < -37 || x >= 37) continue;
+                if(x < -74 || x >= 74) continue;
                 var origin = new Vector3(x*Patch,0,z*Depth+FarmWorld.RowStart);
                 MeshFilter patch = _visible[index++];
                 patch.transform.localPosition=origin;

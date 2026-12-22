@@ -84,7 +84,7 @@ namespace SmokeYourHeartOut
             var controller = root.AddComponent<CharacterController>(); controller.height = 1.8f; controller.radius = .38f; controller.center = new Vector3(0,.9f,0);
             var farmer = root.AddComponent<FirstPersonFarmer>();
             GameObject view = new("Player Camera"); view.tag = "MainCamera"; view.transform.SetParent(root.transform); view.transform.localPosition = new Vector3(0,1.62f,0);
-            Camera camera = view.AddComponent<Camera>(); camera.fieldOfView = 72f; camera.nearClipPlane = .05f; camera.farClipPlane = 1400f; camera.allowHDR = true; camera.backgroundColor = Palette.Sky;
+            Camera camera = view.AddComponent<Camera>(); camera.fieldOfView = 72f; camera.nearClipPlane = .05f; camera.farClipPlane = 910f; camera.allowHDR = true; camera.backgroundColor = Palette.Sky;
             view.AddComponent<AudioListener>(); view.AddComponent<FarmPostProcess>(); farmer.View = view.transform; farmer._cameraHome = view.transform.localPosition;
             farmer.BuildHands();
             farmer.ConfigureViewModel(camera);

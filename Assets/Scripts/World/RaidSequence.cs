@@ -46,10 +46,10 @@ namespace SmokeYourHeartOut
                 if (timer >= .87f)
                 {
                     float drift = Mathf.SmoothStep(0,1,Mathf.InverseLerp(1,6.9f,timer));
-                    camera.transform.position = Vector3.Lerp(new(-1,3.06f,-11.85f),new(1.7f,1.39f,-11.88f),drift);
-                    Vector3 focus = lead.root.position + new Vector3(1.5f*(1-drift),1.23f,0);
+                    camera.transform.position = Vector3.Lerp(new(-1,2.4f,-9.88f),new(-.27f,1.12f,-10.46f),drift);
+                    Vector3 focus = lead.root.position + new Vector3(1.2f*(1-drift),1.18f,0);
                     camera.transform.rotation = Quaternion.LookRotation(focus-camera.transform.position);
-                    camera.fieldOfView = Mathf.Lerp(30,42,drift);
+                    camera.fieldOfView = Mathf.Lerp(24,38,drift);
                 }
 
                 dustTimer -= Time.deltaTime;
@@ -71,7 +71,9 @@ namespace SmokeYourHeartOut
             Material cream = FarmWorld.Mat(Palette.Cream, .18f);
             Material metal = FarmWorld.Mat(Palette.Metal, .7f);
             Material rubber = FarmWorld.Mat(new Color(.055f,.043f,.064f), .04f);
-            Material glass = FarmWorld.Mat(new Color(.095f,.23f,.31f),.87f);
+            Material glass = new Material(Resources.Load<Shader>("PatrolGlass"));
+            glass.SetTexture("_Valley",Resources.Load<Texture2D>("Textures/ApricotValley"));
+            glass.SetTexture("_Billows",Resources.Load<Texture2D>("Textures/SunsetBillows"));
             Material gold = FarmWorld.Mat(Palette.Gold, .25f);
             Material red = Emissive(Palette.PoliceRed);
             Material blue = Emissive(Palette.PoliceBlue);
@@ -91,9 +93,44 @@ namespace SmokeYourHeartOut
             for(int i=-2;i<=2;i++)
                 RoundedPart(root,"Grille",new(2.48f,.91f+.081f*i,0),new(.035f,.027f,.95f),metal);
 
+            var tire=ProceduralArt.BuildLatheMesh("Radial with sidewall beads",new Vector2[]{
+                new(.259f,-.138f),new(.31f,-.161f),new(.323f,-.157f),new(.33f,-.164f),
+                new(.402f,-.16f),new(.42f,-.15f),new(.44f,-.151f),new(.473f,-.123f),
+                new(.49f,-.087f),new(.49f,-.057f),new(.477f,-.05f),new(.49f,-.043f),
+                new(.49f,.043f),new(.477f,.05f),new(.49f,.057f),new(.49f,.087f),
+                new(.473f,.123f),new(.44f,.151f),new(.42f,.15f),new(.402f,.16f),
+                new(.33f,.164f),new(.323f,.157f),new(.31f,.161f),new(.259f,.138f)},48);
+            var font=Resources.Load<Font>("Fonts/BarlowCondensed-SemiBold");
+            var ink=new Material(Resources.Load<Shader>("PaintedLetters")) { mainTexture=font.material.mainTexture };
+            void Mark(string value,Vector3 pos,float yaw,float width,Color color)
+            {
+                var t=new GameObject("County marking").AddComponent<TextMesh>();
+                t.transform.SetParent(root,false); t.transform.localPosition=pos;
+                t.transform.localRotation=Quaternion.Euler(0,yaw,0);
+                t.anchor=TextAnchor.MiddleCenter; t.alignment=TextAlignment.Center;
+                t.font=font; t.fontSize=96; t.color=color; t.text=value;
+                var renderer=t.GetComponent<MeshRenderer>(); renderer.sharedMaterial=ink;
+                t.characterSize=width/Mathf.Max(.01f,renderer.localBounds.size.x);
+            }
+            string unit=colorOffset>0 ? "28" : "14";
+            RoundedPart(root,"Nudge bar",new(2.621f,.69f,0),new(.105f,.115f,1.03f),rubber);
+            RoundedPart(root,"Bumper lip",new(2.4f,.443f,0),new(.17f,.093f,1.85f),navy);
+            RoundedPart(root,"Plate",new(2.68f,.674f,0),new(.028f,.176f,.419f),cream);
+            Mark("SHF "+unit,new(2.7f,.676f,0),-90,.337f,Palette.Ink);
+            RoundedPart(root,"Guard",new(2.58f,1.133f,0),new(.087f,.06f,.95f),rubber);
             Transform[] wheels = new Transform[4]; int wheelIndex = 0;
             for(int side=-1;side<=1;side+=2)
             {
+                RoundedPart(root,"Push bumper",new(2.59f,.837f,side*.434f),new(.156f,.74f,.081f),rubber)
+                    .localRotation=Quaternion.Euler(0,0,7);
+                RoundedPart(root,"Reflector",new(2.665f,.865f,side*.434f),new(.022f,.201f,.042f),metal)
+                    .localRotation=Quaternion.Euler(0,0,7);
+                RoundedPart(root,"Strobe",new(2.51f,.986f,side*.225f),new(.068f,.071f,.212f),side==1?blue:red);
+                RoundedPart(root,"Indicator",new(2.405f,.735f,side*.825f),new(.065f,.065f,.153f),gold);
+                RoundedPart(root,"Sill trim",new(-.48f,1.241f,side*.987f),new(2.98f,.04f,.057f),metal);
+                RoundedPart(root,"Pinstripe",new(0,.756f,side*1.082f),new(2.2f,.022f,.021f),navy);
+                Mark("SHERIFF",new(-.584f,.904f,side*1.089f),side==1?180:0,.68f,Palette.Ink);
+                Mark(unit,new(-1.631f,1.414f,side*.962f),side==1?180:0,.226f,Palette.Cream);
                 void Pillar(float a,float b,float width)
                 {
                     Vector3 start=new(a,1.23f,.966f*side),end=new(b,1.98f,.815f*side);
@@ -119,7 +156,9 @@ namespace SmokeYourHeartOut
                 }
                 Surface(root,"Deputy star",gold,star,faces).localPosition=new(.33f,.924f,side*1.103f);
                 foreach(float z in new[]{.599f,.782f})
-                    PrimitivePart(root,PrimitiveType.Sphere,"Headlamp",new(2.475f,.92f,side*z),new(.09f,.165f,.165f),lamps);
+                    PrimitivePart(root,PrimitiveType.Cylinder,"Lamp bezel",new(2.488f,.92f,side*z),new(.192f,.036f,.192f),metal).localRotation=Quaternion.Euler(0,0,90);
+                foreach(float z in new[]{.599f,.782f})
+                    PrimitivePart(root,PrimitiveType.Sphere,"Headlamp",new(2.528f,.92f,side*z),new(.09f,.165f,.165f),lamps);
                 Light beam=new GameObject("Low beam").AddComponent<Light>();
                 beam.transform.SetParent(root,false);beam.transform.localPosition=new(2.54f,.91f,side*.69f);
                 beam.transform.localRotation=Quaternion.Euler(13,90,0);
@@ -131,13 +170,24 @@ namespace SmokeYourHeartOut
                         RoundedPart(root,"Wheel arch",new(x+.561f*Mathf.Sin(angle),.49f+.561f*Mathf.Cos(angle),side*1.089f),
                             new(.176f,.098f,.135f),navy).localRotation=Quaternion.Euler(0,0,-15*i);
                     }
-                    Transform wheel=PrimitivePart(root,PrimitiveType.Cylinder,"Tire",new(x,.49f,side*1.04f),new(.98f,.158f,.98f),rubber);
+                    var wheel=new GameObject("County radial",typeof(MeshFilter),typeof(MeshRenderer)).transform;
+                    wheel.SetParent(root,false);wheel.localPosition=new(x,.49f,side*1.04f);
                     wheel.localRotation=Quaternion.Euler(90,0,0);
-                    PrimitivePart(wheel,PrimitiveType.Cylinder,"Alloy",new(0,side*1.01f,0),new(.62f,.03f,.62f),metal);
-                    PrimitivePart(wheel,PrimitiveType.Cylinder,"Inset",new(0,side*1.05f,0),new(.51f,.025f,.51f),navy);
-                    for(int i=0;i<3;i++)
-                        RoundedPart(wheel,"Spokes",new(0,side*1.09f,0),new(.55f,.06f,.061f),metal).localRotation=Quaternion.Euler(0,60*i,0);
-                    PrimitivePart(wheel,PrimitiveType.Cylinder,"Hub",new(0,side*1.16f,0),new(.16f,.075f,.16f),gold);
+                    wheel.GetComponent<MeshFilter>().sharedMesh=tire;
+                    wheel.GetComponent<MeshRenderer>().sharedMaterial=rubber;
+                    void Disc(string label,float y,float size,float depth,Material mat) =>
+                        PrimitivePart(wheel,PrimitiveType.Cylinder,label,new(0,side*y,0),new(size,depth,size),mat);
+                    Disc("Alloy",.13f,.585f,.03f,metal);
+                    Disc("Inset",.16f,.516f,.01f,rubber);
+                    Disc("Rotor",.173f,.354f,.006f,navy);
+                    Disc("Hub",.19f,.19f,.028f,metal);
+                    Disc("Cap",.219f,.10f,.008f,navy);
+                    for(int i=0;i<6;i++)
+                    {
+                        var turn=Quaternion.Euler(0,i*60,0);
+                        RoundedPart(wheel,"Machined spoke",turn*new Vector3(.182f,side*.18f,0),new(.197f,.035f,.054f),metal).localRotation=turn;
+                        PrimitivePart(wheel,PrimitiveType.Cylinder,"Lug",turn*new Vector3(.079f,side*.223f,0),new(.022f,.012f,.022f),gold);
+                    }
                     wheels[wheelIndex++]=wheel;
                 }
             }
@@ -145,6 +195,8 @@ namespace SmokeYourHeartOut
             Transform redBar=RoundedPart(root,"Red lamp",new(-.43f,2.2f,-.4f),new(.29f,.155f,.68f),red);
             Transform blueBar=RoundedPart(root,"Blue lamp",new(-.43f,2.2f,.4f),new(.29f,.155f,.68f),blue);
             PrimitivePart(root,PrimitiveType.Cylinder,"Antenna",new(-1.53f,2.34f,.52f),new(.021f,.32f,.021f),rubber).localRotation=Quaternion.Euler(0,0,10);
+            for(int j=-4;j<=4;j++)
+                RoundedPart(root,"Light bar divider",new(-.43f,2.197f,j*.18f),new(.309f,.161f,j==0?.132f:.013f),rubber);
             Light redLight = CreatePointLight(redBar, Palette.PoliceRed, colorOffset);
             Light blueLight = CreatePointLight(blueBar, Palette.PoliceBlue, colorOffset + .5f);
             AudioSource siren = root.gameObject.AddComponent<AudioSource>();

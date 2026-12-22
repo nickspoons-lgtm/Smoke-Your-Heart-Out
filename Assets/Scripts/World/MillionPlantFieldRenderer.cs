@@ -36,7 +36,7 @@ namespace SmokeYourHeartOut
         public static MillionPlantFieldRenderer Create(Transform parent, FarmWorld world)
         {
             if (!SystemInfo.supportsInstancing) return null;
-            GameObject renderer = new("1,000,000 Identical Rebuilt Individually Harvestable Plants");
+            GameObject renderer = new($"{TotalPlants:N0} harvestable plants");
             renderer.transform.SetParent(parent, false);
             MillionPlantFieldRenderer field = renderer.AddComponent<MillionPlantFieldRenderer>();
             field._world = world;
@@ -276,7 +276,7 @@ namespace SmokeYourHeartOut
             buffers[subMesh].SetData(_args);
         }
 
-        public static bool IsGoldenIndex(int index) => index == 87341 || index == 263197 || index == 499499 || index == 731006 || index == 946812;
+        public static bool IsGoldenIndex(int index) => index == FarmWorld.OriginalPlot(87341) || index == FarmWorld.OriginalPlot(263197) || index == FarmWorld.OriginalPlot(499499) || index == FarmWorld.OriginalPlot(731006) || index == FarmWorld.OriginalPlot(946812);
 
         private void OnDestroy()
         {

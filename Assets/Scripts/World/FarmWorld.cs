@@ -5,8 +5,13 @@ namespace SmokeYourHeartOut
 {
     public sealed class FarmWorld : MonoBehaviour
     {
-        public const int CropRows = 1000;
-        public const int PlantsPerRow = 1000;
+        public const int CropRows = 2100;
+        public const int PlantsPerRow = 2000;
+        public const float FieldWidth = PlantsPerRow * MillionPlantFieldRenderer.SpacingX;
+        public const float FieldDepth = CropRows * MillionPlantFieldRenderer.SpacingZ;
+        // Pre-expansion farms were centred on the same lane, 1000 plants wide.
+        public static int OriginalPlot(int index) =>
+            index / 1000 * PlantsPerRow + (PlantsPerRow - 1000) / 2 + index % 1000;
         public const float RowSpacing = 1.1f;
         public const float PlantSpacing = .88f;
         public const float RowStart = -.35f;
@@ -67,9 +72,9 @@ namespace SmokeYourHeartOut
 
         private void BuildTerrain()
         {
-            Block(transform, "Farm Soil", new Vector3(0, -.4f, 495f), new Vector3(920f, .7f, 1065f), _soil).isStatic = true;
+            Block(transform, "Farm Soil", new Vector3(0, -.4f, FieldDepth*.5f-14f), new Vector3(FieldWidth+40f, .7f, FieldDepth+47f), _soil).isStatic = true;
             var pasture = Mat(new Color(.41f,.58f,.19f), 0, _soil.mainTexture as Texture2D, null, new Vector2(530,530));
-            Block(transform,"Pasture beyond the fences",new Vector3(0,-.59f,505f),new Vector3(2200f,.92f,2200f),pasture);
+            Block(transform,"Pasture beyond the fences",new Vector3(0,-.59f,FieldDepth*.5f),new Vector3(FieldWidth+1200,.92f,FieldDepth+1200),pasture);
             // Continuous yard apron. WorkedSoil blends in the worn vehicle lane.
             Block(transform,"Front Lane",new Vector3(0,-.04f,-19.25f),new Vector3(160,.08f,36.5f),_path);
             BuildDistantFurrows();
@@ -106,12 +111,21 @@ namespace SmokeYourHeartOut
                 try
                 {
                     byte[] loaded = System.Convert.FromBase64String(encoded);
-                    System.Array.Copy(loaded, _harvestBits, Mathf.Min(loaded.Length, _harvestBits.Length));
-                    return;
+                    if (loaded.Length == _harvestBits.Length)
+                    {
+                        System.Array.Copy(loaded, _harvestBits, loaded.Length);
+                        return;
+                    }
+                    if (loaded.Length == 125000)
+                    {
+                        for (int i=0;i<loaded.Length*8;i++)
+                            if ((loaded[i>>3] & (1<<(i&7)))!=0) MarkHarvested(OriginalPlot(i));
+                        return;
+                    }
                 }
                 catch (System.FormatException) { }
             }
-            for (int index = 0; index < Mathf.Min(alreadyHarvested, GameData.Goal); index++) MarkHarvested(index);
+            for (int index = 0; index < Mathf.Min(alreadyHarvested, GameData.Goal); index++) MarkHarvested(alreadyHarvested<=1000000 ? OriginalPlot(index) : index);
         }
 
         public bool IsHarvested(int index) => index >= 0 && index < GameData.Goal && (_harvestBits[index >> 3] & (1 << (index & 7))) != 0;
