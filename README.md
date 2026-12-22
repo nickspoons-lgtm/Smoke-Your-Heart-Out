@@ -30,18 +30,22 @@ Progress saves locally every 30 seconds during play and on normal exit. To repor
 
 ## Screenshots
 
-<img src="screenshots/homestead.png" alt="Sunset over the barn, farmhouse and roadside workshop" width="100%">
+![Sunset over the barn, farmhouse and roadside workshop](screenshots/homestead.png)
 
-<img src="Field.png" alt="Pitchfork sweeping the crop" width="49%">
-<img src="screenshots/roll.png" alt="Rolling a joint at sunset" width="49%">
+![Pitchfork sweeping the crop](Field.png)
 
-<img src="screenshots/loader.png" alt="Front loader parked by the workshop" width="49%">
-<img src="screenshots/pickup.png" alt="The pickup truck outside the barn" width="49%">
+![Rolling a joint at sunset](screenshots/roll.png)
 
-<img src="Barn.png" alt="Farm Supply at the red barn" width="49%">
-<img src="screenshots/shop.png" alt="Open upgrade ledger" width="49%">
+![Front loader parked by the workshop](screenshots/loader.png)
 
-<img src="screenshots/press.png" alt="Lever and gauge on the press" width="49%">
-<img src="screenshots/rig.png" alt="Glass rig against the mountains" width="49%">
+![The pickup truck outside the barn](screenshots/pickup.png)
 
-<img src="screenshots/glass.png" alt="Glass bong in the field at sunset" width="100%">
+![Farm Supply at the red barn](Barn.png)
+
+![Open upgrade ledger](screenshots/shop.png)
+
+![Lever and gauge on the press](screenshots/press.png)
+
+![Glass rig against the mountains](screenshots/rig.png)
+
+![Glass bong in the field at sunset](screenshots/glass.png)
