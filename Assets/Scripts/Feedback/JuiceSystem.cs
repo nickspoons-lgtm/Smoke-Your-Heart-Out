@@ -140,13 +140,13 @@ namespace SmokeYourHeartOut
             {
                 ParticleSystem.EmitParams emit = new()
                 {
-                    position = position + Random.insideUnitSphere*.14f,
+                    position = position + Random.insideUnitSphere*.16f + Vector3.up*Random.Range(.02f,.44f),
                     velocity = new Vector3(Random.Range(-2.1f,2.1f),Random.Range(.6f,2.9f),Random.Range(-1.5f,1.5f)),
                     rotation3D = new Vector3(Random.Range(0,360), Random.Range(0,360), Random.Range(0,360)),
-                    startLifetime = Random.Range(.41f,.74f),
-                    startSize = Random.Range(.095f,.237f),
+                    startLifetime = Random.Range(.44f,.76f),
+                    startSize = Random.Range(.082f,.183f),
                     startColor = golden ? new Color(1,.61f,.027f) :
-                        Color.Lerp(new Color(.24f,.48f,.085f),new Color(.8f,.89f,.16f),Random.value)
+                        Color.Lerp(new Color(.12f,.41f,.092f),new Color(.79f,.86f,.19f),Random.value)
                 };
                 _leafSystem.Emit(emit, 1);
             }

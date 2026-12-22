@@ -215,7 +215,7 @@ namespace SmokeYourHeartOut
             pause.onClick.AddListener(TogglePause);
             _vibesText = FieldText(hud, "Vibes", 29, Palette.Gold, .65f,.878f,.976f,.929f, TextAnchor.MiddleRight);
             FieldText(hud, "Harvest Keys", 26, Palette.Cream, .024f,.069f,.241f,.113f).text = "E   Cut       R   Roll       LMB   Smoke";
-            _pocket = FieldText(hud, "Crate", 30, Color.white, .024f,.022f,.243f,.071f);
+            BuildHarvestDisplay(hud);
             Button shop = CreateButton("Supply Button", hud, "Hold B   Barn", new(.817f,.031f), new(.977f,.093f), Palette.Gold, Palette.Ink, 26);
             _supplyLabel = shop.GetComponentInChildren<Text>();
             shop.onClick.AddListener(() => SetShop(true));
@@ -292,8 +292,11 @@ namespace SmokeYourHeartOut
             _progressFill.rectTransform.anchorMax = new(Mathf.Clamp01(d.smoked / (float)GameData.Goal), 1f);
             _resourcesText.text = $"{d.harvested:N0} cut     /     {d.smoked:N0} smoked";
             _vibesText.text = $"{d.vibes:N0} vibes     /     T   Boost  ×{d.tobacco}";
-            _pocket.text = $"Bud   {d.bud+d.goldenBud:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "");
-            _pocket.color = d.bud+d.goldenBud >= game.HarvestCapacity ? Palette.Gold : Color.white;
+            int load=d.bud+d.goldenBud;
+            bool full=load>=game.HarvestCapacity;
+            _pocket.text = $"Bud   {load:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "") + (full?"    FULL":"");
+            _crateMeter.Meter(load,game.HarvestCapacity,full);
+            _pocket.color = full ? Palette.Gold : Color.white;
             int capacity = game.JointCapacity;
             string caseSize = capacity == GameData.Goal ? $"{GameData.Goal/1000000f:0.#}M" :
                 capacity >= 10000 ? $"{capacity/1000f:0.#}k" : capacity.ToString("N0");
@@ -352,6 +355,7 @@ namespace SmokeYourHeartOut
         {
             var game = GameManager.Instance;
             if (!game || !_hudRoot || !_hudRoot.activeInHierarchy || !game.Player || !game.World) return;
+            UpdatePickups(Time.time);
             var player = game.Player;
             var press = game.World.PressTable;
             for (int i = 0; i < _icons.Length; i++)

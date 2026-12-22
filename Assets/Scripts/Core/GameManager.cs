@@ -101,7 +101,7 @@ namespace SmokeYourHeartOut
             if (count == 0) { HUD.Toast("Move closer to a plant."); return false; }
             JuiceSystem.Instance.PlayHarvest();
             JuiceSystem.Instance.Punch(.13f, 7f, Palette.LeafLight);
-            HUD.PopWorld(pos + Vector3.up * 1.5f, $"+{count} HARVEST", gold > 0 ? Palette.Gold : Palette.LeafLight);
+            HUD.ShowHarvest(pos,count,gold>0);
             if (gold > 0) HUD.PopCenter($"GOLDEN PLANT  +{gold * MillionPlantFieldRenderer.GoldenPlantValue:N0}", Palette.Gold);
             Notify(); return true;
         }
