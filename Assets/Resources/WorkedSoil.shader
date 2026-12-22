@@ -196,6 +196,7 @@ Shader "SmokeYourHeartOut/WorkedSoil"
             }
             half shade = CanopyShade(input.worldPos)*(1-.45*_FarmRain);
             half3 shadeTint = lerp(half3(1,1,1),half3(.62,.72,.86),shade);
+            shadeTint*=FieldLight(input.worldPos,_FarmRain);
             output.Albedo *= shadeTint;
             output.Emission *= shadeTint;
             output.Specular *= 1-.7*shade;

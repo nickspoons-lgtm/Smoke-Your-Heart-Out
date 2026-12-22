@@ -1,5 +1,20 @@
 #ifndef SYHO_CANOPY
 #define SYHO_CANOPY
+// Broad cloud shadows drift across the rows. Project along the low sun ray
+// so the light on a flower continues onto the earth behind its stem.
+half3 FieldLight(float3 world, half rain)
+{
+    float2 q=world.xz-world.y*float2(1.058,4.584)+float2(.72,.15)*_Time.y;
+    float2 p=float2(q.x*.125-q.y*.032,q.y*.082+q.x*.023);
+    float bank=sin(p.x+.71*sin(p.y))+.77*sin(p.y*1.35+.57*p.x+1.1);
+    bank+=.51*sin(p.y*2.97-.85*p.x+.69*sin(p.x*2.13));
+    float sunPatch=smoothstep(-1.18,.91,bank);
+    half3 tint=lerp(half3(.68,.80,.97),half3(1.14,1.08,.99),sunPatch);
+    // Let the distant shadows merge into the valley haze.
+    float2 delta=world.xz-_WorldSpaceCameraPos.xz;
+    half haze=smoothstep(2304,25600,dot(delta,delta));
+    return lerp(tint,half3(1,1,1),max(rain*.83,haze*.91));
+}
 float4 _CanopyArea;
 sampler2D _CanopyHeight;
 float2 SunProjection(float3 p)

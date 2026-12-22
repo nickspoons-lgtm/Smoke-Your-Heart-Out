@@ -93,7 +93,7 @@ namespace SmokeYourHeartOut
             projection.SetBuffer("_Tiles",visible);
             projection.SetVector("_Grid",new Vector4(MillionPlantFieldRenderer.SpacingX,
                 MillionPlantFieldRenderer.SpacingZ,FarmWorld.RowStart,meshRange));
-            projection.SetVector("_Layout",new Vector4(FarmWorld.PlantsPerRow,Tile,0,2.16f));
+            projection.SetVector("_Layout",new Vector4(FarmWorld.PlantsPerRow,Tile,MillionPlantFieldRenderer.TransitionWidth,2.16f));
             for (;n<rare.Length;n++) rare[n]=-1;
             projection.SetFloatArray("_GoldenIndices",rare);
             atlas=new RenderTexture(1024,1024,0,RenderTextureFormat.ARGB32)

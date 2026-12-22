@@ -219,6 +219,10 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             output.Albedo *= 1-.29*haze;
             output.Emission += lerp(float3(.054,.042,.102),float3(.25,.102,.072),sunlight)*haze;
             output.Emission+=filament*float3(.69,.21,.02);
+            // The atlas camera is parked above the valley. Keep its copy neutral.
+            half3 skyLight=input.worldPos.y>100 ? half3(1,1,1) : FieldLight(input.worldPos,_FarmRain);
+            output.Albedo*=skyLight;
+            output.Emission*=skyLight;
             output.Alpha = 1;
         }
         ENDCG

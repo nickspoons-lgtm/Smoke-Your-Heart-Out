@@ -9,7 +9,20 @@ namespace SmokeYourHeartOut
         private const int Columns = FarmWorld.PlantsPerRow;
         private const int MaxVisiblePlants = 32768;
         public const int GoldenPlantValue = 1000;
-        private const float DetailedDrawDistance = 44f;
+        private const float DetailedDrawDistance = 53f;
+        internal const float TransitionWidth = 25f;
+
+        // Give each plant a stable switch distance, independent of camera direction.
+        // 28..53m keeps mean squared reach close to the previous 38..44m band.
+        internal static float MeshReach(int index)
+        {
+            unchecked
+            {
+                uint phase=(uint)index*2654435761u;
+                phase=(phase^(phase>>16))*2246822519u;
+                return DetailedDrawDistance-(phase>>24)*(TransitionWidth/255f);
+            }
+        }
         public const float SpacingX = .88f;
         public const float SpacingZ = 1.02f;
 
@@ -222,8 +235,7 @@ namespace SmokeYourHeartOut
                 float dx = plant.x - focus.x;
                 float dz = plant.z - focus.z;
                 // Shared per-root transition rule in DistantRows.shader.
-                uint phase = unchecked((uint)index*2654435761u);
-                float reach = DetailedDrawDistance-(phase>>24)*(6f/255f);
+                float reach = MeshReach(index);
                 if (dx*dx+dz*dz > reach*reach) continue;
                 plantBounds.center = offset + new Vector3(plant.x, plant.y, plant.z);
                 if (!GeometryUtility.TestPlanesAABB(_planes, plantBounds)) continue;
