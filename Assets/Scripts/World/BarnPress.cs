@@ -51,13 +51,6 @@ namespace SmokeYourHeartOut
             label.characterSize=1.33f/Mathf.Max(.01f,renderer.localBounds.size.x);
             // A tray of capped concentrate tins.
             Part("Tin tray",new(-.772f,.942f,.038f),new(.59f,.047f,.5f),trim);
-            for(int i=0;i<5;i++)
-            {
-                Vector3 c=new(-.88f+.205f*(i%2),1.026f+.152f*(i/4),-.068f+.203f*(i/2%2));
-                PrimitivePart(transform,PrimitiveType.Cylinder,"Amber tin",c,new(.181f,.062f,.181f),brass);
-                PrimitivePart(transform,PrimitiveType.Cylinder,"Tin lid",c+Vector3.up*.073f,new(.187f,.015f,.187f),trim);
-                PrimitivePart(transform,PrimitiveType.Cylinder,"Stamped lid",c+Vector3.up*.09f,new(.126f,.004f,.126f),paint);
-            }
             var box=gameObject.AddComponent<BoxCollider>();
             box.center=new(0,.46f,0); box.size=new(2.3f,.92f,.93f);
             var head=gameObject.AddComponent<BoxCollider>();

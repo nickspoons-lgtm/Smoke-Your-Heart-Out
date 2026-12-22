@@ -12,6 +12,13 @@ namespace SmokeYourHeartOut
         readonly List<Material> finishes = new();
         readonly List<Mesh> batches = new();
         readonly Dictionary<Material,List<CombineInstance>> fixedParts = new();
+        // Both guides share a single deforming wire mesh.
+        const int Turns=8, Segments=Turns*24, Sides=8;
+        readonly Mesh spring=new Mesh { name="Return spring" };
+        readonly Vector3[] wire=new Vector3[(Segments+1)*Sides];
+        readonly Vector3[] ring=new Vector3[(Segments+1)*Sides];
+
+        readonly Transform[] lamps=new Transform[5];
         readonly Transform plate, needle, ram, lever, puck, amber;
         public Transform Root { get; }
         public Transform Grip { get; }
@@ -46,7 +53,7 @@ namespace SmokeYourHeartOut
             parts.Add(new CombineInstance { mesh=mesh, transform=Matrix4x4.TRS(pos,Quaternion.Euler(pitch,0,roll),size) });
         }
 
-        void Bake()
+        void Bake(Transform parent)
         {
             foreach (var pair in fixedParts)
             {
@@ -54,9 +61,66 @@ namespace SmokeYourHeartOut
                 mesh.CombineMeshes(pair.Value.ToArray(),true,true);
                 mesh.RecalculateTangents();
                 batches.Add(mesh);
-                Piece(Root,mesh.name,mesh,pair.Key,Vector3.zero,Vector3.one);
+                Piece(parent,mesh.name,mesh,pair.Key,Vector3.zero,Vector3.one);
             }
             fixedParts.Clear();
+        }
+
+        void WindSpring()
+        {
+            var faces=new int[Segments*Sides*6];
+            var normals=new Vector3[wire.Length];
+            for(int i=0;i<=Segments;i++)
+            {
+                float a=i*Turns*Mathf.PI*2/Segments;
+                var radial=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+                for(int j=0;j<Sides;j++)
+                {
+                    int k=i*Sides+j;
+                    float b=j*Mathf.PI*2/Sides;
+                    normals[k]=radial*Mathf.Cos(b)+Vector3.up*Mathf.Sin(b);
+                    ring[k]=radial*.050f+normals[k]*.0051f;
+                    if(i==Segments)continue;
+                    int next=i*Sides+(j+1)%Sides;
+                    int f=k*6;
+                    faces[f]=k; faces[f+1]=next; faces[f+2]=k+Sides;
+                    faces[f+3]=next; faces[f+4]=next+Sides; faces[f+5]=k+Sides;
+                }
+            }
+            spring.MarkDynamic();
+            spring.vertices=ring;
+            spring.normals=normals;
+            spring.triangles=faces;
+            spring.bounds=new Bounds(Vector3.zero,Vector3.one);
+            batches.Add(spring);
+        }
+
+        void Tins(Mesh box,Material iron,Material brass,Material ivory,Material enamel,Material paint)
+        {
+            for(int i=0;i<5;i++)
+            {
+                Vector3 c=new(-.88f+.205f*(i%2),1.026f+.152f*(i/4),-.068f+.203f*(i/2%2));
+                c=(c-Root.localPosition)/Root.localScale.x;
+                var ink=i%2==0?enamel:paint;
+                Cast(disc,brass,c,new(.083f,.112f,.083f));
+                Cast(disc,ivory,c,new(.084f,.084f,.084f));
+                Cast(disc,iron,c+Vector3.up*.065f,new(.086f,.026f,.086f));
+                Cast(disc,ink,c+Vector3.up*.079f,new(.070f,.005f,.070f));
+                Cast(collar,brass,c+Vector3.up*.081f,new(.060f,.005f,.060f));
+                for(int j=0;j<24;j++)
+                {
+                    float a=j*Mathf.PI/12;
+                    Cast(disc,iron,c+new Vector3(.085f*Mathf.Sin(a),.065f,.085f*Mathf.Cos(a)),new(.0025f,.018f,.0025f));
+                }
+                var seal=c+Vector3.back*.084f;
+                Cast(disc,ink,seal,new(.042f,.006f,.042f),90);
+                Cast(disc,brass,seal+Vector3.back*.004f,new(.031f,.005f,.031f),90);
+                for(int j=-2;j<=2;j++)
+                {
+                    var offset=Quaternion.Euler(0,0,j*33)*Vector3.up*.013f;
+                    Cast(box,iron,seal+offset+Vector3.down*.012f+Vector3.back*.008f,new(.006f,.033f-.005f*Mathf.Abs(j),.003f),0,j*33);
+                }
+            }
         }
 
         public PressView(Transform parent)
@@ -87,6 +151,7 @@ namespace SmokeYourHeartOut
             var iron=Finish(new Color(.078f,.122f,.137f),.28f);
             var chrome=Finish(new Color(.72f,.82f,.84f),.69f);
             var brass=Finish(new Color(1f,.63f,.21f),.49f);
+            var copper=Finish(new Color(.65f,.219f,.055f),.48f);
             var paint=Finish(new Color(.79f,.095f,.039f),.18f);
             var ivory=Finish(new Color(1,.92f,.72f));
             var heat=Finish(new Color(.98f,.31f,.04f),.1f);
@@ -129,9 +194,49 @@ namespace SmokeYourHeartOut
             needle=Group(Root,"Pressure indicator",dial+Vector3.back*.067f);
             Piece(needle,"Needle",box,paint,new(0,.03f,0),new(.013f,.106f,.009f));
             Cast(disc,iron,dial+Vector3.back*.076f,new(.017f,.014f,.017f),90);
-            Bake();
+            for(int i=0;i<24;i++)
+            {
+                float angle=118-(i+.5f)*236f/24;
+                Vector3 tick=Quaternion.Euler(0,0,angle)*Vector3.up*.097f;
+                Cast(box,i<19?iron:paint,dial+tick+Vector3.back*.060f,new(.003f,.009f,.003f),0,angle);
+            }
+            Cast(box,iron,dial+new Vector3(0,-.052f,-.06f),new(.076f,.023f,.004f));
+            for(int i=0;i<3;i++)
+                Cast(box,brass,dial+new Vector3((i-1)*.019f,-.052f,-.063f),new(.011f,.013f,.003f),0,-20);
+            Cast(box,iron,new(0,-.145f,-.227f),new(.24f,.042f,.012f));
+            for(int i=0;i<lamps.Length;i++)
+            {
+                Vector3 p=new((i-2)*.043f,-.145f,-.236f);
+                Cast(box,chrome,p,new(.034f,.019f,.006f));
+                lamps[i]=Piece(Root,"Load lamp",box,heat,p+Vector3.back*.005f,new(.035f,.020f,.005f));
+            }
+            foreach(int side in new[]{-1,1})
+                for(int i=0;i<4;i++)
+                    Cast(box,iron,new(side*(.17f+i*.036f),-.145f,-.226f),new(.012f,.03f,.006f),0,-22);
+            Tins(box,iron,brass,ivory,enamel,paint);
+            Bake(Root);
 
             plate=Group(Root,"Sliding head",Vector3.zero);
+            WindSpring();
+            foreach(int side in new[]{-1,1})
+            {
+                float x=.31f*side;
+                Piece(Root,"Tension coil",spring,copper,new(x,0,0),Vector3.one);
+                Piece(plate,"Guide bridge",box,enamel,new(.257f*side,.014f,0),new(.111f,.048f,.085f));
+                Piece(plate,"Slider sleeve",disc,iron,new(x,.014f,0),new(.060f,.056f,.060f));
+                Piece(plate,"Flanged seat",disc,brass,new(x,.036f,0),new(.066f,.012f,.066f));
+                Piece(plate,"Pivot",disc,brass,new(x,.011f,-.058f),new(.017f,.012f,.017f)).localRotation=Quaternion.Euler(90,0,0);
+            }
+            // Cooling ribs and two recessed fasteners move with the shoe.
+            for(int i=-6;i<=6;i++)
+                Cast(box,chrome,new(i*.024f,.014f,-.164f),new(.009f,.038f,.004f),0,-25);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Cast(disc,brass,new(.19f*side,.014f,-.164f),new(.020f,.012f,.020f),90);
+                Cast(box,iron,new(.19f*side,.014f,-.171f),new(.021f,.005f,.002f),0,side*33);
+            }
+            Cast(disc,brass,new(0,.052f,0),new(.090f,.012f,.090f));
+            Bake(plate);
             Piece(plate,"Pressure shoe",box,iron,new(0,.014f,0),new(.465f,.071f,.326f));
             Piece(plate,"Heated edge",box,heat,new(0,-.03f,0),new(.47f,.018f,.332f));
             Piece(plate,"Polished contact",box,chrome,new(0,-.0445f,0),new(.46f,.011f,.328f));
@@ -140,6 +245,10 @@ namespace SmokeYourHeartOut
             Piece(lever,"Lever arm",disc,chrome,new(0,.224f,0),new(.024f,.445f,.024f));
             Grip=Piece(lever,"Pump handle",handle,paint,new(0,.48f,0),Vector3.one);
             Piece(lever,"Handle ferrule",collar,brass,new(0,.372f,0),new(.048f,.041f,.048f));
+            for(int i=0;i<6;i++)
+                Cast(collar,copper,new(0,.407f+i*.023f,0),new(.041f,.012f,.041f));
+            Cast(disc,brass,new(0,.609f,0),new(.033f,.012f,.033f));
+            Bake(lever);
             var flower=FarmWorld.PbrMat(new Color(.87f,1,.63f),"plant_bud",0,.005f,Vector2.one);
             finishes.Add(flower);
             puck=Piece(Root,"Pressed flower",disc,flower,Vector3.zero,Vector3.one);
@@ -162,6 +271,11 @@ namespace SmokeYourHeartOut
             needle.localRotation=Quaternion.Euler(0,0,112-213*force-18*rebound);
             float y=Bed+.05f+.02f+Stroke*(1-force);
             plate.localPosition=Vector3.up*y;
+            float seat=y+.042f;
+            for(int i=0;i<wire.Length;i++)
+                wire[i]=ring[i]+Vector3.up*Mathf.Lerp(seat,.433f,(i/Sides)/(float)Segments);
+            spring.vertices=wire;
+            for(int i=0;i<lamps.Length;i++) lamps[i].gameObject.SetActive(force>(i+.5f)/lamps.Length);
             ram.localPosition=Vector3.up*(y+.049f);
             ram.localScale=new(1,Header-y-.049f,1);
             float compression=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.79f,.99f,load));
