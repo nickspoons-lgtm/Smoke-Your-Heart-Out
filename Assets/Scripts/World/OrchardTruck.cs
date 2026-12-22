@@ -1,0 +1,144 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static SmokeYourHeartOut.Coachwork;
+
+namespace SmokeYourHeartOut
+{
+    public sealed class OrchardTruck : MonoBehaviour
+    {
+        readonly List<Object> owned=new();
+        public static void Park(Transform parent,Vector3 center)
+        {
+            var truck=new GameObject("Detailed Farm Pickup").AddComponent<OrchardTruck>();
+            truck.transform.SetParent(parent,false);
+            truck.transform.localPosition=center;
+            truck.transform.localRotation=Quaternion.Euler(0,-33,0);
+            truck.Build();
+        }
+
+        void Build()
+        {
+            var body=gameObject.AddComponent<BoxCollider>();
+            body.center=new(0,1,0);body.size=new(5.26f,2,2.25f);
+            Material Finish(float r,float g,float b,float metal=0)
+            {
+                var finish=FarmWorld.Mat(new Color(r,g,b),metal);
+                owned.Add(finish);
+                return finish;
+            }
+            var jade=Finish(.025f,.33f,.306f,.32f);
+            var cream=Finish(.91f,.73f,.47f,.16f);
+            var glass=Finish(.063f,.137f,.19f,.65f);
+            var rubber=Finish(.058f,.052f,.077f);
+            var chrome=Finish(.68f,.73f,.76f,.62f);
+            var amber=Finish(.93f,.265f,.015f);
+            var lamp=Finish(1,.82f,.48f);
+            lamp.EnableKeyword("_EMISSION");lamp.SetColor("_EmissionColor",new Color(.95f,.47f,.09f));
+
+            Shell(transform,"Enamel chassis",jade,
+                new(.35f,-2.32f,2.35f,.88f,.19f),new(.51f,-2.52f,2.56f,1.01f,.24f),
+                new(.88f,-2.52f,2.56f,1.027f,.24f));
+            Shell(transform,"Curved hood",jade,
+                new(.79f,-.52f,2.57f,1.023f,.24f),new(1.18f,-.52f,2.51f,.995f,.25f),
+                new(1.34f,-.49f,2.34f,.95f,.29f),new(1.39f,-.46f,2.11f,.84f,.26f));
+            Shell(transform,"Cab windows",glass,
+                new(1.32f,-.52f,1.2f,.96f,.21f),new(2.1f,-.45f,.73f,.827f,.22f));
+            Shell(transform,"Ivory roof",cream,
+                new(2.045f,-.53f,.82f,.896f,.23f),new(2.16f,-.49f,.77f,.858f,.24f),
+                new(2.233f,-.34f,.65f,.731f,.27f));
+            RoundedPart(transform,"Tailgate",new(-2.44f,1.06f,0),new(.16f,.6f,1.96f),jade);
+            RoundedPart(transform,"Tailgate latch",new(-2.54f,1.16f,0),new(.065f,.074f,.34f),chrome);
+            for(int j=-4;j<=4;j++)
+                RoundedPart(transform,"Bed plank",new(-1.46f,.914f,j*.191f),new(1.85f,.08f,.18f),rubber);
+            RoundedPart(transform,"Grille",new(2.562f,.909f,0),new(.096f,.556f,1.78f),rubber);
+            for(int j=-2;j<=2;j++)
+                RoundedPart(transform,"Chrome slat",new(2.63f,.926f+j*.088f,0),new(.047f,.031f,1.02f),chrome);
+            RoundedPart(transform,"Bonnet strip",new(1.73f,1.395f,0),new(1.12f,.022f,.048f),chrome);
+            RoundedPart(transform,"Bumper",new(2.57f,.536f,0),new(.19f,.171f,2.08f),chrome);
+
+            var tire=ProceduralArt.BuildLatheMesh("Rounded tire",new Vector2[]{
+                new(.26f,-.15f),new(.41f,-.154f),new(.475f,-.129f),new(.49f,-.077f),
+                new(.49f,.077f),new(.475f,.129f),new(.41f,.154f),new(.286f,.155f),new(.256f,.14f)},36);
+            owned.Add(tire);
+            foreach(int side in new[]{-1,1})
+            {
+                RoundedPart(transform,"Cargo wall",new(-1.49f,1.06f,side*.966f),new(2.02f,.56f,.127f),jade);
+                RoundedPart(transform,"Bed lip",new(-1.49f,1.34f,side*.966f),new(2.1f,.078f,.19f),chrome);
+                RoundedPart(transform,"Coach line",new(-.16f,1.162f,side*1.026f),new(4.56f,.099f,.04f),cream);
+                RoundedPart(transform,"Door handle",new(-.14f,1.237f,side*1.061f),new(.22f,.05f,.044f),chrome);
+                RoundedPart(transform,"Running board",new(0,.41f,side*1.11f),new(2.16f,.098f,.24f),rubber);
+                RoundedPart(transform,"Mirror stalk",new(.91f,1.41f,side*1.065f),new(.054f,.066f,.34f),chrome);
+                PrimitivePart(transform,PrimitiveType.Sphere,"Mirror",new(.91f,1.466f,side*1.23f),new(.111f,.189f,.255f),jade);
+                foreach(float x in new[]{-.399f,1.1f})
+                {
+                    var a=new Vector3(x,1.297f,side*.928f);
+                    var b=new Vector3(x>0?.623f:-.359f,2.09f,side*.805f);
+                    RoundedPart(transform,"Cab pillar",(a+b)/2,new(x>0?.097f:.236f,(b-a).magnitude,.135f),cream)
+                        .localRotation=Quaternion.FromToRotation(Vector3.up,b-a);
+                }
+                float z=side*.714f;
+                PrimitivePart(transform,PrimitiveType.Sphere,"Headlamp bezel",new(2.556f,1.023f,z),new(.28f,.413f,.413f),chrome);
+                PrimitivePart(transform,PrimitiveType.Sphere,"Sealed beam",new(2.643f,1.023f,z),new(.169f,.321f,.321f),lamp);
+                RoundedPart(transform,"Turn signal",new(2.605f,.744f,z),new(.078f,.102f,.232f),amber);
+                RoundedPart(transform,"Tail light",new(-2.51f,1.012f,side*.866f),new(.086f,.285f,.154f),amber);
+
+                foreach(float axle in new[]{-1.67f,1.695f})
+                {
+                    var center=new Vector3(axle,.49f,side*1.026f);
+                    var wheel=new GameObject("Tire",typeof(MeshFilter),typeof(MeshRenderer));
+                    wheel.transform.SetParent(transform,false);
+                    wheel.transform.localPosition=center;
+                    wheel.transform.localRotation=Quaternion.Euler(90,0,0);
+                    wheel.GetComponent<MeshFilter>().sharedMesh=tire;
+                    wheel.GetComponent<MeshRenderer>().sharedMaterial=rubber;
+                    for(int j=-7;j<=7;j++)
+                    {
+                        float a=j*Mathf.PI/14;
+                        var off=new Vector3(.56f*Mathf.Sin(a),.56f*Mathf.Cos(a),side*.037f);
+                        RoundedPart(transform,"Fender",center+off,new(.166f,.124f,.235f),jade)
+                            .localRotation=Quaternion.Euler(0,0,-j*180/14f);
+                    }
+                    PrimitivePart(transform,PrimitiveType.Cylinder,"Whitewall",center,new(.766f,.158f,.766f),cream).localRotation=Quaternion.Euler(90,0,0);
+                    PrimitivePart(transform,PrimitiveType.Cylinder,"Rim",center,new(.6f,.166f,.6f),jade).localRotation=Quaternion.Euler(90,0,0);
+                    PrimitivePart(transform,PrimitiveType.Sphere,"Hubcap",center+Vector3.forward*(side*.16f),new(.424f,.15f,.424f),chrome)
+                        .localRotation=Quaternion.Euler(90,0,0);
+                }
+            }
+            Batch();
+        }
+
+        void Batch()
+        {
+            var parts=new Dictionary<Material,List<CombineInstance>>();
+            foreach(var filter in GetComponentsInChildren<MeshFilter>())
+            {
+                var mesh=filter.sharedMesh;
+                if(!mesh.isReadable) continue;
+                var mat=filter.GetComponent<Renderer>().sharedMaterial;
+                if(!parts.TryGetValue(mat,out var group)) parts[mat]=group=new();
+                group.Add(new CombineInstance {mesh=mesh,transform=transform.worldToLocalMatrix*filter.transform.localToWorldMatrix});
+                if(filter.name=="Enamel chassis" || filter.name=="Curved hood" || filter.name=="Cab windows" || filter.name=="Ivory roof")
+                    owned.Add(mesh);
+                filter.gameObject.SetActive(false);
+                Destroy(filter.gameObject);
+            }
+            foreach(var pair in parts)
+            {
+                var mesh=new Mesh {name="Pickup finish"};
+                mesh.CombineMeshes(pair.Value.ToArray());
+                mesh.UploadMeshData(true);
+                owned.Add(mesh);
+                var part=new GameObject("Truck finish",typeof(MeshFilter),typeof(MeshRenderer));
+                part.transform.SetParent(transform,false);
+                part.GetComponent<MeshFilter>().sharedMesh=mesh;
+                part.GetComponent<MeshRenderer>().sharedMaterial=pair.Key;
+            }
+        }
+
+        void OnDestroy()
+        {
+            foreach(var asset in owned) Destroy(asset);
+        }
+    }
+}
+

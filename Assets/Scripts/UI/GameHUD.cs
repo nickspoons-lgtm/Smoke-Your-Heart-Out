@@ -1,0 +1,543 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace SmokeYourHeartOut
+{
+    public sealed partial class GameHUD : MonoBehaviour
+    {
+        public bool ShopOpen => _shopRoot != null && _shopRoot.activeSelf;
+        public bool PauseOpen => _pauseRoot != null && _pauseRoot.activeSelf;
+
+        private Canvas _canvas;
+        private Font _font;
+        private GameObject _titleRoot, _hudRoot, _shopRoot, _pauseRoot, _endingRoot;
+        private Text _dayText, _objectiveText, _resourcesText, _vibesText, _toastText, _adrenalineText, _endingStats;
+        private Text _jointWidget, _bongWidget, _pressWidget, _rigWidget;
+        private readonly FieldIllustration[] _icons = new FieldIllustration[4];
+        private bool _goldenPaper;
+        private Text _goldReserve, _supplyLabel;
+        private readonly float[] _equipmentWidgetPulses = new float[4];
+        private readonly Image[] _equipmentMeterFills = new Image[4];
+        private Image _progressFill, _adrenalineFill, _flash;
+        private CanvasGroup _toastGroup;
+        private Button[] _upgradeButtons;
+        private Text[] _upgradeButtonTexts;
+        private float _toastUntil;
+        private float _nextReadoutRefresh;
+        private int _popSequence;
+        private bool _intro = true, _ending;
+        private DayNightWeather _weather;
+        private readonly List<FloatingText> _pops = new();
+
+        private sealed class FloatingText
+        {
+            public RectTransform rect;
+            public Text text;
+            public Vector3 world;
+            public float expires;
+            public float born;
+        }
+
+        private void Awake()
+        {
+            _font = Resources.Load<Font>("Fonts/FiraSans-SemiBold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            EnsureEventSystem();
+            BuildCanvas();
+            BuildTitle();
+            BuildHUD();
+            BuildShop();
+            BuildPause();
+            BuildEnding();
+            _titleRoot.SetActive(true);
+            _hudRoot.SetActive(false);
+            _shopRoot.SetActive(false);
+            _pauseRoot.SetActive(false);
+            _endingRoot.SetActive(false);
+        }
+
+        private void Update()
+        {
+            GameManager game = GameManager.Instance;
+            if (game == null || game.RaidActive) return;
+            if (_intro && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+                StartGameFromUI();
+
+            if (!_intro && !_ending && Input.GetKeyDown(KeyCode.Tab)) SetShop(!ShopOpen);
+            if (!_intro && !_ending && Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (ShopOpen) SetShop(false);
+                else TogglePause();
+            }
+
+            if (Time.unscaledTime >= _nextReadoutRefresh)
+            {
+                _nextReadoutRefresh = Time.unscaledTime + .1f;
+                UpdateReadouts(game);
+            }
+            UpdateFeedback();
+        }
+
+        public void EnterGameplay()
+        {
+            GameManager.Instance.Player.ShowOpening(false);
+            _intro = false;
+            _nextReadoutRefresh = 0f;
+            _titleRoot.SetActive(false);
+            _hudRoot.SetActive(true);
+            _pauseRoot.SetActive(false);
+            _endingRoot.SetActive(false);
+        }
+
+        private void StartGameFromUI()
+        {
+            GameManager.Instance.StartGame();
+        }
+
+        public void SetShop(bool open)
+        {
+            if (_intro || _ending || GameManager.Instance.RaidActive) return;
+            if (open && !GameManager.Instance.AtBarn) { Toast(GameManager.SupplyHint); return; }
+            _hudRoot.SetActive(!open);
+            _shopRoot.SetActive(open);
+            _pauseRoot.SetActive(false);
+            GameManager.Instance.SetPaused(open);
+            if (open)
+            {
+                _receipt.text = "Gold prices are affordable. Close and hold B to return to the field.";
+                RefreshShop(GameManager.Instance);
+            }
+        }
+
+        public void TogglePause()
+        {
+            if (_intro || _ending || ShopOpen || GameManager.Instance.RaidActive) return;
+            bool open = !PauseOpen;
+            _pauseRoot.SetActive(open);
+            GameManager.Instance.SetPaused(open);
+        }
+
+        private void Resume()
+        {
+            _pauseRoot.SetActive(false);
+            GameManager.Instance.SetPaused(false);
+        }
+
+        private void BuildCanvas()
+        {
+            GameObject canvasObject = new("Game UI");
+            canvasObject.transform.SetParent(transform);
+            _canvas = canvasObject.AddComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = 100;
+            CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = .5f;
+            canvasObject.AddComponent<GraphicRaycaster>();
+
+            _flash = CreateImage("Action Flash", canvasObject.transform, Palette.WithAlpha(Palette.Cream, 0f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _flash.raycastTarget = false;
+        }
+
+        private void BuildTitle()
+        {
+            _titleRoot = CreateRoot("Title Screen");
+            var title = _titleRoot.transform;
+            var game = GameManager.Instance;
+            game.Player.ShowOpening(true);
+            FieldIllustration.Add(title, -3, Vector2.zero, new Vector2(.72f,1));
+            FieldIllustration.Add(title, -1, Vector2.zero, new Vector2(1,.26f));
+            Font display = Resources.Load<Font>("Fonts/Rye-Regular") ?? _font;
+            var mast = CreateImage("Farm lettering",title,Color.clear,new(.048f,.431f),new(.534f,.922f),default,default);
+            mast.raycastTarget = false;
+            mast.transform.localRotation = Quaternion.Euler(0,0,2.5f);
+            void Headline(string words, int size, Color tint, float bottom, float top)
+            {
+                var line = FieldText(mast.transform,words,size,tint,0,bottom,1,top,TextAnchor.MiddleCenter);
+                line.text=words;
+                line.font=display;
+                line.horizontalOverflow=HorizontalWrapMode.Wrap;
+                var border = line.GetComponent<Outline>();
+                border.effectColor = new Color32(58,24,45,255);
+                border.effectDistance = new(2,-2);
+                var shadow = line.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = new Color32(153,48,39,255);
+                shadow.effectDistance = new(1,-6);
+            }
+            Headline("SMOKE",220,Palette.Cream,.49f,1.04f);
+            Headline("YOUR",82,new Color32(255,200,65,255),.31f,.55f);
+            Headline("HEART OUT",142,Palette.Cream,.016f,.34f);
+            foreach(float x in new[]{.095f,.68f})
+                CreateImage("Gold rule",mast.transform,Palette.Gold,new(x,.426f),new(x+.225f,.433f),default,default).raycastTarget=false;
+            var copy = FieldText(title,"Opening Caption",30,Palette.Cream,.062f,.277f,.52f,.415f,TextAnchor.MiddleCenter);
+            copy.text = "The cops are investigating your farm, smoke the evidence before they can get to you.";
+            var play = CreateButton("Start Button",title,game.Data.playSeconds>0 ? "Continue" : "Start game",new(.116f,.148f),new(.34f,.24f),Palette.Gold,Palette.Ink,33);
+            play.onClick.AddListener(StartGameFromUI);
+            var quit = CreateButton("Quit",title,"Quit",new(.357f,.148f),new(.466f,.24f),Palette.Ink,Palette.Cream,30);
+            quit.onClick.AddListener(()=>Application.Quit());
+            var goal = FieldText(title,"Goal",28,Palette.Cream,.53f,.058f,.96f,.116f,TextAnchor.MiddleRight);
+            goal.text = $"{Mathf.Max(0,GameData.Goal-game.Data.smoked):N0} plants left to smoke";
+            FieldText(title,"Disclaimer",20,Palette.Cream,.066f,.055f,.47f,.114f).text="Stylized fiction   •   Mature humor";
+        }
+
+        private void BuildHUD()
+        {
+            _hudRoot = CreateRoot("Gameplay HUD");
+            var hud = _hudRoot.transform;
+            FieldIllustration.Add(hud, -1, Vector2.zero, new Vector2(1,.24f));
+            FieldIllustration.Add(hud, -2, new Vector2(0,.79f), Vector2.one);
+            _objectiveText = FieldText(hud, "Goal Value", 52, Palette.Cream, .024f,.916f,.5f,.985f);
+            _resourcesText = FieldText(hud, "Resources", 25, Color.white, .025f,.864f,.54f,.91f);
+            var track = CreateImage("Goal Track", hud, new Color(0,0,0,.45f), new(.026f,.913f), new(.23f,.919f), default, default);
+            _progressFill = CreateImage("Goal Progress", track.transform, Palette.Gold, Vector2.zero, Vector2.one, default, default);
+            _dayText = FieldText(hud, "Day and Weather", 28, Palette.Cream, .68f,.926f,.926f,.982f, TextAnchor.MiddleRight);
+            Button pause = CreateButton("Pause Button", hud, "II", new(.942f,.932f), new(.976f,.976f), Palette.Ink, Palette.Cream, 24);
+            pause.onClick.AddListener(TogglePause);
+            _vibesText = FieldText(hud, "Vibes", 29, Palette.Gold, .65f,.878f,.976f,.929f, TextAnchor.MiddleRight);
+            FieldText(hud, "Harvest Keys", 26, Palette.Cream, .024f,.069f,.241f,.113f).text = "E   Cut       R   Roll       LMB   Smoke";
+            _pocket = FieldText(hud, "Crate", 30, Color.white, .024f,.022f,.243f,.071f);
+            Button shop = CreateButton("Supply Button", hud, "Hold B   Barn", new(.817f,.031f), new(.977f,.093f), Palette.Gold, Palette.Ink, 26);
+            _supplyLabel = shop.GetComponentInChildren<Text>();
+            shop.onClick.AddListener(() => SetShop(true));
+            var belt = CreateImage("Tool belt", hud, Color.clear, new(.245f,0), new(.808f,.136f), default, default);
+            belt.raycastTarget = false;
+            FieldIllustration.Add(belt.transform,-4,Vector2.zero,Vector2.one);
+            _jointWidget = CreateEquipmentWidget(belt.transform, 0, "1   Joint", Palette.Gold);
+            _bongWidget = CreateEquipmentWidget(belt.transform, 1, "2   Bong", Palette.Sky);
+            _pressWidget = CreateEquipmentWidget(belt.transform, 2, "F   Press", Palette.Orange);
+            _rigWidget = CreateEquipmentWidget(belt.transform, 3, "Q   Dab rig", Palette.Purple);
+            FieldText(hud,"Movement",21,Palette.Cream,.79f,.1f,.975f,.14f, TextAnchor.MiddleRight).text = "Space   Jump       Shift   Run";
+
+            GameObject adrenaline = CreatePanel("Adrenaline", _hudRoot.transform, Palette.WithAlpha(Palette.Orange, .94f), new Vector2(.38f, .89f), new Vector2(.62f, .94f), Vector2.zero, Vector2.zero);
+            _adrenalineText = CreateText("Adrenaline Text", adrenaline.transform, "ADRENALINE  15.0s", 18, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0, 0), new Vector2(1, 1));
+            _adrenalineFill = CreateImage("Boost time", adrenaline.transform, Palette.Cream, new(.03f,.04f), new(.97f,.13f), default, default);
+            adrenaline.SetActive(false);
+
+            GameObject toast = CreatePanel("Stamped Notice", _hudRoot.transform, Palette.WithAlpha(Palette.Cream, .97f), new Vector2(.34f, .82f), new Vector2(.66f, .88f), Vector2.zero, Vector2.zero);
+            _toastGroup = toast.AddComponent<CanvasGroup>();
+            _toastText = CreateText("Toast Text", toast.transform, "", 18, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold, Vector2.zero, Vector2.one);
+            _toastGroup.alpha = 0f;
+
+            FieldIllustration.Add(hud, 4, new(.47f,.45f), new(.53f,.55f));
+        }
+
+        private void BuildPause()
+        {
+            _pauseRoot = CreateRoot("Pause Menu");
+            CreateImage("Pause Dim", _pauseRoot.transform, Palette.WithAlpha(Palette.Ink, .72f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            GameObject panel = CreatePanel("Folded Field Note", _pauseRoot.transform, Palette.WithAlpha(Palette.Cream, .99f), new Vector2(.34f, .16f), new Vector2(.66f, .84f), Vector2.zero, Vector2.zero);
+            panel.transform.localRotation = Quaternion.Euler(0, 0, .55f);
+            CreateText("Pause Caption", panel.transform, "ON THE RADIO    /    PORCHLIGHT", 19, Palette.BarnDark, TextAnchor.MiddleCenter, FontStyle.Normal, new Vector2(.05f, .87f), new Vector2(.95f, .94f));
+            var heading = CreateText("Pause Title", panel.transform, "Farm paused", 46, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Normal, new Vector2(.05f, .7f), new Vector2(.95f, .87f));
+            heading.font = Resources.Load<Font>("Fonts/Rye-Regular") ?? _font;
+            Button resume = CreateButton("Resume", panel.transform, "Back to the rows", new Vector2(.18f, .56f), new Vector2(.82f, .67f), Palette.Barn, Palette.Cream, 20); resume.onClick.AddListener(Resume);
+            void Mix(string name, string caption, float y, float initial, UnityEngine.Events.UnityAction<float> set)
+            {
+                CreateText(name+" Label",panel.transform,caption,21,Palette.Ink,TextAnchor.MiddleLeft,FontStyle.Normal,
+                    new(.09f,y),new(.395f,y+.083f));
+                Slider slider = CreateSlider(name+" Volume",panel.transform,new(.41f,y),new(.79f,y+.083f),initial);
+                var level = CreateText(name+" Level",panel.transform,"",18,Palette.Ink,TextAnchor.MiddleRight,FontStyle.Normal,
+                    new(.806f,y),new(.92f,y+.083f));
+                void ShowLevel(float v) => level.text = v == 0 ? "Off" : $"{Mathf.Max(1,Mathf.RoundToInt(v*100))}%";
+                ShowLevel(initial);
+                slider.onValueChanged.AddListener(ShowLevel);
+                slider.onValueChanged.AddListener(set);
+            }
+            Mix("Music","Music",.435f,JuiceSystem.SavedMusicVolume,v => JuiceSystem.Instance.SetMusicVolume(v));
+            Mix("SFX","Effects",.328f,.8f,v => JuiceSystem.Instance.SetSfxVolume(v));
+            Mix("Ambient","Farm ambience",.221f,.28f,v => JuiceSystem.Instance.SetAmbientVolume(v));
+            Button restart = CreateButton("Restart", panel.transform, "New farm", new Vector2(.18f, .09f), new Vector2(.48f, .17f), Palette.Path, Palette.Ink, 16); restart.onClick.AddListener(() => GameManager.Instance.NewGame());
+            Button quit = CreateButton("Quit", panel.transform, "Quit", new Vector2(.52f, .09f), new Vector2(.82f, .17f), Palette.Path, Palette.Ink, 16); quit.onClick.AddListener(() => Application.Quit());
+        }
+
+        private Image _raidFade;
+        private Text _radio;
+
+        public void StartRaidShot()
+        {
+            _hudRoot.SetActive(false);
+            _flash.color = Color.clear;
+            _raidFade = CreateImage("Raid transition",_canvas.transform,Color.clear,Vector2.zero,Vector2.one,default,default);
+            var lower=CreateImage("Cinema bottom",_canvas.transform,Palette.Ink,Vector2.zero,new(1,.096f),default,default);
+            CreateImage("Cinema top",_canvas.transform,Palette.Ink,new(0,.904f),Vector2.one,default,default);
+            _radio=FieldText(lower.transform,"County radio",31,Palette.Cream,.08f,.12f,.92f,.91f,TextAnchor.MiddleCenter);
+            _endingRoot.transform.SetAsLastSibling();
+        }
+
+        public void RaidFrame(float fade, float time)
+        {
+            _raidFade.color = new Color(.035f,.025f,.048f,fade);
+            _radio.text = time<1.8f ? "[Sirens approaching]" :
+                time<4.85f ? "" : "COUNTY SHERIFF    /    " + GameManager.Instance.RaidWarning;
+        }
+
+        private void BuildEnding()
+        {
+            _endingRoot = CreateRoot("Raid Ending");
+            var frame = _endingRoot.transform;
+            CreateImage("Case header",frame,Palette.Ink,new(0,.875f),Vector2.one,Vector2.zero,Vector2.zero);
+            CreateImage("Case footer",frame,Palette.Ink,Vector2.zero,new(1,.14f),Vector2.zero,Vector2.zero);
+            CreateImage("Rule",frame,Palette.Gold,new(0,.137f),new(1,.14f),Vector2.zero,Vector2.zero);
+            var title = CreateText("Raid Title",frame,"Busted at sundown",46,Palette.Gold,TextAnchor.MiddleLeft,FontStyle.Normal,new(.04f,.88f),new(.67f,.999f));
+            title.font = Resources.Load<Font>("Fonts/Rye-Regular") ?? _font;
+            CreateText("Case status",frame,"COUNTY SHERIFF   /   EVIDENCE SEIZED",19,Palette.Cream,TextAnchor.MiddleRight,FontStyle.Normal,new(.60f,.88f),new(.96f,.999f));
+            _endingStats = CreateText("Ending Stats",frame,"",23,Palette.Cream,TextAnchor.MiddleLeft,FontStyle.Normal,new(.04f,.01f),new(.73f,.13f));
+            Button newFarm = CreateButton("New Farm",frame,"Start a new farm",new(.765f,.029f),new(.96f,.111f),Palette.Gold,Palette.Ink,21);
+            newFarm.onClick.AddListener(() => GameManager.Instance.NewGame());
+        }
+
+        private void UpdateReadouts(GameManager game)
+        {
+            if (_dayText == null) return;
+            float trip = game.Player.TripProgress;
+            _supplyLabel.text = trip > 0 ? $"{(game.AtBarn ? "Field" : "Barn")}    {trip:P0}"
+                : game.AtBarn ? "TAB   Farm supply" : $"Hold B   Barn {game.BarnDistance:0}m";
+            if (_weather == null) _weather = FindFirstObjectByType<DayNightWeather>();
+            string weather = _weather != null ? _weather.WeatherName : "CLEAR";
+            _dayText.text = $"Day {game.Data.day}  ·  {TitleCase(weather)}  ·  Sunset";
+            var d = game.Data;
+            _objectiveText.text = $"{Mathf.Max(0, GameData.Goal - d.smoked):N0} left to smoke";
+            _progressFill.rectTransform.anchorMax = new(Mathf.Clamp01(d.smoked / (float)GameData.Goal), 1f);
+            _resourcesText.text = $"{d.harvested:N0} cut     /     {d.smoked:N0} smoked";
+            _vibesText.text = $"{d.vibes:N0} vibes     /     T   Boost  ×{d.tobacco}";
+            _pocket.text = $"Bud   {d.bud+d.goldenBud:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "");
+            _pocket.color = d.bud+d.goldenBud >= game.HarvestCapacity ? Palette.Gold : Color.white;
+            int capacity = game.JointCapacity;
+            string caseSize = capacity == GameData.Goal ? "1M" :
+                capacity >= 10000 ? $"{capacity/1000f:0.#}k" : capacity.ToString("N0");
+            _jointWidget.text = $"{d.joints+d.goldenJoints:N0} / {caseSize}";
+            _goldenPaper = d.goldenJoints > 0;
+            _goldReserve.text = _goldenPaper ? $"{d.goldenJoints} gold" : "";
+            _headings[1].text = d.bong > 0 ? $"Bong {d.bong}" : "Bong";
+            _bongWidget.text = d.bong > 0 ? $"{Mathf.Min(d.bud,GameManager.BongBatch(d.bong))} per hit" : "Locked";
+            int pressCost = Mathf.Max(1,GameManager.PressBatch(d.press));
+            _pressWidget.text = d.press > 0 ? $"{Mathf.Min(d.bud,pressCost)} bud" : "Locked";
+            _rigWidget.text = d.rig > 0 ? $"{d.concentrate:N0} pressed" : "Locked";
+            SetTool(0, game.SelectedSmokeTool == SmokeTool.Joint, true, (d.joints+d.goldenJoints)/(float)game.JointCapacity);
+            SetTool(1, game.SelectedSmokeTool == SmokeTool.Bong, d.bong>0, d.bud/(float)Mathf.Max(1,GameManager.BongBatch(d.bong)));
+            SetTool(2, false, d.press>0, d.bud/(float)pressCost);
+            SetTool(3, false, d.rig>0, d.concentrate/(float)Mathf.Max(1,GameManager.DabBatch(d.rig)));
+            GameObject adrenaline = _adrenalineText.transform.parent.gameObject;
+            bool boosted = game.AdrenalineSeconds > 0f;
+            adrenaline.SetActive(boosted);
+            if (boosted)
+            {
+                _adrenalineText.text = $"ADRENALINE  {game.AdrenalineSeconds:0.0}s";
+                _adrenalineFill.rectTransform.anchorMax = new(.03f+.94f*Mathf.Clamp01(game.AdrenalineSeconds/15f),.13f);
+            }
+
+        }
+
+        private void UpdateFeedback()
+        {
+            float now = Time.unscaledTime;
+            _toastGroup.alpha = Mathf.MoveTowards(_toastGroup.alpha, _toastUntil > now ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+            for (int i = _pops.Count - 1; i >= 0; i--)
+            {
+                FloatingText pop = _pops[i];
+                if (now >= pop.expires)
+                {
+                    Destroy(pop.rect.gameObject); _pops.RemoveAt(i); continue;
+                }
+                Vector3 screen = Camera.main != null ? Camera.main.WorldToScreenPoint(pop.world + Vector3.up * ((now - pop.born) * .6f)) : Vector3.zero;
+                pop.rect.gameObject.SetActive(screen.z > 0f && !ShopOpen && !PauseOpen);
+                pop.rect.position = screen;
+                float life = Mathf.Clamp01((now - pop.born) / (pop.expires - pop.born));
+                float popScale = 1f + Mathf.Sin(life * Mathf.PI) * .2f;
+                pop.rect.localScale = Vector3.one * popScale;
+                Color color = pop.text.color; color.a = Mathf.Clamp01((pop.expires - now) * 2.5f); pop.text.color = color;
+            }
+            if (JuiceSystem.Instance != null)
+            {
+                Color flash = JuiceSystem.Instance.FlashColor; flash.a = JuiceSystem.Instance.FlashAlpha; _flash.color = flash;
+            }
+            for (int i = 0; i < _icons.Length; i++)
+            {
+                if (_icons[i] == null) continue;
+                _equipmentWidgetPulses[i] = Mathf.Max(0f, _equipmentWidgetPulses[i] - Time.unscaledDeltaTime);
+                float progress = 1f - _equipmentWidgetPulses[i] / .34f;
+                float pulse = _equipmentWidgetPulses[i] > 0f ? Mathf.Sin(progress * Mathf.PI) : 0f;
+                _icons[i].SetDetail(pulse,i==0 && _goldenPaper);
+                float scale = 1f + pulse * .11f;
+                _icons[i].rectTransform.localScale = Vector3.one * scale;
+                _icons[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, pulse * Mathf.Sin(progress * Mathf.PI * 4f) * 2.2f);
+            }
+        }
+
+        public void PulseEquipment(int slot)
+        {
+            if (slot < 0 || slot >= _equipmentWidgetPulses.Length) return;
+            _equipmentWidgetPulses[slot] = .34f;
+        }
+
+        public void Toast(string text)
+        {
+            if (ShopOpen)
+            {
+                _receipt.text = text;
+                return;
+            }
+            _toastText.text = text;
+            _toastUntil = Time.unscaledTime + 2.2f;
+        }
+
+        public void PopWorld(Vector3 world, string text, Color color)
+        {
+            Text label = CreateText("Floating Reward", _canvas.transform, text, 26, color, TextAnchor.MiddleCenter, FontStyle.Bold, Vector2.zero, Vector2.zero);
+            RectTransform rect = label.rectTransform; rect.sizeDelta = new Vector2(360, 60);
+            _pops.Add(new FloatingText { rect = rect, text = label, world = world, born = Time.unscaledTime, expires = Time.unscaledTime + 1.05f });
+        }
+
+        public void PopCenter(string text, Color color)
+        {
+            float lane = (_popSequence++ % 5 - 2) * .38f;
+            Vector3 point = GameManager.Instance.Player.transform.position + Vector3.up * (2.05f + (_popSequence % 3) * .18f) + GameManager.Instance.Player.transform.forward * 2.2f + GameManager.Instance.Player.transform.right * lane;
+            PopWorld(point, text, color);
+        }
+
+        public void ShowEnding()
+        {
+            if (_radio) _radio.text="";
+            _ending = true; _intro = false;
+            _shopRoot.SetActive(false); _pauseRoot.SetActive(false); _hudRoot.SetActive(false); _titleRoot.SetActive(false); _endingRoot.SetActive(true);
+            GameManager game = GameManager.Instance;
+            _endingStats.text = $"Cleared {game.Data.smoked:N0} / {GameData.Goal:N0}  ·  Day {game.Data.day}  ·  {game.Data.playSeconds / 60f:0.0} min";
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+        }
+
+        private GameObject CreateRoot(string label)
+        {
+            GameObject root = new(label, typeof(RectTransform)); root.transform.SetParent(_canvas.transform, false);
+            SetRect(root.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            CanvasGroup group = root.AddComponent<CanvasGroup>(); group.alpha = 1f;
+            root.AddComponent<UIScreenReveal>().Configure(label);
+            return root;
+        }
+
+        private GameObject CreatePanel(string label, Transform parent, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            Image image = CreateImage(label, parent, color, anchorMin, anchorMax, offsetMin, offsetMax);
+            image.sprite = ProceduralArt.TicketSprite; image.type = Image.Type.Sliced;
+            Shadow shadow = image.gameObject.AddComponent<Shadow>(); shadow.effectColor = Palette.WithAlpha(Palette.Ink, .38f); shadow.effectDistance = new Vector2(3, -5);
+            Outline border = image.gameObject.AddComponent<Outline>(); border.effectColor = Palette.WithAlpha(Palette.Ink, .14f); border.effectDistance = new Vector2(1f, -1f); border.useGraphicAlpha = true;
+            return image.gameObject;
+        }
+
+        private Image CreateImage(string label, Transform parent, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            GameObject go = new(label, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)); go.transform.SetParent(parent, false);
+            Image image = go.GetComponent<Image>(); image.color = color;
+            SetRect(go.GetComponent<RectTransform>(), anchorMin, anchorMax, offsetMin, offsetMax);
+            return image;
+        }
+
+        private Text CreateText(string label, Transform parent, string value, int size, Color color, TextAnchor anchor, FontStyle style, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            GameObject go = new(label, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text)); go.transform.SetParent(parent, false);
+            Text text = go.GetComponent<Text>(); text.font = _font; text.text = value; text.fontSize = size; text.fontStyle = _font != null && _font.name.Contains("FiraSans") ? FontStyle.Normal : style; text.color = color; text.alignment = anchor; text.supportRichText = false; text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Truncate;
+            if (color.grayscale > .38f)
+            {
+                Outline outline = go.AddComponent<Outline>(); outline.effectColor = Palette.WithAlpha(Palette.Ink, .62f); outline.effectDistance = new Vector2(1.15f, -1.15f);
+            }
+            SetRect(go.GetComponent<RectTransform>(), anchorMin, anchorMax, Vector2.zero, Vector2.zero);
+            return text;
+        }
+
+        private Button CreateButton(string label, Transform parent, string value, Vector2 anchorMin, Vector2 anchorMax, Color background, Color foreground, int size)
+        {
+            GameObject go = CreatePanel(label, parent, background, anchorMin, anchorMax, Vector2.zero, Vector2.zero);
+            Shadow shadow = go.GetComponent<Shadow>(); if (shadow != null) shadow.effectDistance = new Vector2(0, -4);
+            Button button = go.AddComponent<Button>(); button.targetGraphic = go.GetComponent<Image>();
+            go.AddComponent<UIButtonMotion>();
+            ColorBlock colors = button.colors; colors.normalColor = Palette.WhiteModulator; colors.highlightedColor = Color.Lerp(Palette.WhiteModulator, Palette.LeafLight, .18f); colors.pressedColor = Color.Lerp(Palette.WhiteModulator, Palette.Ink, .25f); colors.disabledColor = Palette.WithAlpha(Palette.Disabled, .65f); colors.colorMultiplier = 1f; colors.fadeDuration = .12f; button.colors = colors;
+            CreateText("Label", go.transform, value, size, foreground, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(.04f, .05f), new Vector2(.96f, .95f));
+            return button;
+        }
+
+        private Text _pocket;
+        private readonly Text[] _headings = new Text[4];
+        private readonly Image[] _keys = new Image[4];
+        private readonly CanvasGroup[] _iconGroups = new CanvasGroup[4];
+        private readonly Image[] _selection = new Image[4];
+
+        private Text FieldText(Transform parent, string name, int size, Color tint, float l, float b, float r, float t, TextAnchor align = TextAnchor.MiddleLeft)
+        {
+            var text = CreateText(name, parent, "", size, tint, align, FontStyle.Bold, new(l,b), new(r,t));
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 14;
+            text.resizeTextMaxSize = size;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            return text;
+        }
+
+        private void SetTool(int slot, bool selected, bool unlocked, float progress)
+        {
+            _iconGroups[slot].alpha = unlocked ? 1f : .69f;
+            _keys[slot].color = selected ? Palette.Gold : unlocked ? Palette.Cream : new Color32(194,172,149,255);
+            _headings[slot].color = selected ? Palette.Gold : Palette.Cream;
+            _selection[slot].enabled = selected;
+            _equipmentMeterFills[slot].transform.parent.gameObject.SetActive(unlocked);
+            _equipmentMeterFills[slot].rectTransform.anchorMax = new(unlocked ? Mathf.Clamp01(progress) : 0, 1);
+        }
+
+        private Text CreateEquipmentWidget(Transform parent, int slot, string label, Color accent)
+        {
+            float x = slot * .25f;
+            var panel = CreateImage(label, parent, Color.clear, new(x,0), new(x+.245f,1), default, default);
+            panel.raycastTarget = false;
+            var root = panel.rectTransform;
+            float left = slot == 0 ? .072f : .016f;
+            _selection[slot] = CreateImage("Equipped",root,Palette.Gold,new(.098f,.04f),new(.94f,.075f),default,default);
+            _icons[slot] = FieldIllustration.Add(root,slot,new(left,.128f),new(.37f,.81f));
+            _iconGroups[slot] = _icons[slot].gameObject.AddComponent<CanvasGroup>();
+            if (slot==0)
+                _goldReserve = FieldText(root,"Golden reserve",19,Palette.Gold,.075f,.595f,.286f,.824f,TextAnchor.MiddleCenter);
+            _keys[slot] = CreateImage("Keycap",root,Palette.Cream,new(.38f,.49f),new(.5f,.75f),default,default);
+            var key = FieldText(_keys[slot].transform,"Key",24,Palette.Ink,0,0,1,1,TextAnchor.MiddleCenter);
+            key.text = label.Substring(0,1);
+            _headings[slot] = FieldText(root,"Tool",26,Palette.Cream,.54f,.457f,.992f,.80f);
+            _headings[slot].text = label.Substring(1).Trim();
+            var track = CreateImage("Capacity",root,new Color(1,.87f,.69f,.24f),new(.38f,.14f),new(.94f,.178f),default,default);
+            _equipmentMeterFills[slot] = CreateImage("Amount",track.transform,accent,Vector2.zero,Vector2.one,default,default);
+            return FieldText(root,"Inventory",23,Palette.Cream,.38f,.197f,.976f,.476f);
+        }
+
+        private Slider CreateSlider(string label, Transform parent, Vector2 anchorMin, Vector2 anchorMax, float value)
+        {
+            GameObject root = new(label, typeof(RectTransform), typeof(Slider)); root.transform.SetParent(parent, false); SetRect(root.GetComponent<RectTransform>(), anchorMin, anchorMax, Vector2.zero, Vector2.zero);
+            Image back = CreateImage("Background", root.transform, Palette.PanelLight, new Vector2(0, .32f), new Vector2(1, .68f), Vector2.zero, Vector2.zero); back.sprite = ProceduralArt.RoundedSprite; back.type = Image.Type.Sliced;
+            Image fill = CreateImage("Fill", back.transform, Palette.Gold, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero); fill.sprite = ProceduralArt.RoundedSprite; fill.type = Image.Type.Sliced;
+            Image handle = CreateImage("Handle", root.transform, Palette.Ink, new Vector2(.5f, .14f), new Vector2(.5f, .86f), new Vector2(-10, 0), new Vector2(10, 0)); handle.sprite = ProceduralArt.RoundedSprite; handle.type = Image.Type.Sliced;
+            Slider slider = root.GetComponent<Slider>(); slider.fillRect = fill.rectTransform; slider.handleRect = handle.rectTransform; slider.targetGraphic = handle; slider.minValue = 0f; slider.maxValue = 1f; slider.value = value;
+            return slider;
+        }
+
+        private static void SetRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            rect.anchorMin = anchorMin; rect.anchorMax = anchorMax; rect.offsetMin = offsetMin; rect.offsetMax = offsetMax;
+        }
+
+        private static void EnsureEventSystem()
+        {
+            if (FindFirstObjectByType<EventSystem>() != null) return;
+            GameObject eventSystem = new("Event System"); eventSystem.AddComponent<EventSystem>(); eventSystem.AddComponent<StandaloneInputModule>();
+        }
+
+        private static string Clock(float phase)
+        {
+            float h = (6 + phase * 24) % 24;
+            return $"{Mathf.FloorToInt(h):00}:{Mathf.FloorToInt((h % 1) * 60):00}";
+        }
+
+        private static string TitleCase(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return value;
+            string lower = value.ToLowerInvariant();
+            return char.ToUpperInvariant(lower[0]) + lower.Substring(1);
+        }
+    }
+}

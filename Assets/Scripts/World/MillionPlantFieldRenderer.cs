@@ -1,0 +1,244 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace SmokeYourHeartOut
+{
+    public sealed class MillionPlantFieldRenderer : MonoBehaviour
+    {
+        public const int TotalPlants = GameData.Goal;
+        private const int Columns = 1000;
+        private const int MaxVisiblePlants = 32768;
+        public const int GoldenPlantValue = 1000;
+        private const float DetailedDrawDistance = 44f;
+        public const float SpacingX = .88f;
+        public const float SpacingZ = 1.02f;
+
+        private ComputeBuffer _visiblePlantBuffer;
+        private ComputeBuffer _visibleGoldenBuffer;
+        private readonly ComputeBuffer[] _argsBuffers = new ComputeBuffer[3];
+        private readonly ComputeBuffer[] _goldArgsBuffers = new ComputeBuffer[3];
+        private readonly Material[] _materials = new Material[3];
+        private readonly Material[] _goldMaterials = new Material[3];
+        private readonly Vector4[] _visiblePlants = new Vector4[MaxVisiblePlants];
+        private readonly Vector4[] _visibleGoldenPlants = new Vector4[5];
+        private Vector4[] _plantData;
+        private CanopyLight _canopy;
+        private Mesh _mesh;
+        private Bounds _bounds;
+        private FarmWorld _world;
+        private float _startZ;
+        private int _rows;
+        private readonly Plane[] _planes = new Plane[6];
+        private Matrix4x4 _lastViewProjection;
+        private bool _visibleSetDirty = true;
+
+        public static MillionPlantFieldRenderer Create(Transform parent, FarmWorld world)
+        {
+            if (!SystemInfo.supportsInstancing) return null;
+            GameObject renderer = new("1,000,000 Identical Rebuilt Individually Harvestable Plants");
+            renderer.transform.SetParent(parent, false);
+            MillionPlantFieldRenderer field = renderer.AddComponent<MillionPlantFieldRenderer>();
+            field._world = world;
+            field.Build();
+            return field;
+        }
+
+        private void Build()
+        {
+            Shader shader = Resources.Load<Shader>("Shaders/OriginalPlantIndirect");
+            if (shader == null) { enabled = false; return; }
+
+            _mesh = ProceduralArt.PlantMesh;
+            _canopy = new CanopyLight();
+            Material[] originals = { _world.StemMaterial, _world.LeafMaterial, _world.BudMaterial };
+            string[] labels = { "Stem", "Leaf", "Bud" };
+            for (int subMesh = 0; subMesh < _materials.Length; subMesh++)
+            {
+                _materials[subMesh] = new Material(shader)
+                {
+                    name = $"Original Plant {labels[subMesh]} Indirect Material",
+                    enableInstancing = true
+                };
+                _materials[subMesh].CopyPropertiesFromMaterial(originals[subMesh]);
+                _materials[subMesh].SetFloat("_PlantPart", subMesh);
+                _goldMaterials[subMesh] = new Material(shader)
+                {
+                    name = $"Golden Plant {labels[subMesh]} Indirect Material",
+                    enableInstancing = true
+                };
+                _goldMaterials[subMesh].CopyPropertiesFromMaterial(originals[subMesh]);
+                _goldMaterials[subMesh].SetFloat("_PlantPart", subMesh);
+                _goldMaterials[subMesh].SetColor("_Color", subMesh == 0 ? new Color(.62f, .24f, .035f) : subMesh == 1 ? new Color(1f, .58f, .035f) : new Color(1f, .91f, .2f));
+                _goldMaterials[subMesh].SetFloat("_GoldMode", 1f);
+            }
+
+            _plantData = new Vector4[TotalPlants];
+            _rows = Mathf.CeilToInt(TotalPlants / (float)Columns);
+            _startZ = FarmWorld.RowStart;
+            for (int index = 0; index < TotalPlants; index++)
+            {
+                int row = index / Columns;
+                int column = index - row * Columns;
+                float x = (column - (Columns - 1) * .5f) * SpacingX;
+                float z = _startZ + row * SpacingZ;
+                float scale = _world != null && _world.IsHarvested(index) ? 0f : 1f;
+                _plantData[index] = new Vector4(x, .11f, z, scale);
+            }
+
+            _visiblePlantBuffer = new ComputeBuffer(MaxVisiblePlants, sizeof(float) * 4, ComputeBufferType.Structured);
+            _visibleGoldenBuffer = new ComputeBuffer(5, sizeof(float) * 4, ComputeBufferType.Structured);
+            for (int subMesh = 0; subMesh < _materials.Length; subMesh++)
+            {
+                _materials[subMesh].SetBuffer("_VisiblePlantData", _visiblePlantBuffer);
+                _goldMaterials[subMesh].SetBuffer("_VisiblePlantData", _visibleGoldenBuffer);
+                _argsBuffers[subMesh] = new ComputeBuffer(1, sizeof(uint) * 5, ComputeBufferType.IndirectArguments);
+                _goldArgsBuffers[subMesh] = new ComputeBuffer(1, sizeof(uint) * 5, ComputeBufferType.IndirectArguments);
+                SetArgs(_argsBuffers, subMesh, 0);
+                SetArgs(_goldArgsBuffers, subMesh, 0);
+            }
+
+            float depth = _rows * SpacingZ;
+            _bounds = new Bounds(
+                new Vector3(0f, 1.1f, _startZ + depth * .5f),
+                new Vector3(Columns * SpacingX + 8f, 8f, depth + 8f));
+        }
+
+        readonly System.Collections.Generic.List<(float distance, int index)> _nearby = new(320);
+
+        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold)
+        {
+            first = default;
+            gold = 0;
+            if (_plantData == null || _world == null || limit <= 0) return 0;
+            _nearby.Clear();
+            int centerRow = Mathf.RoundToInt((position.z - _startZ) / SpacingZ);
+            int centerColumn = Mathf.RoundToInt(position.x / SpacingX + (Columns - 1) * .5f);
+            int rowRadius = Mathf.CeilToInt(range / SpacingZ) + 1;
+            int columnRadius = Mathf.CeilToInt(range / SpacingX) + 1;
+            float radiusSquared = range * range;
+
+            for (int row = Mathf.Max(0, centerRow - rowRadius); row <= Mathf.Min(_rows - 1, centerRow + rowRadius); row++)
+            for (int column = Mathf.Max(0, centerColumn - columnRadius); column <= Mathf.Min(Columns - 1, centerColumn + columnRadius); column++)
+            {
+                int localIndex = row * Columns + column;
+                if (localIndex >= TotalPlants || _plantData[localIndex].w <= 0f) continue;
+                Vector3 plantPosition = new(_plantData[localIndex].x, _plantData[localIndex].y, _plantData[localIndex].z);
+                float distance = (plantPosition - position).sqrMagnitude;
+                if (distance < radiusSquared) _nearby.Add((distance, localIndex));
+            }
+
+            int count = Mathf.Min(limit, _nearby.Count);
+            if (count == 0) return 0;
+            _nearby.Sort();
+            for (int i = 0; i < count; i++)
+            {
+                int index = _nearby[i].index;
+                Vector4 plant = _plantData[index];
+                if (i == 0) first = plant;
+                if (IsGoldenIndex(index)) gold++;
+                _canopy.Remove(plant);
+                plant.w = 0f;
+                _plantData[index] = plant;
+                _world.MarkHarvested(index);
+                if (i < 4 && JuiceSystem.Instance != null)
+                    JuiceSystem.Instance.LeafBurst((Vector3)plant + Vector3.up * .8f, 24 / Mathf.Min(4, count));
+            }
+            _visibleSetDirty = true;
+            return count;
+        }
+
+        private void LateUpdate()
+        {
+            if (_mesh == null || _visiblePlantBuffer == null) return;
+            Camera camera = Camera.main;
+            if (!camera) return;
+            _canopy.Refresh(camera.transform.position,_mesh,_plantData,Columns,_startZ);
+            Matrix4x4 viewProjection = camera.projectionMatrix * camera.worldToCameraMatrix;
+            if (_visibleSetDirty || viewProjection != _lastViewProjection)
+            {
+                _lastViewProjection = viewProjection;
+                GeometryUtility.CalculateFrustumPlanes(viewProjection, _planes);
+                RebuildVisibleSet(camera.transform.position);
+            }
+
+            for (int subMesh = 0; subMesh < _materials.Length; subMesh++)
+            {
+                Graphics.DrawMeshInstancedIndirect(_mesh, subMesh, _materials[subMesh], _bounds, _argsBuffers[subMesh], 0, null,
+                    ShadowCastingMode.Off, true, gameObject.layer);
+                Graphics.DrawMeshInstancedIndirect(_mesh, subMesh, _goldMaterials[subMesh], _bounds, _goldArgsBuffers[subMesh], 0, null,
+                    ShadowCastingMode.Off, true, gameObject.layer);
+            }
+        }
+
+        private void RebuildVisibleSet(Vector3 focus)
+        {
+            Bounds plantBounds = _mesh.bounds;
+            plantBounds.Expand(.24f);
+            Vector3 offset = plantBounds.center;
+            _visibleSetDirty = false;
+            int centerRow = Mathf.RoundToInt((focus.z - _startZ) / SpacingZ);
+            int centerColumn = Mathf.RoundToInt(focus.x / SpacingX + (Columns - 1) * .5f);
+            int rowRadius = Mathf.CeilToInt(DetailedDrawDistance / SpacingZ);
+            int columnRadius = Mathf.CeilToInt(DetailedDrawDistance / SpacingX);
+            float rangeSquared = DetailedDrawDistance * DetailedDrawDistance;
+            int visibleCount = 0;
+            int goldenCount = 0;
+
+            for (int row = Mathf.Max(0, centerRow - rowRadius); row <= Mathf.Min(_rows - 1, centerRow + rowRadius); row++)
+            for (int column = Mathf.Max(0, centerColumn - columnRadius); column <= Mathf.Min(Columns - 1, centerColumn + columnRadius); column++)
+            {
+                int index = row * Columns + column;
+                if (index >= TotalPlants) continue;
+                Vector4 plant = _plantData[index];
+                if (plant.w <= 0f) continue;
+                float dx = plant.x - focus.x;
+                float dz = plant.z - focus.z;
+                if (dx * dx + dz * dz > rangeSquared) continue;
+                plantBounds.center = offset + new Vector3(plant.x, plant.y, plant.z);
+                if (!GeometryUtility.TestPlanesAABB(_planes, plantBounds)) continue;
+                if (visibleCount >= MaxVisiblePlants) break;
+                if (IsGoldenIndex(index)) _visibleGoldenPlants[goldenCount++] = plant;
+                else _visiblePlants[visibleCount++] = plant;
+            }
+
+            if (visibleCount > 0) _visiblePlantBuffer.SetData(_visiblePlants, 0, 0, visibleCount);
+            if (goldenCount > 0) _visibleGoldenBuffer.SetData(_visibleGoldenPlants, 0, 0, goldenCount);
+            for (int subMesh = 0; subMesh < _materials.Length; subMesh++)
+            {
+                SetArgs(_argsBuffers, subMesh, visibleCount);
+                SetArgs(_goldArgsBuffers, subMesh, goldenCount);
+            }
+        }
+
+        private readonly uint[] _args = new uint[5];
+        private void SetArgs(ComputeBuffer[] buffers, int subMesh, int instanceCount)
+        {
+            _args[0] = _mesh.GetIndexCount(subMesh);
+            _args[1] = (uint)instanceCount;
+            _args[2] = _mesh.GetIndexStart(subMesh);
+            _args[3] = _mesh.GetBaseVertex(subMesh);
+            buffers[subMesh].SetData(_args);
+        }
+
+        public static bool IsGoldenIndex(int index) => index == 87341 || index == 263197 || index == 499499 || index == 731006 || index == 946812;
+
+        private void OnDestroy()
+        {
+            _canopy?.Dispose();
+            _visiblePlantBuffer?.Release();
+            _visiblePlantBuffer = null;
+            _visibleGoldenBuffer?.Release();
+            _visibleGoldenBuffer = null;
+            for (int i = 0; i < _argsBuffers.Length; i++)
+            {
+                _argsBuffers[i]?.Release();
+                _argsBuffers[i] = null;
+                _goldArgsBuffers[i]?.Release();
+                _goldArgsBuffers[i] = null;
+                if (_materials[i] != null) Destroy(_materials[i]);
+                if (_goldMaterials[i] != null) Destroy(_goldMaterials[i]);
+            }
+            _mesh = null;
+        }
+    }
+}

@@ -1,0 +1,156 @@
+Shader "SmokeYourHeartOut/OriginalPlantIndirect"
+{
+    Properties
+    {
+        _Color ("Tint", Color) = (1,1,1,1)
+        _MainTex ("Albedo", 2D) = "white" {}
+        _BumpMap ("Normal", 2D) = "bump" {}
+        _NormalStrength ("Normal Strength", Range(0,1)) = 0.28
+        _RoughnessMap ("Roughness", 2D) = "white" {}
+        _OcclusionMap ("Ambient Occlusion", 2D) = "white" {}
+        _Glossiness ("Smoothness", Range(0,1)) = 0.18
+        _Metallic ("Metallic", Range(0,1)) = 0
+        _SwayStrength ("Sway", Range(0,0.1)) = 0.035
+        _GoldMode ("Golden Plant", Range(0,1)) = 0
+        _PlantPart ("Stem / leaf / flower", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        LOD 220
+        Cull Off
+
+        CGPROGRAM
+        #pragma surface surf Standard fullforwardshadows addshadow vertex:vert
+        #pragma target 4.5
+        #include "Canopy.cginc"
+        #pragma multi_compile_instancing
+        #pragma instancing_options procedural:setup
+
+        sampler2D _MainTex;
+        sampler2D _BumpMap;
+        sampler2D _RoughnessMap;
+        sampler2D _OcclusionMap;
+        fixed4 _Color;
+        half _NormalStrength;
+        half _Glossiness;
+        half _Metallic;
+        float _SwayStrength;
+        half _GoldMode;
+        half _PlantPart;
+
+        #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
+        StructuredBuffer<float4> _VisiblePlantData;
+        #endif
+
+        void setup()
+        {
+            #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
+            float4 plant = _VisiblePlantData[unity_InstanceID];
+            unity_ObjectToWorld._11_21_31_41 = float4(plant.w, 0, 0, 0);
+            unity_ObjectToWorld._12_22_32_42 = float4(0, plant.w, 0, 0);
+            unity_ObjectToWorld._13_23_33_43 = float4(0, 0, plant.w, 0);
+            unity_ObjectToWorld._14_24_34_44 = float4(plant.xyz, 1);
+            unity_WorldToObject = unity_ObjectToWorld;
+            unity_WorldToObject._14_24_34 *= -1;
+            unity_WorldToObject._11_22_33 = 1.0 / unity_WorldToObject._11_22_33;
+            #endif
+        }
+
+        struct Input
+        {
+            float2 uv_MainTex;
+            half plantHeight;
+            float3 worldPos;
+        };
+
+        void vert(inout appdata_full vertex, out Input output)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, output);
+            float3 worldOrigin = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
+            float height = saturate(vertex.vertex.y / 1.65);
+            output.plantHeight = height;
+            float phase = _Time.y * 1.25 + worldOrigin.x * 0.19 + worldOrigin.z * 0.13;
+            float sway = sin(phase) + sin(phase * 0.47 + 1.8) * 0.35;
+            vertex.vertex.x += sway * _SwayStrength * height * height;
+            vertex.vertex.z += cos(phase * 0.83) * _SwayStrength * 0.55 * height * height;
+        }
+
+        void surf(Input input, inout SurfaceOutputStandard output)
+        {
+            float2 uv = input.uv_MainTex;
+            float2 surfaceUV = uv;
+            if (_PlantPart == 1)
+            {
+                // Follow the diagonal midrib in the SDXL tissue scan. Converge
+                // the side veins at the tip instead of stretching the margins.
+                float y = .064 + uv.y*.62;
+                float x = .083 + y*(.865-.17*y);
+                float width = .13 * (.22+.78*sin(uv.y*3.14159));
+                surfaceUV = float2(x,y) + float2(1,-.72)*(uv.x-.5)*width;
+            }
+            fixed4 albedo = tex2D(_MainTex, surfaceUV) * _Color;
+            albedo.rgb = pow(saturate(albedo.rgb), 1.42);
+            if (_PlantPart == 1)
+            {
+                float across = abs(uv.x-.5)*2;
+                float tissue = saturate(.26+albedo.g*.9);
+                float3 blade = lerp(float3(.012,.115,.044),float3(.18,.59,.018),smoothstep(.02,.98,uv.y));
+                albedo.rgb = blade*tissue + albedo.rgb*float3(.18,.32,.17);
+                albedo.rgb *= .88 + .12*across;
+            }
+            if (_PlantPart == 2)
+            {
+                float tip = smoothstep(.44,1,uv.y);
+                albedo.rgb *= lerp(float3(.38,.71,.84),float3(.77,1,.62),tip);
+                float curl = abs(uv.x-.5+.11*sin(uv.y*10));
+                float secondary = abs(uv.x-.38+.17*sin(uv.y*7+.5));
+                float strand = min(curl,secondary+.009);
+                float thread = (1-smoothstep(.012,.054,strand))*smoothstep(.26,.8,uv.y)*saturate(1-fwidth(uv.x)*4);
+                albedo.rgb = lerp(albedo.rgb,float3(1,.34,.035),thread);
+            }
+            float sparkle = pow(saturate(sin(dot(input.worldPos, float3(17.1, 31.7, 13.3)) * 4.0 + _Time.y * 3.2)), 18.0);
+            float3 golden = lerp(float3(.38, .11, .012), float3(1.0, .72, .055), saturate(input.plantHeight * .78 + .18));
+            albedo.rgb = lerp(albedo.rgb, golden, _GoldMode);
+            float heightShade = lerp(.2, 1.04, smoothstep(.25, 1, input.plantHeight));
+            float3 shade = lerp(float3(.48,.79,1.42),float3(1,1,1),heightShade);
+            output.Albedo = albedo.rgb * shade * heightShade * .6;
+            output.Normal = UnpackScaleNormal(tex2D(_BumpMap, surfaceUV), _NormalStrength);
+            output.Metallic = _Metallic;
+            output.Smoothness = saturate((1 - tex2D(_RoughnessMap, surfaceUV).r) * .5h + _Glossiness * .5h);
+            output.Occlusion = tex2D(_OcclusionMap, surfaceUV).r * lerp(.21,.73,heightShade);
+            output.Emission = albedo.rgb * (.032h + input.plantHeight * .046h) + _GoldMode * (golden * .16 + sparkle * float3(1, .8, .22));
+            float3 ray = input.worldPos - _WorldSpaceCameraPos;
+            float dist = max(.01,length(ray));
+            float sunlight = pow(saturate(dot(ray/dist,float3(.22,.208,.953))),6);
+            float canopy = smoothstep(.54,.98,input.plantHeight);
+            float haze = smoothstep(2,26,dist);
+            float3 skyFill = float3(.006,.023,.035)*(1-canopy);
+            output.Emission += skyFill*(.28+heightShade*.36);
+            if (_PlantPart == 1)
+            {
+                // Thin margins transmit more sunlight than the veins along the central rib.
+                float edge = smoothstep(.31,.5,abs(uv.x-.5));
+                float tissue = smoothstep(.03,.42,albedo.g);
+                float backlight = (.13+.87*sunlight) * canopy * (.28+.72*tissue);
+                output.Emission += float3(.43,.227,.009)*backlight*(.13+.87*edge);
+                output.Emission += float3(.016,.046,.006)*canopy*tissue;
+            }
+            if (_PlantPart == 2)
+            {
+                float tip = smoothstep(.48,1,uv.y);
+                output.Emission += float3(.24,.165,.032)*tip*canopy*(.36+sunlight);
+                output.Emission += float3(.012,.025,.006)*heightShade;
+            }
+            half shadow = CanopyShade(input.worldPos)*(1-_GoldMode);
+            output.Albedo *= lerp(half3(1,1,1),half3(.60,.74,.91),shadow);
+            output.Emission *= 1-.35*shadow;
+            output.Emission += (1-shadow)*canopy*float3(.037,.044,.001)*sunlight;
+            output.Albedo *= 1-.29*haze;
+            output.Emission += lerp(float3(.054,.042,.102),float3(.25,.102,.072),sunlight)*haze;
+            output.Alpha = 1;
+        }
+        ENDCG
+    }
+    FallBack Off
+}

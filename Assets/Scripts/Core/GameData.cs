@@ -1,0 +1,37 @@
+using System;
+
+namespace SmokeYourHeartOut
+{
+    [Serializable]
+    public sealed class GameData
+    {
+        public const int Goal = 1_000_000;
+        public const int PlantsPerHarvest = 1;
+
+        public int harvested;
+        public int bud;
+        public int joints;
+        public int goldenBud;
+        public int goldenJoints;
+        public int concentrate;
+        public int smoked;
+        public int vibes;
+        public int tobacco;
+        public int lungs;
+        public int rolling;
+        public int harvesting;
+        public int bong;
+        public int press;
+        public int rig;
+        public int tractor;
+        public int harvestCrate;
+        public int jointCase;
+        public int selectedSmokeTool;
+        public string harvestedField;
+        public float playSeconds;
+        public int day = 1;
+    }
+
+    public enum UpgradeType { Lungs, Rolling, Harvesting, Bong, Press, Rig, Tractor, HarvestCrate, JointCase }
+    public enum SmokeTool { Joint, Bong }
+}

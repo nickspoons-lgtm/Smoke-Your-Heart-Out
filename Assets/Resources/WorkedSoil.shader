@@ -1,0 +1,101 @@
+Shader "SmokeYourHeartOut/WorkedSoil"
+{
+    Properties
+    {
+        _Color ("Tint", Color) = (1,1,1,1)
+        _MainTex ("Base Color", 2D) = "white" {}
+        _BumpMap ("Normal", 2D) = "bump" {}
+        _NormalStrength ("Normal Strength", Range(0,2)) = 1
+        _RoughnessMap ("Roughness", 2D) = "white" {}
+        _OcclusionMap ("Ambient Occlusion", 2D) = "white" {}
+        _HeightMap ("Height", 2D) = "gray" {}
+        _HeightStrength ("Height Strength", Range(0,0.08)) = 0.018
+        _YardShade ("Contact mask", 2D) = "black" {}
+        _Earth ("Soil, ridge or lane", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        LOD 300
+        CGPROGRAM
+        #pragma surface surf StandardSpecular fullforwardshadows addshadow
+        #pragma target 3.0
+        #include "Shaders/Canopy.cginc"
+        sampler2D _YardShade, _MainTex, _BumpMap, _RoughnessMap, _OcclusionMap, _HeightMap;
+        fixed4 _Color;
+        half _NormalStrength, _HeightStrength;
+        half _Earth;
+        half _FarmRain;
+        struct Input { float2 uv_MainTex; float3 viewDir; float3 worldPos; };
+        void surf(Input input, inout SurfaceOutputStandardSpecular output)
+        {
+            float2 ground = input.worldPos.xz;
+            float2 coord = ground*.72;
+            half height = tex2D(_HeightMap, coord).r;
+            float2 uv = coord + ParallaxOffset(height, _HeightStrength, normalize(input.viewDir));
+            fixed4 baseColor = tex2D(_MainTex, uv) * _Color;
+            output.Albedo = baseColor.rgb;
+            output.Normal = UnpackScaleNormal(tex2D(_BumpMap, uv), _NormalStrength);
+            output.Specular = half3(.068,.061,.059) + _FarmRain*.036;
+            output.Smoothness = saturate(1 - tex2D(_RoughnessMap, uv).r);
+            output.Occlusion = tex2D(_OcclusionMap, uv).r;
+            {
+                // The larger stains cross UV boundaries between furrows and the lane.
+                float2 broadUV = mul(float2x2(.096,-.062,.062,.096),ground);
+                half stain = tex2D(_HeightMap,broadUV).r;
+                half grain = tex2D(_HeightMap,uv.yx*2.61).r;
+                half2 grit = UnpackNormal(tex2D(_BumpMap,uv.yx*3.17)).yx;
+                output.Normal = normalize(half3(output.Normal.xy*1.42+grit*.77,output.Normal.z));
+                half crest = _Earth == 2 ? smoothstep(.016,.16,input.worldPos.y) : .6;
+                half damp = saturate((.58-stain)*2.8 + (.49-height)*1.3 + (.5-crest)*.84 + _FarmRain*.31);
+                half3 earth = lerp(half3(.46,.45,.52),half3(.89,1.02,.98),1-damp);
+                earth *= lerp(.78,1.12,crest) * clamp(.52+height*.69+grain*.36,.4,1.5);
+                if (_Earth == 2)
+                {
+                    // Center a dark planting pocket on each actual root position.
+                    float2 cell = frac((ground+float2(0,.35))/float2(.88,1.02)+float2(0,.5))-.5;
+                    float rootRadius = length(cell*float2(.83,1)) + (grain-.5)*.10;
+                    half pocket = 1-smoothstep(.041,.144,rootRadius);
+                    earth *= 1-.63*pocket;
+                    earth *= 1+.16*(1-smoothstep(.01,.056,abs(rootRadius-.148)));
+                }
+                half contact=0;
+                if (_Earth != 2 && ground.y<1 && ground.y>-39 && abs(ground.x)<80)
+                {
+                    // Feather compacted earth into the grass verge and field.
+                    float edgeNoise=(stain-.5)*2.6+(height-.5)*.89+(grain-.5)*.28;
+                    float road=max(abs(ground.y+7)-3.71,abs(ground.x)-68);
+                    float yard=max(abs(ground.y+19)-8.82,abs(ground.x+36)-30);
+                    half worn=1-smoothstep(-.86,.96,min(road,yard)+edgeNoise);
+                    half grass=smoothstep(-.89,1.33,max(abs(ground.x)-66,-ground.y-28)+edgeNoise*2.2);
+                    grass*=(1-smoothstep(72,80,abs(ground.x)))*(1-smoothstep(-4,-1,ground.y));
+                    half3 tint=lerp(half3(.58,.48,.42),half3(1,.89,.73),worn);
+                    output.Albedo=baseColor.rgb/max(_Color.rgb,.001)*lerp(tint,half3(.39,.56,.16),grass*(1-worn));
+                    contact=.74*tex2D(_YardShade,(ground+float2(80,39))/float2(160,40)).r;
+                }
+                if (_Earth == 3 && ground.y < -3)
+                {
+                    float2 lane = float2(ground.x,ground.y+7);
+                    float track = abs(abs(lane.y+.1*sin(lane.x*.42))-.94);
+                    float tread = abs(frac(lane.x*3.4+track*2.8)-.5);
+                    half wheel = (1-smoothstep(.165,.23,track)) * (1-smoothstep(12,26,distance(input.worldPos,_WorldSpaceCameraPos)));
+                    earth *= 1-wheel*(.26+.41*(1-smoothstep(.08,.19,tread)));
+                }
+                output.Albedo *= earth*lerp(.58,1.14,smoothstep(.27,.7,grain));
+                output.Albedo *= 1-.56*contact;
+                output.Smoothness = .025 + .068*damp + _FarmRain*.35*damp;
+                output.Occlusion *= (.62+.38*crest)*(1-.69*contact);
+                output.Emission = output.Albedo * half3(.17,.24,.26)
+                    + half3(.098,.066,.069)*(.78+grain*.54)*(1-_FarmRain*.38)*(1-.71*contact);
+            }
+            half shade = CanopyShade(input.worldPos)*(1-.45*_FarmRain);
+            half3 shadeTint = lerp(half3(1,1,1),half3(.62,.72,.86),shade);
+            output.Albedo *= shadeTint;
+            output.Emission *= shadeTint;
+            output.Specular *= 1-.7*shade;
+            output.Alpha = baseColor.a;
+        }
+        ENDCG
+    }
+    FallBack "Standard"
+}
