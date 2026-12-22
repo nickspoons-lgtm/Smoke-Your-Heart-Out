@@ -2,11 +2,11 @@
 
 One million plants. One sunset. Clear the evidence before the cops arrive in this single-player 3D farming game.
 
-[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.4.0/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.5.0/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.4.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.5.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to start or continue. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -35,6 +35,10 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 [Art credits](Assets/ThirdParty/NOTICE.md) · [Farm assets](Assets/ThirdParty/PixelModernFarm/README.md) · [Glassware references](Docs/GlassReferences.md)
 
 ## Screenshots
+
+![Cutting the front row](screenshots/shears.png)
+
+![Porch flowers](screenshots/garden.png)
 
 ![A million plants at sunset](screenshots/valley.png)
 

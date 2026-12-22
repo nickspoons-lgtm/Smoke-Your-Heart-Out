@@ -338,6 +338,20 @@ namespace SmokeYourHeartOut
             }
         }
 
+        internal static Mesh MakeClipping()
+        {
+            var vertices=new List<Vector3>();
+            var normals=new List<Vector3>();
+            var uv=new List<Vector2>();
+            var triangles=new List<int>();
+            AddBotanicalLeaflet(vertices,normals,uv,triangles,-Vector3.forward*.5f,
+                Vector3.forward,Vector3.right*1.45f,1,0);
+            var mesh=new Mesh { name="Fresh serrated leaflet" };
+            mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetUVs(0,uv);
+            mesh.SetTriangles(triangles,0);
+            return mesh;
+        }
+
         private static void AddPalmLeaf(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> stemTriangles, List<int> leafTriangles, Vector3 center, float yaw, float size)
         {
             for (int leaflet = -3; leaflet <= 3; leaflet++)

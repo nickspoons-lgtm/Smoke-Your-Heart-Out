@@ -122,9 +122,9 @@ namespace SmokeYourHeartOut
 
         public string ExportHarvestState() => _harvestBits == null ? string.Empty : System.Convert.ToBase64String(_harvestBits);
 
-        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold)
+        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward)
         {
-            if (_millionField != null) return _millionField.HarvestBatch(position, range, limit, out first, out gold);
+            if (_millionField != null) return _millionField.HarvestBatch(position, range, limit, out first, out gold, forward);
             first = default;
             gold = 0;
             return 0;
@@ -407,6 +407,7 @@ namespace SmokeYourHeartOut
             PlaceModel("BaleStack", "Detailed Square Bale Stack", new Vector3(-42f, 0f, -14f), Vector3.one * 1.1f, 12f, true);
             DressEntrance(PlaceModel("FarmSign", "Smoke Your Heart Out Farm Sign", new Vector3(-7f, 0f, -10.7f), Vector3.one * 1.25f, 180f, true));
 
+            gameObject.AddComponent<YardFlowers>().Plant();
             BuildEquipmentWorkshop();
             return true;
         }

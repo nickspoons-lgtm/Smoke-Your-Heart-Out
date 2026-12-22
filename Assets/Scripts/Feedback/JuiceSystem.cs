@@ -18,6 +18,7 @@ namespace SmokeYourHeartOut
         private float _musicVolume, _musicFade;
 
         private float _trauma, _magnitude;
+        private Mesh _clipping;
         private ParticleSystem _leafSystem, _smokeSystem, _smokeCoreSystem;
         private AudioSource _sfxSource, _ambientSource;
         private AudioClip _harvestClip, _rollClip, _jointClip, _bongClip, _pressClip, _dabClip, _adrenalineClip;
@@ -57,6 +58,7 @@ namespace SmokeYourHeartOut
         {
             foreach (var system in new[] { _leafSystem, _smokeSystem, _smokeCoreSystem })
                 if (system) Destroy(system.GetComponent<ParticleSystemRenderer>().sharedMaterial);
+            if (_clipping) Destroy(_clipping);
             if (Instance==this) Instance=null;
         }
 
@@ -116,7 +118,7 @@ namespace SmokeYourHeartOut
             _sfxSource.PlayOneShot(clip, SfxVolume * volume);
         }
 
-        public void LeafBurst(Vector3 position, int count)
+        public void LeafBurst(Vector3 position, int count, bool golden=false)
         {
             _leafSystem.transform.position = position;
             int amount = Mathf.Clamp(count, 1, 36);
@@ -124,10 +126,13 @@ namespace SmokeYourHeartOut
             {
                 ParticleSystem.EmitParams emit = new()
                 {
-                    applyShapeToPosition = true,
-                    startLifetime = Random.Range(.72f, 1.02f),
-                    startSize = Random.Range(.17f, .27f),
-                    startColor = i % 7 == 0 ? Palette.Gold : Color.Lerp(Palette.LeafLight, Palette.Cream, Random.Range(0f, .18f))
+                    position = position + Random.insideUnitSphere*.14f,
+                    velocity = new Vector3(Random.Range(-2.1f,2.1f),Random.Range(.6f,2.9f),Random.Range(-1.5f,1.5f)),
+                    rotation3D = new Vector3(Random.Range(0,360), Random.Range(0,360), Random.Range(0,360)),
+                    startLifetime = Random.Range(.41f,.74f),
+                    startSize = Random.Range(.095f,.237f),
+                    startColor = golden ? new Color(1,.61f,.027f) :
+                        Color.Lerp(new Color(.24f,.48f,.085f),new Color(.8f,.89f,.16f),Random.value)
                 };
                 _leafSystem.Emit(emit, 1);
             }
@@ -259,11 +264,11 @@ namespace SmokeYourHeartOut
             main.startSpeed = smoke ? 0f : 3.4f;
             main.gravityModifier = smoke ? -.025f : .6f;
             ParticleSystem.EmissionModule emission = system.emission; emission.enabled = false;
-            ParticleSystem.ShapeModule shape = system.shape; shape.enabled = !smoke; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = .18f;
+            ParticleSystem.ShapeModule shape = system.shape; shape.enabled = false; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = .18f;
             ParticleSystem.ColorOverLifetimeModule color = system.colorOverLifetime; color.enabled = true;
             Gradient gradient = new();
             gradient.SetKeys(
-                new[] { new GradientColorKey(smoke ? Color.white : Palette.LeafLight,0), new GradientColorKey(smoke ? Palette.Cream : Palette.Leaf,1) },
+                new[] { new GradientColorKey(Color.white,0), new GradientColorKey(smoke ? Palette.Cream : Color.white,1) },
                 smoke ? new[] { new GradientAlphaKey(0,0),new GradientAlphaKey(1,.081f),new GradientAlphaKey(.52f,.43f),new GradientAlphaKey(0,1) }
                       : new[] { new GradientAlphaKey(1,0),new GradientAlphaKey(.8f,.55f),new GradientAlphaKey(0,1) });
             color.color=gradient;
@@ -271,7 +276,7 @@ namespace SmokeYourHeartOut
             size.enabled=true;
             size.size=new ParticleSystem.MinMaxCurve(1,smoke ?
                 new AnimationCurve(new Keyframe(0,.27f),new Keyframe(.23f,smokeCore?.89f:1.12f,1.9f,1.9f),new Keyframe(1,smokeCore?1.72f:2.4f)) :
-                AnimationCurve.EaseInOut(0,1,1,0));
+                AnimationCurve.EaseInOut(.39f,1,1,0));
             var rotation=system.rotationOverLifetime;
             rotation.enabled=true;
             float spin=smokeCore?.44f:smoke?1.15f:2.2f;
@@ -290,22 +295,22 @@ namespace SmokeYourHeartOut
                 mat.SetFloat("_Shape",smokeCore?1:0);
                 renderer.sharedMaterial=mat;
             }
-            else renderer.sharedMaterial=CreateTransparentParticleMaterial(Palette.LeafLight,ProceduralArt.LeafParticleTexture);
+            else
+            {
+                main.startRotation3D=true;
+                main.gravityModifier=.85f;
+                rotation.separateAxes=true;
+                rotation.x=new ParticleSystem.MinMaxCurve(-9f,9f);
+                rotation.y=new ParticleSystem.MinMaxCurve(-7f,7f);
+                renderer.renderMode=ParticleSystemRenderMode.Mesh;
+                renderer.alignment=ParticleSystemRenderSpace.World;
+                renderer.mesh=_clipping=ProceduralArt.MakeClipping();
+                renderer.sharedMaterial=new Material(Resources.Load<Shader>("HarvestLeaf")){
+                    mainTexture=ProceduralArt.LoadTexture("Textures/Generated/leaf_surface/leaf_surface_basecolor")
+                };
+            }
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             return system;
-        }
-
-        private Material CreateTransparentParticleMaterial(Color tint, Texture2D texture)
-        {
-            Shader shader = Resources.Load<Shader>("PaletteParticles");
-            Material material = new(shader) { name = "Transparent Palette Particle", mainTexture = texture, color = tint };
-            if (material.HasProperty("_Mode")) material.SetFloat("_Mode", 2f);
-            if (material.HasProperty("_SrcBlend")) material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-            if (material.HasProperty("_DstBlend")) material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-            if (material.HasProperty("_ZWrite")) material.SetInt("_ZWrite", 0);
-            material.DisableKeyword("_ALPHATEST_ON"); material.EnableKeyword("_ALPHABLEND_ON"); material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-            material.renderQueue = 3000;
-            return material;
         }
 
         private void PlayTone(float frequency, float duration)

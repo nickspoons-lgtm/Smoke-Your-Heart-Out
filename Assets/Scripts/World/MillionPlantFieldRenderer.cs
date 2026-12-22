@@ -107,7 +107,13 @@ namespace SmokeYourHeartOut
 
         readonly System.Collections.Generic.List<(float distance, int index)> _nearby = new(320);
 
-        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold)
+        // A cut removes its root immediately. Only the departing mesh gets a
+        // short-lived extra instance, without touching occupancy or save bits.
+        const float FoldDuration = .32f;
+        readonly (Vector3 root, float start, bool gold)[] _folds = new (Vector3,float,bool)[576];
+        int _nextFold, _activeFolds, _standingNormal, _standingGold;
+
+        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward)
         {
             first = default;
             gold = 0;
@@ -126,7 +132,16 @@ namespace SmokeYourHeartOut
                 if (localIndex >= TotalPlants || _plantData[localIndex].w <= 0f) continue;
                 Vector3 plantPosition = new(_plantData[localIndex].x, _plantData[localIndex].y, _plantData[localIndex].z);
                 float distance = (plantPosition - position).sqrMagnitude;
-                if (distance < radiusSquared) _nearby.Add((distance, localIndex));
+                if (distance >= radiusSquared) continue;
+                // Bias hand tools toward the aiming line, but retain the whole
+                // reach circle for broad sweeps. Tractors supply no direction.
+                if (forward != Vector3.zero)
+                {
+                    float along = Vector3.Dot(plantPosition - position, forward);
+                    float align = along / Mathf.Sqrt(Mathf.Max(.001f,distance));
+                    distance += 2.25f * (1f-align) + Mathf.Max(0f,.55f-along);
+                }
+                _nearby.Add((distance, localIndex));
             }
 
             int count = Mathf.Min(limit, _nearby.Count);
@@ -137,14 +152,18 @@ namespace SmokeYourHeartOut
                 int index = _nearby[i].index;
                 Vector4 plant = _plantData[index];
                 if (i == 0) first = plant;
-                if (IsGoldenIndex(index)) gold++;
+                bool golden = IsGoldenIndex(index);
+                if (golden) gold++;
+                _folds[_nextFold] = ((Vector3)plant,Time.time,golden);
+                _nextFold = (_nextFold+1)%_folds.Length;
+                _activeFolds = Mathf.Min(_activeFolds+1,_folds.Length);
                 _distance.Cut(index);
                 _canopy.Remove(plant);
                 plant.w = 0f;
                 _plantData[index] = plant;
                 _world.MarkHarvested(index);
-                if (i < 4 && JuiceSystem.Instance != null)
-                    JuiceSystem.Instance.LeafBurst((Vector3)plant + Vector3.up * .8f, 24 / Mathf.Min(4, count));
+                if ((i < 4 || golden) && JuiceSystem.Instance != null)
+                    JuiceSystem.Instance.LeafBurst((Vector3)plant + Vector3.up * .86f, 18 / Mathf.Min(4, count), golden);
             }
             _visibleSetDirty = true;
             return count;
@@ -163,6 +182,10 @@ namespace SmokeYourHeartOut
                 GeometryUtility.CalculateFrustumPlanes(viewProjection, _planes);
                 RebuildVisibleSet(camera.transform.position);
                 _distance.Cull(_planes,_plantData);
+            }
+            else if (_activeFolds>0 && Time.deltaTime>0f)
+            {
+                UploadPlants(camera.transform.position, false);
             }
             _distance.Draw(camera,_mesh,_materials);
 
@@ -208,12 +231,38 @@ namespace SmokeYourHeartOut
                 else _visiblePlants[visibleCount++] = plant;
             }
 
-            if (visibleCount > 0) _visiblePlantBuffer.SetData(_visiblePlants, 0, 0, visibleCount);
-            if (goldenCount > 0) _visibleGoldenBuffer.SetData(_visibleGoldenPlants, 0, 0, goldenCount);
+            _standingNormal = visibleCount;
+            _standingGold = goldenCount;
+            UploadPlants(focus, true);
+        }
+
+        // With a stationary camera only update the small tail of falling stems.
+        private void UploadPlants(Vector3 focus, bool full)
+        {
+            int visibleCount=_standingNormal, goldenCount=_standingGold;
+            int start=full ? 0 : _standingNormal, goldStart=full ? 0 : _standingGold;
+            AppendFolds(focus, Time.time, ref visibleCount, ref goldenCount);
+            if (visibleCount > start) _visiblePlantBuffer.SetData(_visiblePlants, start, start, visibleCount-start);
+            if (goldenCount > goldStart) _visibleGoldenBuffer.SetData(_visibleGoldenPlants, goldStart, goldStart, goldenCount-goldStart);
             for (int subMesh = 0; subMesh < _materials.Length; subMesh++)
             {
                 SetArgs(_argsBuffers, subMesh, visibleCount);
                 SetArgs(_goldArgsBuffers, subMesh, goldenCount);
+            }
+        }
+
+        void AppendFolds(Vector3 focus, float now, ref int normal, ref int gold)
+        {
+            for (int i=0; i<_activeFolds; i++)
+            {
+                var cut = _folds[(_nextFold-1-i+_folds.Length)%_folds.Length];
+                float phase = (now-cut.start)/FoldDuration;
+                if (phase>=1f) { _activeFolds=i; break; }
+                if ((cut.root-focus).sqrMagnitude>DetailedDrawDistance*DetailedDrawDistance) continue;
+                Vector4 instance = cut.root;
+                instance.w = -1f-Mathf.Max(0,phase);
+                if (cut.gold) _visibleGoldenPlants[gold++]=instance;
+                else if (normal<MaxVisiblePlants) _visiblePlants[normal++]=instance;
             }
         }
 

@@ -47,6 +47,8 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
         {
             #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
             float4 plant = _VisiblePlantData[unity_InstanceID];
+            // Standing roots and transient cut stems both use unit scale.
+            plant.w = 1;
             unity_ObjectToWorld._11_21_31_41 = float4(plant.w, 0, 0, 0);
             unity_ObjectToWorld._12_22_32_42 = float4(0, plant.w, 0, 0);
             unity_ObjectToWorld._13_23_33_43 = float4(0, 0, plant.w, 0);
@@ -74,6 +76,24 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             float sway = sin(phase) + sin(phase * 0.47 + 1.8) * 0.35;
             vertex.vertex.x += sway * _SwayStrength * height * height;
             vertex.vertex.z += cos(phase * 0.83) * _SwayStrength * 0.55 * height * height;
+            #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
+            float t = -_VisiblePlantData[unity_InstanceID].w-1;
+            UNITY_BRANCH if (t>=0)
+            {
+                // Pop free, hinge about the severed stem and fold into the pickup.
+                float side = frac(dot(worldOrigin.xz,float2(.73,.39)))>.5 ? 1 : -1;
+                float angle = side*(1.18*t*t+.24*sin(t*3.141593));
+                float a,b;
+                sincos(angle,a,b);
+                float2x2 roll = float2x2(b,-a,a,b);
+                vertex.vertex.xy = mul(roll,vertex.vertex.xy);
+                vertex.normal.xy = mul(roll,vertex.normal.xy);
+                vertex.tangent.xy = mul(roll,vertex.tangent.xy);
+                vertex.vertex.xyz *= 1-smoothstep(.18,1,t);
+                vertex.vertex.y += .21*sin(3.141593*t);
+                vertex.vertex.x -= side*.17*t;
+            }
+            #endif
         }
 
         void surf(Input input, inout SurfaceOutputStandard output)

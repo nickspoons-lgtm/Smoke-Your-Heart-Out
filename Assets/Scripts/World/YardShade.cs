@@ -42,9 +42,13 @@ namespace SmokeYourHeartOut
                     data[n]=(byte)Mathf.Max(data[n],Mathf.RoundToInt(strength*strength*255));
                 }
             }
-            mask=new Texture2D(Width,Height,TextureFormat.R8,true,true){
+            // R stores contact darkening. G feathers the lawn under the flower beds.
+            var pixels=new byte[data.Length*2];
+            for(int i=0;i<data.Length;i++) pixels[2*i]=data[i];
+            GetComponent<YardFlowers>()?.Shade(pixels,Width,Height,Density);
+            mask=new Texture2D(Width,Height,TextureFormat.RG16,true,true){
                 name="Yard contact",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Trilinear};
-            mask.SetPixelData(data,0);
+            mask.SetPixelData(pixels,0);
             mask.Apply(true,true);
             foreach(var mat in new[]{lane,dirt}) mat.SetTexture("_YardShade",mask);
         }

@@ -81,8 +81,13 @@ namespace SmokeYourHeartOut
 
         internal int Gather(Vector3 origin, float range, int limit, out Vector3 first, out int gold)
         {
+            return GatherFacing(origin, range, limit, out first, out gold, Vector3.zero);
+        }
+
+        private int GatherFacing(Vector3 origin, float range, int limit, out Vector3 first, out int gold, Vector3 forward)
+        {
             int room = HarvestCapacity - Data.bud - Data.goldenBud;
-            int count = World.HarvestBatch(origin, range, Mathf.Min(room, limit), out first, out gold);
+            int count = World.HarvestBatch(origin, range, Mathf.Min(room, limit), out first, out gold, forward);
             Data.harvested += count;
             Data.goldenBud += gold;
             Data.bud += count - gold;
@@ -92,7 +97,7 @@ namespace SmokeYourHeartOut
         public bool HarvestNearest()
         {
             if (Data.bud + Data.goldenBud >= HarvestCapacity) { HUD.Toast("Crate full. Roll, smoke or upgrade storage."); return false; }
-            int count = Gather(Player.transform.position, HarvestRange(Data.harvesting), HarvestBatch(Data.harvesting), out var pos, out int gold);
+            int count = GatherFacing(Player.transform.position, HarvestRange(Data.harvesting), HarvestBatch(Data.harvesting), out var pos, out int gold, Player.transform.forward);
             if (count == 0) { HUD.Toast("Move closer to a plant."); return false; }
             JuiceSystem.Instance.PlayHarvest();
             JuiceSystem.Instance.Punch(.13f, 7f, Palette.LeafLight);

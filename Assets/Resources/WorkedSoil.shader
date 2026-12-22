@@ -71,7 +71,11 @@ Shader "SmokeYourHeartOut/WorkedSoil"
                     grass*=(1-smoothstep(72,80,abs(ground.x)))*(1-smoothstep(-4,-1,ground.y));
                     half3 tint=lerp(half3(.58,.48,.42),half3(1,.89,.73),worn);
                     output.Albedo=baseColor.rgb/max(_Color.rgb,.001)*lerp(tint,half3(.39,.56,.16),grass*(1-worn));
-                    contact=.74*tex2D(_YardShade,(ground+float2(80,39))/float2(160,40)).r;
+                    half2 garden=tex2D(_YardShade,(ground+float2(80,39))/float2(160,40)).rg;
+                    contact=.74*garden.r;
+                    half turf=smoothstep(.08,.82,garden.g+(grain-.5)*.51+(height-.5)*.43)*saturate(garden.g*5);
+                    half3 moss=lerp(half3(.13,.26,.054),half3(.48,.64,.145),saturate(stain+grain-.5));
+                    output.Albedo=lerp(output.Albedo,moss,turf*.92);
                 }
                 if (_Earth == 3 && ground.y < -3)
                 {
