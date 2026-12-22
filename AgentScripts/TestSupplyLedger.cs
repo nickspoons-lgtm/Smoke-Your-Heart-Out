@@ -26,31 +26,22 @@ try
         if(hits.Count==0 || hits[0].gameObject.GetComponentInParent<SmokeYourHeartOut.SupplyRow>()!=rows[i])throw new System.Exception("Row blocked "+i);
         rows[i].OnPointerEnter(pointer);
         if(note.text.Length<12 || price.text.Length<5 || d.vibes!=125)throw new System.Exception("Preview "+i);
-        if(i==5 && (buttons[i].interactable || !price.text.Contains("press")))throw new System.Exception("Rig prerequisite");
-        if(i==6 && (buttons[i].interactable || !price.text.Contains("25 more")))throw new System.Exception("Shortfall");
+        if(i==5 && (buttons[i].interactable || !note.text.Contains("Lab")))throw new System.Exception("Lab directions");
         rows[i].OnPointerExit(pointer);
         cases++;
     }
     if(!buttons[10].interactable)throw new System.Exception("Ticket gated");
     rows[4].OnPointerEnter(null);
     buttons[4].onClick.Invoke();
-    if(d.press!=1 || d.vibes!=35 || !price.text.Contains("Paid 90"))throw new System.Exception("Press receipt");
-    rows[5].OnPointerEnter(null);
-    if(!price.text.Contains("85 more"))throw new System.Exception("Press unlock");
-    d.vibes=120;refresh();
-    if(!buttons[5].interactable || !price.text.Contains("0 vibes"))throw new System.Exception("Exact funds");
-    buttons[5].onClick.Invoke();
-    if(d.vibes!=0 || d.rig!=1)throw new System.Exception("Rig purchase");
+    if(d.press!=0 || d.vibes!=125)throw new System.Exception("Ledger sold press");
     d.harvesting=2;d.rolling=2;d.lungs=8;
     refresh();
-    rows[2].OnPointerEnter(null);
-    if(!note.text.Contains("crate holds 3"))throw new System.Exception("Crate limit");
     rows[1].OnPointerEnter(null);
     if(!note.text.Contains("case holds 3"))throw new System.Exception("Case limit");
     rows[0].OnPointerEnter(null);
     if(buttons[0].interactable || !price.text.Contains("Fully"))throw new System.Exception("Max tier");
     h.SetShop(false);h.SetShop(true);
-    if(!note.text.Contains("next level") || !price.text.Contains("gold"))throw new System.Exception("Reopen");
+    if(!note.text.Contains("display") || !price.text.Contains("gold"))throw new System.Exception("Reopen");
 }
 finally
 {

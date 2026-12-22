@@ -199,3 +199,50 @@ path.parent.mkdir(exist_ok=True)
 write(path,sr,(track*32767).astype(np.int16))
 print(path, len(track)/sr, "seconds, dB RMS",20*np.log10(np.mean(track**2)**.5))
 
+
+# Additional performances share the downbeat and the exact loop length.
+# Layer one is a small bowed ensemble. Stagger attacks and bow changes so
+# sustained common tones float through the guitar phrases.
+strings=np.zeros((N,2),np.float32)
+lead=np.zeros(N,np.float32)
+for bar,symbol in enumerate(changes):
+    _,notes=chords[symbol]
+    for voice,note in enumerate(notes):
+        for player in range(2):
+            t=space(beat*4+2.8)
+            detune=rnd(-.065,.065)
+            speed=rnd(4.3,5.2)
+            drift=.023*np.sin(t*2.34+voice)+.042*np.sin(tau*t*speed+player*3)
+            phase=np.cumsum(hz(note+detune+drift))*tau/sr
+            bow=sum(np.sin(h*phase+.13*voice)*h**-1.57 for h in range(1,9))
+            swell=env(t,beat*3.36,.51,rnd(.35,.84))*np.exp(-np.maximum(t-4,0)**2)
+            swell*=.84-.16*np.cos(t*1.95)
+            pan=.14+.72*((voice*2+player)/7)
+            start=bar*4-.29+rnd(-.075,.075)
+            for side,gain in enumerate([np.sqrt(1-pan),np.sqrt(pan)]):
+                place(strings[:,side],start,bow*swell*gain*(1 if voice<3 else .52))
+    # Answer the lead near the ends of phrases with a second, singing guitar.
+    top=notes[2]+12
+    if bar%4==2:
+        guitar(bar*4+1.61,notes[1]+12,1.01,0,.63,-1.1)
+        guitar(bar*4+2.69,top,1.28,0,.72,-.7)
+    if bar%4==3:
+        guitar(bar*4+.12,notes[-1]-1,2.19,1,.81)
+        guitar(bar*4+2.64,notes[2],1.53,0,.67,-.65)
+    if bar in (8,16,24,32,40,44):
+        guitar(bar*4+.09,notes[1]+12,2.6,0,.72,-1.8)
+
+second=amp(lead,7.4)
+duet=np.zeros_like(strings)
+for side in range(2):
+    strings[:,side]=band(strings[:,side],124,2800)
+    duet[:,side]=second*(.64+.32*side)
+    for rep in range(1,6):
+        delay=round((.63+.16*side)*beat*sr*rep)
+        duet[:,side]+=np.roll(second,delay)*(.55**rep)
+        strings[:,side]+=.11*np.roll(strings[:,1-side],round(.15*sr*rep))
+    duet[:,side]=band(duet[:,side],195,2910)
+for name,layer in [("PorchlightStrings",strings),("PorchlightDuet",duet)]:
+    layer*=.82/np.max(np.abs(layer))
+    write(path.with_name(name+".wav"),sr,(layer*32767).astype(np.int16))
+    print(name,"peak",abs(layer).max(),"rms",np.mean(layer**2)**.5)

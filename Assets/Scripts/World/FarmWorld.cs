@@ -135,6 +135,12 @@ namespace SmokeYourHeartOut
 
         public bool IsHarvested(int index) => index >= 0 && index < GameData.Goal && (_harvestBits[index >> 3] & (1 << (index & 7))) != 0;
 
+        internal void RemoteCut(int index)
+        {
+            if(index<0 || index>=GameData.Goal || IsHarvested(index))return;
+            _millionField.RemoteCut(index);
+            MarkHarvested(index);
+        }
         public void MarkHarvested(int index)
         {
             if (index < 0 || index >= GameData.Goal) return;
@@ -402,6 +408,7 @@ namespace SmokeYourHeartOut
         public BarnPress PressTable { get; private set; }
         public Vector3 SupplyDoor { get; private set; } = new(-34,0,-1);
 
+        internal Vector3 LoaderSpot=>new(-13.42f,0,-14.83f);
         public Vector3 RollerPosition=>SupplyDoor+new Vector3(3f,0,1.4f);
         public GardenBarrow Barrow { get; private set; }
         public OrchardTruck Pickup { get; private set; }
@@ -421,7 +428,7 @@ namespace SmokeYourHeartOut
             Pickup=OrchardTruck.Park(transform,new Vector3(-27.06f,0f,-12.97f));
             var loader=new GameObject("Parked Loader Tractor").transform;
             loader.SetParent(transform,false);
-            loader.localPosition=new(-13.42f,0,-14.83f);
+            loader.localPosition=LoaderSpot;
             loader.localRotation=Quaternion.Euler(0,-21,0);
             TractorCoachwork.Fit(loader,_equipmentEnamel,true);
             var frame=loader.gameObject.AddComponent<BoxCollider>();

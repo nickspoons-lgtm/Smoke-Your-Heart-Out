@@ -101,7 +101,7 @@ namespace SmokeYourHeartOut
             Mix("SFX","Effects",.367f,JuiceSystem.SavedEffectsVolume,v=>JuiceSystem.Instance.SetSfxVolume(v));
             Mix("Ambient","Farm ambience",.238f,JuiceSystem.SavedAmbientVolume,v=>JuiceSystem.Instance.SetAmbientVolume(v));
             Key(controls,"Resume","Resume",.045f,.052f,.426f,.191f,false).onClick.AddListener(Resume);
-            Key(controls,"Restart","New farm",.448f,.052f,.735f,.191f,true).onClick.AddListener(()=>ConfirmReset(true));
+            if(!FarmCoop.Enabled)Key(controls,"Restart","New farm",.448f,.052f,.735f,.191f,true).onClick.AddListener(()=>ConfirmReset(true));
             Key(controls,"Quit","Quit",.757f,.052f,.955f,.191f,true).onClick.AddListener(()=>Application.Quit());
 
             _resetWarning=Part(face,"New farm warning",Color.clear,0,0,1,1).gameObject;

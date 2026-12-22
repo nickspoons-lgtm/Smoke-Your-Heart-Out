@@ -244,7 +244,7 @@ namespace SmokeYourHeartOut
             Camera camera = View.GetComponent<Camera>(); camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, game.Boosted ? 84f : (speed > 7f ? 77f : 72f), Time.deltaTime * 6f);
 
             _actionCooldown -= Time.deltaTime * (game.Boosted ? 1.5f : 1f);
-            if(game.InsideShop && Input.GetKey(KeyCode.E))
+            if((game.InsideShop || game.DisplaySide!=0) && Input.GetKey(KeyCode.E))
             {
                 if(Input.GetKeyDown(KeyCode.E))game.HUD.SetShop(true);
                 return;

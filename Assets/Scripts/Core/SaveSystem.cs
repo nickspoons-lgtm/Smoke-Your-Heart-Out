@@ -9,7 +9,7 @@ namespace SmokeYourHeartOut
         public static bool PreviewOnly => UnityEditor.SessionState.GetBool("SYHO.PreviewOnly", false);
 #endif
         private const string FileName = "farm-save.json";
-        private static string SavePath => Path.Combine(Application.persistentDataPath, FileName);
+        private static string SavePath => Path.Combine(Application.persistentDataPath, FarmCoop.Enabled?"coop-farm.json":FileName);
 
         private static string LegacySavePath
         {
@@ -28,7 +28,11 @@ namespace SmokeYourHeartOut
 #endif
             try
             {
-                File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
+                if(FarmCoop.Guest)return;
+                string pending=SavePath+".tmp";
+                File.WriteAllText(pending, JsonUtility.ToJson(data, true));
+                if(File.Exists(SavePath))File.Replace(pending,SavePath,null);
+                else File.Move(pending,SavePath);
             }
             catch (IOException exception)
             {
@@ -43,8 +47,9 @@ namespace SmokeYourHeartOut
 #endif
             try
             {
+                if (FarmCoop.Guest)return new GameData();
                 if (File.Exists(SavePath)) return JsonUtility.FromJson<GameData>(File.ReadAllText(SavePath));
-                if (!string.IsNullOrEmpty(LegacySavePath) && File.Exists(LegacySavePath))
+                if (!FarmCoop.Enabled && !string.IsNullOrEmpty(LegacySavePath) && File.Exists(LegacySavePath))
                 {
                     GameData migrated = JsonUtility.FromJson<GameData>(File.ReadAllText(LegacySavePath));
                     Save(migrated);

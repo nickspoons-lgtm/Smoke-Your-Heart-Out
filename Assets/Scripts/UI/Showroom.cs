@@ -5,23 +5,53 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class GameHUD
     {
-        int _side;
+        static readonly string[] StationNames={"","Field tools","Auto roller","Press","Truck","Tractor","Bong","Dab rig","Wheelbarrow"};
+        static readonly string[] Locations={"","Tool rack","Roller","Press table","Pickup","Loader","Lab","Lab","Barrow"};
+        static readonly string[] Directions={
+            "", "Face the field tools inside the barn and press E.",
+            "Press E at the roller to the left of the barn doors.",
+            "Press E at the press table to the right of the barn doors.",
+            "Press E beside the green truck. Tires are in its second tab.",
+            "Press E at the parked loader past the glass workshop.",
+            "Press E beside the bong at After Hours Lab, past the truck.",
+            "Press E beside the rig at After Hours Lab, past the truck.",
+            "Press E at the teal wheelbarrow past the press table."
+        };
+        static readonly int[] MainOffer={-1,2,13,4,12,6,3,5,15};
+        static int SecondOffer(int id)=>id==4?14:id==3?16:-1;
+        static int Dealer(int item,GameManager game)=>item switch
+        {
+            2=>1,13=>2,4 or 16=>3,12 or 14=>4,6=>5,3=>6,5=>7,15 when game.Data.hauling>0=>8,_=>0
+        };
+        int _side, _selectedOffer;
         GameObject _tag;
-        Text _offer, _benefit, _wallet, _price, _status;
-        Button _order;
-        public bool LedgerOpen => ShopOpen && _side==0;
+        Text _offer,_wallet,_price,_status,_note;
+        readonly Text[] tierNames=new Text[8],tierDetails=new Text[8],tierCosts=new Text[8];
+        readonly Image[] paperRows=new Image[8];
+        Button _order,_mainPage,_secondPage;
+        public bool LedgerOpen=>ShopOpen && _side==0;
 
-        int DisplayItem(GameManager game)=>_side>0?2:game.Data.truck==0?12:14;
         internal bool CanOrder(GameManager game,UpgradeType type)
         {
             if(!ShopOpen)return false;
-            if(_side==0)return game.AtCounter;
-            return game.DisplaySide==_side && type==Product(DisplayItem(game));
+            if(_side==0)
+            {
+                if(!game.AtCounter)return false;
+                return type switch
+                {
+                    UpgradeType.Lungs or UpgradeType.Rolling or UpgradeType.HarvestCrate or
+                    UpgradeType.JointCase or UpgradeType.Tobacco=>true,
+                    UpgradeType.Hauling=>game.Data.hauling==0,
+                    _=>false
+                };
+            }
+            return game.DisplaySide==_side && Dealer(_selectedOffer,game)==_side && type==Product(_selectedOffer);
         }
 
         void SelectDisplay(int side)
         {
             _side=side;
+            _selectedOffer=MainOffer[side];
             if(side!=0 && !_tag)BuildTag();
             foreach(Transform child in _shopRoot.transform)
                 child.gameObject.SetActive((child.gameObject==_tag)==(side!=0));
@@ -29,50 +59,118 @@ namespace SmokeYourHeartOut
 
         void BuildTag()
         {
-            _tag=CreatePanel("Display ticket",_shopRoot.transform,Pine,new(.102f,.039f),new(.898f,.216f),default,default);
+            _tag=CreatePanel("Equipment catalog",_shopRoot.transform,Palette.Cream,new(.521f,.075f),new(.954f,.925f),default,default);
             var t=_tag.transform;
-            CreateImage("Brass edge",t,Ochre,new(0,.967f),Vector2.one,default,default);
-            Text Line(string label,int size,Color color,float l,float b,float r,float h)=>
-                CreateText(label,t,"",size,color,TextAnchor.MiddleLeft,FontStyle.Bold,new(l,b),new(r,h));
-            _offer=Line("Equipment",42,Palette.Cream,.029f,.47f,.389f,.93f);
-            _benefit=Line("Output",27,Ochre,.029f,.087f,.389f,.509f);
-            _wallet=Line("Funds",28,Palette.Cream,.399f,.47f,.642f,.93f);
-            _status=Line("Condition",23,Ochre,.399f,.087f,.642f,.509f);
-            _order=CreateButton("Buy display item",t,"Buy",new(.65f,.21f),new(.852f,.76f),Ochre,Pine,27);
+            CreateImage("Cover",t,Pine,new(0,.793f),Vector2.one,default,default);
+            CreateImage("Binding",t,Umber,Vector2.zero,new(.012f,1),default,default);
+            Text Line(string label,int size,Color ink,float l,float b,float r,float h,TextAnchor align=TextAnchor.MiddleLeft)
+            {
+                var text=CreateText(label,t,"",size,ink,align,FontStyle.Bold,new(l,b),new(r,h));
+                text.resizeTextForBestFit=true;
+                text.resizeTextMinSize=13;
+                text.resizeTextMaxSize=size;
+                return text;
+            }
+            _offer=Line("Catalog",41,Palette.Cream,.055f,.889f,.626f,.987f);
+            _offer.font=Resources.Load<Font>("Fonts/Rye-Regular");
+            _wallet=Line("Funds",27,Ochre,.63f,.89f,.95f,.98f,TextAnchor.MiddleRight);
+            _mainPage=CreateButton("Main catalog",t,"Equipment",new(.05f,.811f),new(.48f,.884f),Ochre,Pine,25);
+            _secondPage=CreateButton("Accessories",t,"Accessories",new(.503f,.811f),new(.952f,.884f),Ochre,Pine,25);
+            _mainPage.onClick.AddListener(()=>TurnPage(MainOffer[_side]));
+            _secondPage.onClick.AddListener(()=>TurnPage(SecondOffer(_side)));
+            for(int i=0;i<8;i++)
+            {
+                float y=.77f-i*.069f;
+                paperRows[i]=CreateImage("Price list",t,Color.clear,new(.032f,y-.064f),new(.979f,y),default,default);
+                tierNames[i]=Line("Tier",23,Pine,.051f,y-.06f,.293f,y);
+                tierDetails[i]=Line("Specifications",22,Umber,.304f,y-.06f,.76f,y);
+                tierCosts[i]=Line("Vibes",22,Pine,.766f,y-.06f,.95f,y,TextAnchor.MiddleRight);
+            }
+            _note=Line("Instructions",23,Umber,.057f,.165f,.946f,.222f);
+            _status=Line("Availability",24,Pine,.057f,.105f,.95f,.167f);
+            _order=CreateButton("Buy display item",t,"Buy",new(.055f,.023f),new(.649f,.105f),Ochre,Pine,26);
             _price=_order.GetComponentInChildren<Text>();
-            TitleOrnament.Plate(_order,true);
-            _order.onClick.AddListener(()=>Purchase(DisplayItem(GameManager.Instance)));
-            var exit=CreateButton("Leave display",t,"Esc   Back",new(.871f,.21f),new(.979f,.76f),Palette.Cream,Pine,23);
+            _order.onClick.AddListener(()=>{
+                if(_order.interactable)Purchase(_selectedOffer);
+            });
+            var exit=CreateButton("Leave display",t,"Esc   Back",new(.675f,.023f),new(.951f,.105f),Pine,Palette.Cream,23);
             exit.onClick.AddListener(()=>SetShop(false));
         }
-
+        void TurnPage(int item)
+        {
+            if(item<0)return;
+            _selectedOffer=item;
+            RefreshDisplay(GameManager.Instance);
+        }
         void RefreshDisplay(GameManager game)
         {
-            int item=DisplayItem(game);
+            var d=game.Data;
+            int item=_selectedOffer;
             var type=Product(item);
             int level=game.UpgradeLevel(type),max=GameManager.MaxLevel(type);
-            bool done=level>=max;
-            int next=Mathf.Min(max,level+1);
-            bool saw=item==2 && next>GameManager.ForkLimit;
-            string title=saw?"Chainsaw":Goods[item];
-            int tier=saw?next-GameManager.ForkLimit:next;
-            int cost=Price(game,item);
-            int cash=game.Data.vibes;
-            _offer.text=item==12?title:$"{title}   {tier}";
-            _benefit.text=Benefit(type,level,max);
-            _wallet.text=$"{cash:N0} vibes";
-            _status.text=done?"Fully upgraded":cash<cost?$"Need {cost-cash:N0} more":
-                item==12?"Unlocks tire upgrades":item==14?"Fitted on purchase":"Equips on purchase";
-            _price.text=done?"Owned":$"Buy   {cost:N0}";
-            bool gated=item==12 && game.TruckLocked;
-            if(gated)
+            int first=item==15?1:0;
+            int alt=SecondOffer(_side);
+            _offer.text=StationNames[_side];
+            _wallet.text=$"{d.vibes:N0} vibes";
+            _mainPage.GetComponentInChildren<Text>().text=_side==4?"Truck & cutter":_side==3?"Barn press":"Equipment   /   Prices";
+            _mainPage.image.color=item==alt?Palette.Cream:Ochre;
+            _secondPage.gameObject.SetActive(alt>=0);
+            _secondPage.GetComponentInChildren<Text>().text=_side==4?"Tires   /   Traction":"Pocket press";
+            _secondPage.image.color=item==alt?Ochre:Palette.Cream;
+            for(int i=0;i<8;i++)
             {
-                _benefit.text=$"{game.Data.smoked:N0} / {GameManager.TruckMilestone:N0} smoked";
-                _status.text="Unlock at 50% smoked";
-                _price.text=$"{cost:N0} vibes";
+                int rank=i+first;
+                if(rank>=max)
+                {
+                    paperRows[i].color=Color.clear;
+                    tierNames[i].text=tierDetails[i].text=tierCosts[i].text="";
+                    continue;
+                }
+                paperRows[i].color=rank==level?Ochre:rank<level?new Color32(187,213,175,255):
+                    i%2==0?new Color32(226,203,163,130):Color.clear;
+                tierNames[i].text=item switch
+                {
+                    2=>rank<4?$"Fork {rank+1}":$"Chainsaw {rank-3}",
+                    12=>rank==0?"Pickup":$"Cutter {rank}",
+                    14=>new[]{"All terrain","Deep tread","Mud tires","Field grip"}[rank],
+                    13=>rank==6?"Auto load":rank==7?"Auto collect":$"Roller {rank+1}",
+                    15=>"Wheelbarrow",16=>"Portable",_=>rank==0?"Base model":$"Level {rank+1}"
+                };
+                tierDetails[i].text=item==13?$"{GameManager.AutoBatch(rank+1):N0} / {GameManager.AutoInterval(rank+1):0.##}s    {GameManager.BinSize(rank+1):N0} slots":
+                    Benefit(type,rank,max);
+                tierCosts[i].text=rank<level?"Owned":$"{GameManager.PriceAt(type,rank):N0}";
             }
-            _order.interactable=!done && !gated && cash>=cost;
-            _price.color=_order.interactable?Pine:Palette.Cream;
+            _note.text=item switch
+            {
+                2=>"Hold E in the field. The best tool equips automatically.",
+                3=>"Select with 2. Hold left mouse to smoke loose bud.",
+                4=>"Hold F at this table. Upgrades also improve the pocket press.",
+                5=>"Press Q to use concentrate from the press.",
+                6=>"Harvests automatically while your crate has space.",
+                12=>"G to drive. Hold E to cut with a rear cutter.",
+                13=>"X loads, Shift X unloads, Z collects. V pauses the machine.",
+                14=>"Improves braking and cornering in clear weather and rain.",
+                15=>"Press H to push or return it. Doubles crate and case space.",
+                _=>"Hold F in the field. Shares the barn press batch size."
+            };
+            string prerequisite=item switch
+            {
+                14 when d.truck==0=>"Buy the pickup first.",
+                5 or 16 when d.press==0=>"Buy the barn press first.",
+                15 when d.hauling==0=>"Buy the bucket at the ledger first.",
+                _=>""
+            };
+            int cost=GameManager.PriceAt(type,Mathf.Max(first,Mathf.Min(level,max-1)));
+            bool done=level>=max;
+            _status.text=done?"Fully upgraded":prerequisite!=""?prerequisite:d.vibes<cost?$"Need {cost-d.vibes:N0} more vibes":
+                $"After purchase    {d.vibes-cost:N0} vibes";
+            _price.text=done?"Owned":$"Buy   /   {cost:N0} vibes";
+            _order.interactable=!done && prerequisite=="" && d.vibes>=cost;
+            _price.color=_order.interactable?Pine:Umber;
+            var colors=_order.colors;
+            colors.disabledColor=Color.white;
+            _order.colors=colors;
+            _order.image.color=_order.interactable?Ochre:new Color32(210,189,157,255);
         }
     }
 }

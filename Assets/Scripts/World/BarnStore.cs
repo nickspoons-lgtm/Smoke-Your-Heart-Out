@@ -134,7 +134,7 @@ namespace SmokeYourHeartOut
             pine.Timber(new(x,.26f,-.54f),new(3.6f,.38f,1.06f));
             gold.Timber(new(x,.47f,-.54f),new(3.62f,.055f,1.09f));
             pine.Timber(new(x,2.672f,-.86f),new(3.59f,.464f,.14f));
-            Label(side>0?"FIELD TOOLS":"TIRES",new(x,2.674f,-.776f),side>0?2.71f:1.55f);
+            Label(side>0?"FIELD TOOLS":"TIRES AT TRUCK",new(x,2.674f,-.776f),side>0?2.71f:2.81f);
             if(side<0)
             {
                 var tire=ProceduralArt.BuildLatheMesh("Shop tire",new Vector2[]{

@@ -83,7 +83,8 @@ namespace SmokeYourHeartOut
         {
             GameManager game = GameManager.Instance;
             if (game == null || game.RaidActive) return;
-            if (_intro && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+            if(game.Coop)RefreshCoop(game);
+            if (_intro && !FarmCoop.Guest && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
                 StartGameFromUI();
 
             if (LedgerOpen) SupplyTick(game);
@@ -218,6 +219,7 @@ namespace SmokeYourHeartOut
             var play = CreateButton("Start Button",title,game.Data.playSeconds>0 ? "Continue" : "Start game",new(.116f,.148f),new(.34f,.24f),Palette.Gold,Palette.Ink,33);
             TitleOrnament.Plate(play,false);
             play.onClick.AddListener(StartGameFromUI);
+            CoopMenu(title,play);
             var quit = CreateButton("Quit",title,"Quit",new(.357f,.148f),new(.466f,.24f),Palette.Ink,Palette.Cream,30);
             TitleOrnament.Plate(quit,true);
             quit.onClick.AddListener(()=>Application.Quit());
@@ -310,6 +312,7 @@ namespace SmokeYourHeartOut
             CreateText("Case status",frame,"COUNTY SHERIFF   /   EVIDENCE SEIZED",19,Palette.Cream,TextAnchor.MiddleRight,FontStyle.Normal,new(.60f,.88f),new(.96f,.999f));
             _endingStats = CreateText("Ending Stats",frame,"",23,Palette.Cream,TextAnchor.MiddleLeft,FontStyle.Normal,new(.04f,.01f),new(.73f,.13f));
             Button newFarm = CreateButton("New Farm",frame,"Start a new farm",new(.765f,.029f),new(.96f,.111f),Palette.Gold,Palette.Ink,21);
+            if(FarmCoop.Enabled)newFarm.gameObject.SetActive(false);
             newFarm.onClick.AddListener(() => GameManager.Instance.NewGame());
         }
 
@@ -332,21 +335,20 @@ namespace SmokeYourHeartOut
                 cutter=$"     {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}";
             }
             _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake     G   Exit     M   Map{cutter}" :
-                truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":game.TruckLocked?game.TruckHint:"Farm truck   ·   Buy at Farm Supply") : "";
+                truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":"E    Truck catalog") : "";
             bool atBarn=game.AtBarn;
             if(!driving && game.World.Barrow)
             {
                 if(game.Data.pushingBarrow && _driveHint.text.Length==0)
                     _driveHint.text="Wheelbarrow   x2 storage      H    Return to barn";
                 else if(!game.Data.pushingBarrow && game.World.Barrow.Near(game.Player.transform.position))
-                    _driveHint.text=game.Data.hauling<2?"Wheelbarrow   ·   Buy at Farm Supply after 25% smoked":"H    Push wheelbarrow   ·   Double bud and joint storage";
+                    _driveHint.text=game.Data.hauling<2?"E    Wheelbarrow catalog":"H    Push wheelbarrow   ·   Double bud and joint storage";
             }
             if(!driving && game.InsideShop)
                 _driveHint.text=game.DisplaySide switch
                 {
                     1=>"E    Inspect field tools",
-                    -1=>"E    Inspect truck tires",
-                    _=>game.AtCounter?"E    Open upgrade ledger":"Visit the counter or a display rack"
+                    _=>game.AtCounter?"E    Open upgrade ledger":"Visit the counter or field tools rack"
                 };
             _supplyLabel.transform.parent.gameObject.SetActive(!driving && (atBarn || game.Data.barnTickets>0));
             _supplyLabel.text = trip > 0 ? $"{(game.AtBarn ? "Field" : "Barn")}    {trip:P0}"
@@ -354,11 +356,11 @@ namespace SmokeYourHeartOut
                 : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : game.InsideShop ? "Farm Supply" : "Shop inside barn") : $"Hold B   Barn  ×{game.Data.barnTickets}";
             if (_weather == null) _weather = FindFirstObjectByType<DayNightWeather>();
             string weather = _weather != null ? _weather.WeatherName : "CLEAR";
-            _dayText.text = $"Day {game.Data.day}  ·  {TitleCase(weather)}  ·  Sunset";
+            _dayText.text = $"Day {game.Data.day}  ·  {TitleCase(weather)}  ·  {DayNightWeather.Phase}";
             var d = game.Data;
             _objectiveText.text = $"{Mathf.Max(0, GameData.Goal - d.smoked):N0} left to smoke";
             _progressFill.rectTransform.anchorMax = new(Mathf.Clamp01(d.smoked / (float)GameData.Goal), 1f);
-            _resourcesText.text = $"{d.harvested:N0} cut     /     {d.smoked:N0} smoked";
+            _resourcesText.text = (game.Coop?"Team   ":"")+$"{d.harvested:N0} cut     /     {d.smoked:N0} smoked";
             _vibesText.text = game.PermaBaco ? $"{d.vibes:N0} vibes     /     PERMA BACO" : $"{d.vibes:N0} vibes     /     T   Boost  ×{d.tobacco}";
             int load=d.bud+d.goldenBud;
             bool full=load>=game.HarvestCapacity;
@@ -370,10 +372,19 @@ namespace SmokeYourHeartOut
                 _rollerStatus.text=$"V   Roller   {status}    /    {game.RollerSupply:N0} bud    {game.TrayLoad:N0} ready";
                 _reserveStatus.text=$"Capacity {game.RollerCapacity:N0} each"+(d.autoRoller<2?"":$"     C   Reserve {game.ReserveLabel}")+
                     (d.autoRoller>=8?"    Auto both":d.autoRoller==7?"    Auto load":"");
-                if(game.AtRoller)_driveHint.text="X   Load bud     Shift X   Unload     Z   Collect joints";
                 _rollFill.color=game.RollerRunning?Palette.Gold:Palette.Cream;
             }
             else _rollerStatus.text=_reserveStatus.text="";
+            int station=game.DisplaySide;
+            if(!driving && station>0)
+            {
+                string action=station==2 && d.autoRoller>0?"     X   Load     Shift X   Unload     Z   Collect":
+                    station==3 && d.press>0?"     F   Press bud":station==4 && d.truck>0?"     G   Drive":
+                    station==8 && d.hauling==2?"     H   Push":"";
+                _driveHint.text="E    "+StationNames[station]+" catalog"+action;
+            }
+            else if(!driving && game.InsideShop && game.World.Shop.DisplayInReach(game.Player.View)<0)
+                _driveHint.text="Tires are sold beside the green pickup";
             _pocket.text = $"Bud   {load:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "") + (full?"    FULL":"");
             _crateMeter.Meter(load,game.HarvestCapacity,full);
             _pocket.color = full ? Palette.Gold : Color.white;

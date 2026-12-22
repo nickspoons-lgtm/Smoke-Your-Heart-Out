@@ -4,6 +4,22 @@ namespace SmokeYourHeartOut
 {
     public static class GameBootstrap
     {
+        internal static void SwitchFarm(bool guest)
+        {
+            if(GameManager.Instance.Started || FarmCoop.Enabled)return;
+            FarmCoop.Choose(guest);
+            var old=GameManager.Instance;
+            Object.Destroy(old.gameObject);
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded+=OnFarmLoaded;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+        }
+
+        static void OnFarmLoaded(UnityEngine.SceneManagement.Scene scene,UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded-=OnFarmLoaded;
+            BuildGame();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void BuildGame()
         {

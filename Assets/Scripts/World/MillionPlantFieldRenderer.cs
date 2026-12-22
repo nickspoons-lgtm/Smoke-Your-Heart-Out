@@ -176,6 +176,8 @@ namespace SmokeYourHeartOut
                 plant.w = 0f;
                 _plantData[index] = plant;
                 _world.MarkHarvested(index);
+                var coop=GameManager.Instance.Coop;
+                if(coop)coop.TrackCut(index);
                 if ((i < 4 || golden) && JuiceSystem.Instance != null)
                     JuiceSystem.Instance.LeafBurst((Vector3)plant + Vector3.up * .86f, 18 / Mathf.Min(4, count), golden);
             }
@@ -183,6 +185,16 @@ namespace SmokeYourHeartOut
             return count;
         }
 
+        internal void RemoteCut(int index)
+        {
+            var plant=_plantData[index];
+            if(plant.w<=0)return;
+            _distance.Cut(index);
+            _canopy.Remove(plant);
+            plant.w=0;
+            _plantData[index]=plant;
+            _visibleSetDirty=true;
+        }
         private void LateUpdate()
         {
             if (_mesh == null || _visiblePlantBuffer == null) return;

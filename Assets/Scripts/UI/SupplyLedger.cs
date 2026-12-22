@@ -8,7 +8,7 @@ namespace SmokeYourHeartOut
         static readonly string[] Goods = { "Iron lungs", "Quick fingers", "Pitchfork", "Bong", "Farm press",
             "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Bucket", "Pocket press" };
         static readonly int[] Symbols = { 5, 0, 6, 1, 2, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 2 };
-        static readonly int[] CatalogOrder = { 0,1,2,15,7,8,12,14,3,4,16,5,6,13,9,11,10 };
+        static readonly int[] CatalogOrder = { 0,1,15,7,8,9,11,10,2,3,5,4,16,13,6,12,14 };
         static readonly Color Pine = new Color32(23,62,52,255);
         static readonly Color Umber = new Color32(98,59,39,255);
         static readonly Color Ochre = new Color32(255,192,68,255);
@@ -77,7 +77,7 @@ namespace SmokeYourHeartOut
             int i=_inspected;
             if(i<0)
             {
-                _receipt.text="Current → next level. Point to an item for tips.";
+                _receipt.text="Buy equipment beside its display. Point here for directions.";
                 _costNote.text="Select a gold price to buy";
                 return;
             }
@@ -86,10 +86,17 @@ namespace SmokeYourHeartOut
             int level=supply?0:game.UpgradeLevel(type);
             bool max=!supply && level>=GameManager.MaxLevel(type);
             int next=max?level:level+1;
-            bool locked=(i==16 && game.PortableLocked) || (i==15 && game.BarrowLocked) || (i==12 && game.TruckLocked) || (type==UpgradeType.Rig && game.Data.press==0) || (type==UpgradeType.Traction && game.Data.truck==0);
+            bool locked=(i==16 && game.PortableLocked) || (type==UpgradeType.Rig && game.Data.press==0) || (type==UpgradeType.Traction && game.Data.truck==0);
+            int station=Dealer(i,game);
+            if(station!=0)
+            {
+                _receipt.text=Directions[station];
+                _costNote.text=max?"Fully upgraded":$"{Price(game,i):N0} vibes";
+                return;
+            }
             int cost=Price(game,i);
             int rest=game.Data.vibes-cost;
-            _costNote.text=max?"Fully upgraded":locked?(i==16?"18,000 vibes at 50%":i==15?"9,000 vibes at 25%":type==UpgradeType.Truck?"24,000 vibes at halfway":type==UpgradeType.Traction?"Buy the farm truck first":"Buy the farm press first"):
+            _costNote.text=max?"Fully upgraded":locked?(type==UpgradeType.Traction?"Buy the farm truck first":"Buy the farm press first"):
                 rest<0?$"{-rest:N0} more vibes needed":$"{rest:N0} vibes after purchase";
             if(i==Ticket) { _receipt.text="Hold B in the field to spend one ticket. Hold B at the barn to return."; return; }
             if(i==Packet || i==Boost)
@@ -110,9 +117,9 @@ namespace SmokeYourHeartOut
             {
                 UpgradeType.AutoRoller=>RollerTip(next),
                 UpgradeType.Traction=>"Tires shorten braking distances and reduce sliding in turns, especially in drizzle.",
-                UpgradeType.PortablePress=>"Requires the farm press and 50% smoked. Hold F in the field. Uses the farm press batch size.",
-                UpgradeType.Hauling=>game.BarrowLocked?game.BarrowHint:level==0?"Adds five slots each for bud and joints. Always equipped.":"Press H beside the teal wheelbarrow outside the barn. H returns it.",
-                UpgradeType.Truck=>game.TruckLocked?game.TruckHint:level==0?"Press G beside the green pickup at the barn. M shows where you parked.":$"Hold E while driving through crops to cut a {OrchardTruck.CutWidth(next)} m strip. Uses crate space.",
+                UpgradeType.PortablePress=>"Requires the farm press. Hold F in the field. Uses the farm press batch size.",
+                UpgradeType.Hauling=>level==0?"Adds five slots each for bud and joints. Always equipped.":"Press H beside the teal wheelbarrow outside the barn. H returns it.",
+                UpgradeType.Truck=>level==0?"Press G beside the green pickup at the barn. M shows where you parked.":$"Hold E while driving through crops to cut a {OrchardTruck.CutWidth(next)} m strip. Uses crate space.",
                 UpgradeType.Lungs=>GameManager.LungBatch(next)>pack?joints:"Select joints with 1. Hold the left mouse button to smoke.",
                 UpgradeType.Rolling=>GameManager.RollBatch(next)>pack && pack<=crate?joints:
                     GameManager.RollBatch(next)>crate?storage:"Hold R to roll loose bud into joints.",
@@ -177,8 +184,8 @@ namespace SmokeYourHeartOut
             TitleOrnament.Sprig(crest.transform,true);
             TitleOrnament.Sunrise(crest.transform);
             _balance=Print(cover,"Balance",42,Ochre,.58f,.85f,.958f,.974f,TextAnchor.MiddleRight);
-            Print(cover,"FIELDWORK   &   STORAGE",23,Umber,.042f,.763f,.47f,.827f);
-            Print(cover,"EQUIPMENT   &   SUPPLIES",23,Umber,.535f,.763f,.956f,.827f);
+            Print(cover,"PERSONAL   &   SUPPLIES",23,Umber,.042f,.763f,.47f,.827f);
+            Print(cover,"EQUIPMENT   /   WHERE TO BUY",23,Umber,.535f,.763f,.956f,.827f);
             _upgradeButtons=new Button[Goods.Length];
             _upgradeButtonTexts=new Text[Goods.Length];
             for(int k=0;k<CatalogOrder.Length;k++)
@@ -286,7 +293,7 @@ namespace SmokeYourHeartOut
                 int max=supply ? 0 : GameManager.MaxLevel(type);
                 int owned=i==Ticket ? game.Data.barnTickets : i==Packet ? game.Data.tobacco : game.UpgradeLevel(type);
                 bool done=(!supply && owned>=max) || (i==Packet && game.PermaBaco);
-                bool locked=(i==16 && game.PortableLocked) || (i==15 && game.BarrowLocked) || (i==12 && game.TruckLocked) || (type==UpgradeType.Rig && game.Data.press==0) || (type==UpgradeType.Traction && game.Data.truck==0);
+                bool locked=(i==16 && game.PortableLocked) || (type==UpgradeType.Rig && game.Data.press==0) || (type==UpgradeType.Traction && game.Data.truck==0);
                 int cost=Price(game,i);
                 bool available=!done && !locked && game.Data.vibes>=cost;
                 _levels[i].text=supply ? $"{owned:N0} left" : $"{owned} / {max}";
@@ -301,9 +308,15 @@ namespace SmokeYourHeartOut
                     _stockArt[i].ForkPreview(Mathf.Min(max,owned+1));
                 }
                 if(i==15)_names[i].text=owned==0?"Bucket":"Wheelbarrow";
-                _benefits[i].text=i==15 && game.BarrowLocked?"Smoke 1,050,000 plants":i==12 && game.TruckLocked?"Smoke 2,100,000 plants":i==Ticket ? "One round trip   ·   B" :
+                _benefits[i].text=i==Ticket ? "One round trip   ·   B" :
                     i==Packet ? (game.PermaBaco ? "No packets needed" : $"{game.BoostDuration} s speed boost   ·   T") : Benefit(type,owned,max);
-                _upgradeButtonTexts[i].text=done ? (i==Packet?"Included":"Maxed") : locked ? (i==16?(game.Data.press==0?"Needs press":"50% smoked"):i==15?"25% smoked":type==UpgradeType.Truck?"50% smoked":type==UpgradeType.Traction?"Needs truck":"Needs press") : $"{cost:N0} vibes";
+                _upgradeButtonTexts[i].text=done ? (i==Packet?"Included":"Maxed") : locked ? (type==UpgradeType.Traction?"Needs truck":"Needs press") : $"{cost:N0} vibes";
+                int dealer=Dealer(i,game);
+                if(dealer>0)
+                {
+                    _upgradeButtonTexts[i].text=Locations[dealer];
+                    available=false;
+                }
                 _upgradeButtons[i].interactable=available;
                 _upgradeButtons[i].image.color=available ? Ochre : done ? new Color32(166,208,166,255) : new Color32(222,204,174,255);
                 _upgradeButtonTexts[i].color=available||done ? Pine : Umber;

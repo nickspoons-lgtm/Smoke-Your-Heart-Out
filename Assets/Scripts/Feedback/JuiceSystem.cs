@@ -18,7 +18,21 @@ namespace SmokeYourHeartOut
         public float SongPosition => _music && _music.clip ? _music.time / _music.clip.length : 0f;
         private const string MusicKey = "Audio.Porchlight";
         public static float SavedMusicVolume => Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey, .34f));
-        private AudioSource _music;
+        private AudioSource _music, _strings, _duet;
+        float expression;
+        AudioSource MusicLayer(string asset,double downbeat)
+        {
+            var source=gameObject.AddComponent<AudioSource>();
+            source.playOnAwake=false;
+            source.loop=true;
+            source.spatialBlend=0;
+            source.priority=48;
+            source.volume=0;
+            source.clip=Resources.Load<AudioClip>("Audio/"+asset);
+            if(source.clip)source.PlayScheduled(downbeat);
+            else Debug.LogError("Missing score layer "+asset);
+            return source;
+        }
         private float _musicVolume, _musicFade;
 
         private float _trauma, _magnitude;
@@ -42,16 +56,11 @@ namespace SmokeYourHeartOut
             _ambientSource = gameObject.AddComponent<AudioSource>();
             _ambientSource.playOnAwake = false; _ambientSource.loop = true; _ambientSource.spatialBlend = 0f;
             _ambientSource.clip = CreateAmbientClip(); _ambientSource.volume = AmbientVolume; _ambientSource.Play();
-            _music = gameObject.AddComponent<AudioSource>();
-            _music.playOnAwake = false;
-            _music.loop = true;
-            _music.spatialBlend = 0;
-            _music.priority = 48;
-            _music.volume = 0;
-            _musicVolume = SavedMusicVolume;
-            _music.clip = Resources.Load<AudioClip>("Audio/Porchlight");
-            if (_music.clip) _music.Play();
-            else Debug.LogError("Missing Porchlight score");
+            _musicVolume=SavedMusicVolume;
+            double downbeat=AudioSettings.dspTime+.35;
+            _music=MusicLayer("Porchlight",downbeat);
+            _strings=MusicLayer("PorchlightStrings",downbeat);
+            _duet=MusicLayer("PorchlightDuet",downbeat);
             _harvestClip = CreateActionClip("Leaf Snip", ActionSound.Harvest);
             _rollClip = CreateActionClip("Paper Roll", ActionSound.Roll);
             _jointClip = CreateActionClip("Joint Draw", ActionSound.Joint);
@@ -74,7 +83,15 @@ namespace SmokeYourHeartOut
             // Keep playing through the pause menu so the slider can be auditioned.
             bool raid = GameManager.Instance.RaidActive;
             _musicFade = Mathf.MoveTowards(_musicFade,raid ? 0 : 1,Time.unscaledDeltaTime * (raid ? .92f : .56f));
-            _music.volume = .55f * _musicVolume * _musicFade;
+            float target=GameManager.AuroraStrength(GameManager.Instance.Data.personalSmoked);
+            expression=Mathf.MoveTowards(expression,target,Time.unscaledDeltaTime*.12f);
+            float strings=.71f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.08f,.79f,expression));
+            float duet=.77f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,1f,expression));
+            // Balance by the relative mean square of the three synchronized performances.
+            float level=.55f*_musicVolume*_musicFade/Mathf.Sqrt(1+.35f*strings*strings+.23f*duet*duet);
+            _music.volume=level;
+            _strings.volume=level*strings;
+            _duet.volume=level*duet;
             _trauma = Mathf.Max(0f, _trauma - Time.unscaledDeltaTime * 2.8f);
             FlashAlpha = Mathf.Max(0f, FlashAlpha - Time.unscaledDeltaTime * 2.4f);
             float shake = _trauma * _trauma * _magnitude * .008f;

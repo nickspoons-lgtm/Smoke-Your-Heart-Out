@@ -95,6 +95,7 @@ Shader "SmokeYourHeartOut/FarmGrade"
                 return (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
             }
 
+            float _PersonalAurora, _FarmNight;
             fixed4 fragComposite(v2f_img input) : SV_Target
             {
                 fixed4 sample = tex2D(_MainTex, input.uv);
@@ -111,7 +112,11 @@ Shader "SmokeYourHeartOut/FarmGrade"
                 float3 scatter = tex2D(_ScatterTex, input.uv).rgb;
                 float3 color = FilmicShoulder(sample.rgb + bloom * _BloomIntensity + scatter);
                 float luminance = dot(color, float3(0.2126, 0.7152, 0.0722));
-                color = lerp(luminance.xxx, color, _Saturation);
+                float chroma=max(color.r,max(color.g,color.b))-min(color.r,min(color.g,color.b));
+                float vibrance=_PersonalAurora*(1-smoothstep(.12,.89,chroma));
+                color=lerp(luminance.xxx,color,_Saturation+.42*vibrance);
+                color*=1+.075*vibrance;
+                color+=float3(.041,.061,.103)*_FarmNight*saturate(1-luminance*3);
                 color = (color - 0.5) * _Contrast + 0.5;
                 float shadowMask = saturate((0.48 - luminance) * 1.45);
                 float highlightMask = saturate((luminance - 0.52) * 1.15);

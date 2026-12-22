@@ -73,12 +73,33 @@ Shader "SmokeYourHeartOut/FarmSky"
                 return value;
             }
 
+            float _FarmSkyClock, _PersonalAurora, _FarmNight;
+
+            // Circular coordinates keep the drifting folds continuous at the panorama seam.
+            float3 curtain(float2 radial,float altitude,float t,float baseHeight,float offset)
+            {
+                float2 u=float2(radial.x*.92+radial.y*.39,radial.y*.92-radial.x*.39);
+                float bend=.13*sin(4*u.x+offset+t*.27)+.073*sin(7*u.y-3*u.x-t*.35+offset);
+                float fold=skyNoise(u*9+offset+t*.19)-.5;
+                float arc=altitude-baseHeight-bend-.09*fold;
+                float distanceUp=max(arc,0)/lerp(.49,1.14,_PersonalAurora);
+                float2 uv=u*(1-.14*distanceUp)+offset+t*.017;
+                float rays=skyNoise(uv*132)*.44+skyNoise(uv*48)*.56;
+                float sheet=smoothstep(-.024,.01,arc)*exp(-distanceUp*(8.5-4*rays));
+                float hem=exp(-abs(arc)*39);
+                float energy=(.28+.83*skyNoise(uv*4.7))*(.5+.85*rays);
+                float3 tone=lerp(float3(.056,1,.58),float3(.12,.68,1),smoothstep(.01,.13,arc));
+                tone=lerp(tone,float3(.69,.24,1),smoothstep(.09,.28,arc));
+                return energy*(sheet*tone+.16*hem*float3(.54,1,.74));
+            }
+
             fixed4 frag(v2f input) : SV_Target
             {
                 float3 direction = normalize(input.direction);
                 float height = direction.y;
                 // A skybox has no ForwardBase light. Match the farm's fixed sun rotation.
-                float3 sun = normalize(float3(.22,.208,.953));
+                float night=_FarmNight;
+                float3 sun = normalize(float3(.22,.208-night*.49,.953));
                 float facing = saturate(dot(direction,sun));
                 float glow = pow(facing,6);
                 float discDistance = length(direction-sun);
@@ -112,6 +133,34 @@ Shader "SmokeYourHeartOut/FarmSky"
                 float2 cloudUV = panorama*float2(1,.25) + float2(_Time.y*.00048,-52./2048.);
                 float4 puff = tex2Dgrad(_Billows,cloudUV,dx*float2(1,.25),dy*float2(1,.25));
                 float2 n = puff.rg*2-1;
+                float3 moon=normalize(float3(-.27,.47,.87));
+                float moonDistance=length(direction-moon);
+                float3 nocturne=lerp(float3(.068,.095,.23),float3(.009,.014,.062),smoothstep(.05,.62,height));
+                nocturne+=float3(.092,.062,.184)*exp(-abs(height-.17)*8);
+                nocturne+=float3(.16,.21,.39)*exp(-moonDistance*10);
+                float2 chart=direction.xz/max(.12,1+height)*186;
+                float2 starCell=floor(chart);
+                float seed=skyHash(starCell);
+                float2 loc=.16+.68*float2(skyHash(starCell+1.4),skyHash(starCell+9.1));
+                float radius=length(frac(chart)-loc);
+                float stars=step(.93,seed)*(1-smoothstep(.012,.074+.104*pow(seed,56),radius));
+                nocturne+=stars*smoothstep(.08,.37,height)*float3(.77,.84,1)*(.81+.19*sin(seed*1483+_Time.y*1.7));
+                color=lerp(color,nocturne,night);
+                float rim=1-smoothstep(.062,.064,moonDistance);
+                float shadowDistance=length(direction-normalize(moon+float3(-.016,.013,-.01)));
+                float crescent=rim*smoothstep(.061,.063,shadowDistance)*smoothstep(.28,.78,night);
+                if(height>.16 && _PersonalAurora>0)
+                {
+                    float t=(_FarmSkyClock>0?_FarmSkyClock:_Time.y)*.48;
+                    float2 radial=direction.xz*rsqrt(max(.0001,dot(direction.xz,direction.xz)));
+                    float3 lights=curtain(radial,height,t,.401,1.7)
+                        +.74*smoothstep(.18,.86,_PersonalAurora)*curtain(radial,height,t*.83,.565,4.8);
+                    float visibility=smoothstep(.16,.39,height)*(1-smoothstep(.78,.996,height))
+                        *smoothstep(.12,.48,discDistance)*(1-.78*_Overcast);
+                    visibility*=saturate(_PersonalAurora*1.23);
+                    color=lerp(color,color*float3(.48,.59,.81),visibility);
+                    color+=lights*visibility*(.67+.53*_PersonalAurora);
+                }
                 float side = sin(.227-azimuth);
                 float key = saturate(.32 + .86*side*n.x + .38*n.y + puff.b*.66);
                 float3 plum = lerp(float3(.65,.293,.364),float3(.28,.12,.42),smoothstep(.18,.7,height));
@@ -120,13 +169,17 @@ Shader "SmokeYourHeartOut/FarmSky"
                 cloud += float3(.45,.37,.18)*(puff.b*.86+glow*.66);
                 float coverage = puff.a*smoothstep(.07,.18,height)*(1-smoothstep(.89,.98,height));
                 coverage *= smoothstep(.081,.24,discDistance);
-                color = lerp(color,cloud,coverage*.92);
-                color = lerp(color,float3(.49,.37,.58),_Overcast*.45);
+                cloud=lerp(cloud,lerp(float3(.019,.023,.084),float3(.092,.115,.232),key),night);
+                coverage*=1-night*(1-smoothstep(.06,.20,moonDistance))*.9;
+                color=lerp(color,cloud,coverage*lerp(.92,.71,night));
+                color+=crescent*float3(2.15,2.25,2.08);
+                color = lerp(color,float3(.49,.37,.58),_Overcast*.45*(1-night*.86));
                 if (height < .35)
                 {
                     float4 valley = tex2Dgrad(_Valley,panorama,dx,dy);
                     float haze = _Overcast * (.3 + .32*saturate(height*5));
                     float3 mountain = lerp(valley.rgb,float3(.54,.41,.61),haze);
+                    mountain=lerp(mountain,mountain*float3(.15,.25,.47)+float3(.009,.017,.041),night);
                     color = lerp(color,mountain,valley.a*smoothstep(-.06,-.018,height));
                 }
                 return fixed4(color * _Exposure, 1);

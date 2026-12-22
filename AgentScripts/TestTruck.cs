@@ -11,16 +11,16 @@ p.transform.position=door;
 if(!t.Near(door) || t.Toggle(g))throw new System.Exception("Purchase required");
 p.transform.position=g.World.Shop.Ledger+new UnityEngine.Vector3(0,-1.08f,1.8f);
 p.View.LookAt(g.World.Shop.Ledger);
-d.vibes=200000;
-d.smoked=SmokeYourHeartOut.GameManager.TruckMilestone;
+d.vibes=600000;
+g.HUD.SetShop(false);g.Player.transform.position=new UnityEngine.Vector3(-27f,.1f,-10.67f);g.Player.transform.rotation=UnityEngine.Quaternion.Euler(0,180,0);g.Player.View.localRotation=UnityEngine.Quaternion.identity;g.HUD.SetShop(true);
 for(int i=1;i<=4;i++)
 {
     int balance=d.vibes;
     int cost=g.UpgradeCost(SmokeYourHeartOut.UpgradeType.Truck);
-    buttons[12].onClick.Invoke();
+    UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
     if(balance-d.vibes!=cost || d.truck!=i)throw new System.Exception("Price "+i);
 }
-if(buttons[12].interactable)throw new System.Exception("Max");
+if(UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().interactable)throw new System.Exception("Max");
 g.HUD.SetShop(false);
 p.transform.position=door;
 if(!t.Toggle(g))throw new System.Exception("Entry");

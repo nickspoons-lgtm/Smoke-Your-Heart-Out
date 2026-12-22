@@ -8,6 +8,9 @@ namespace SmokeYourHeartOut
         public const int Goal = FarmWorld.CropRows * FarmWorld.PlantsPerRow;
         public const int PlantsPerHarvest = 1;
 
+        [Serializable]
+        public class Partner { public string id, profile; }
+        public System.Collections.Generic.List<Partner> partners;
         public int harvested;
         public int bud;
         public int joints;
@@ -15,6 +18,7 @@ namespace SmokeYourHeartOut
         public int goldenJoints;
         public int concentrate;
         public int smoked;
+        public int personalSmoked;
         public int vibes;
         public int tobacco;
         public int tobaccoLevel;

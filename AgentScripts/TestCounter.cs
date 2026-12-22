@@ -8,18 +8,18 @@ var refresh=g.HUD.GetType().GetMethod("RefreshShop",flags);
 var data=g.Data;
 data.vibes=125;
 refresh.Invoke(g.HUD,new object[]{g});
-if(buttons[5].interactable || buttons[6].interactable || !effects[7].text.Contains("8 \u2192 16"))
+if(buttons[5].interactable || buttons[6].interactable || !effects[7].text.Contains("3 \u2192 16"))
     throw new System.Exception("Opening prices or requirement");
 buttons[7].onClick.Invoke();
 if(data.vibes!=110 || data.harvestCrate!=1 || !effects[7].text.Contains("16 \u2192 36"))
     throw new System.Exception("Crate comparison");
 buttons[4].onClick.Invoke();
-if(data.vibes!=20 || data.press!=1 || buttons[5].interactable)throw new System.Exception("Press price");
+if(data.vibes!=110 || data.press!=0 || buttons[5].interactable)throw new System.Exception("Press price");
 data.vibes=2000000;
 refresh.Invoke(g.HUD,new object[]{g});
-if(!buttons[5].interactable)throw new System.Exception("Rig not unlocked");
+if(buttons[5].interactable)throw new System.Exception("Rig not unlocked");
 int purchases=2;
-for(int i=0;i<9;i++)
+foreach(int i in new[]{0,1,7,8})
 {
     var item=(SmokeYourHeartOut.UpgradeType)i;
     while(g.UpgradeLevel(item)<SmokeYourHeartOut.GameManager.MaxLevel(item))

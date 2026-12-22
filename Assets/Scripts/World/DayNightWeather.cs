@@ -7,6 +7,10 @@ namespace SmokeYourHeartOut
     {
         public string WeatherName { get; private set; } = "CLEAR";
         internal static readonly Color ValleyHaze = new(.388f,.412f,.471f);
+        static readonly int NightId=Shader.PropertyToID("_FarmNight");
+        public static float Night {get; private set;}
+        public static string Phase=>Night<.25f?"Sunset":Night<.76f?"Twilight":"Night";
+        public static float Darkness(int total)=>Mathf.SmoothStep(0,1,Mathf.Pow(Mathf.Clamp01(total/(GameData.Goal*.88f)),.7f));
         private Light _sun;
         private WindZone _wind;
         private ParticleSystem _rain;
@@ -17,6 +21,8 @@ namespace SmokeYourHeartOut
 
         private void Awake()
         {
+            Night=Darkness(GameManager.Instance.Data.smoked);
+            Shader.SetGlobalFloat(NightId,Night);
             GameObject wind = new("Farm Breeze"); wind.transform.SetParent(transform); wind.transform.rotation = Quaternion.Euler(0, 28f, 0);
             _wind = wind.AddComponent<WindZone>(); _wind.mode = WindZoneMode.Directional; _wind.windMain = .28f; _wind.windTurbulence = .35f; _wind.windPulseMagnitude = .25f; _wind.windPulseFrequency = .18f;
             BuildRain();
@@ -29,16 +35,21 @@ namespace SmokeYourHeartOut
             if (_sun == null || game == null || !game.Started) return;
             _wetness = Mathf.MoveTowards(_wetness, WeatherName == "DRIZZLE" ? 1f : 0f, Time.deltaTime*.19f);
             Shader.SetGlobalFloat("_FarmRain",_wetness);
-            _sun.transform.rotation = Quaternion.Euler(12f, 193f, 0);
+            Night=Mathf.MoveTowards(Night,Darkness(game.Data.smoked),Time.unscaledDeltaTime*.115f);
+            Shader.SetGlobalFloat(NightId,Night);
+            _sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(12,29,Night),Mathf.Lerp(193,163,Night),0);
             float cloudCover = Mathf.SmoothStep(0,1,_wetness);
-            _sun.intensity = Mathf.Lerp(.965f,.69f,cloudCover);
-            _sun.color = new Color(1f,.764f,.546f);
+            _sun.intensity = Mathf.Lerp(.965f,.69f,cloudCover)*Mathf.Lerp(1,.64f,Night);
+            _sun.color = Color.Lerp(new Color(1f,.764f,.546f),new Color(.55f,.72f,1f),Night);
             RenderSettings.ambientSkyColor = Color.Lerp(Palette.SkyNight, Palette.Purple, .28f);
             RenderSettings.ambientEquatorColor = Color.Lerp(Palette.Purple, Palette.Orange, .42f);
             RenderSettings.ambientGroundColor = Color.Lerp(Palette.Ink, Palette.Soil, .24f);
             RenderSettings.ambientIntensity = Mathf.Lerp(.50f,.44f,cloudCover);
             RenderSettings.fogColor = Color.Lerp(ValleyHaze,new Color(.395f,.424f,.535f),cloudCover);
             RenderSettings.fogEndDistance = Mathf.Lerp(870f,385f,cloudCover);
+            RenderSettings.ambientSkyColor=Color.Lerp(RenderSettings.ambientSkyColor,new Color(.34f,.46f,.76f),Night);
+            RenderSettings.ambientEquatorColor=Color.Lerp(RenderSettings.ambientEquatorColor,new Color(.28f,.31f,.58f),Night);
+            RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,new Color(.115f,.159f,.33f),Night);
             if (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_TopColor"))
             {
                 RenderSettings.skybox.SetColor("_TopColor", Color.Lerp(Palette.SkyNight, Palette.Purple, .16f));
@@ -57,6 +68,7 @@ namespace SmokeYourHeartOut
                 var emission = _rain.emission;
                 emission.rateOverTime = 2060f * cloudCover;
             }
+            if(FarmCoop.Guest)return;
             _weatherTimer -= Time.deltaTime;
             if (_weatherTimer <= 0f)
             {

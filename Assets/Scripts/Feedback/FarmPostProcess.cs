@@ -60,7 +60,7 @@ namespace SmokeYourHeartOut
             if (point.z > 0 && outside < .68f)
             {
                 float weight = (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.48f,.68f,outside)))
-                             * Mathf.Clamp01(sun.intensity);
+                             * Mathf.Clamp01(sun.intensity)*(1-Mathf.SmoothStep(0,1,DayNightWeather.Night*2));
                 _material.SetVector(SunViewport, new Vector4(point.x,point.y, _view.aspect,weight));
                 // The final blur has finished reading blurB, so reuse it for scattering.
                 Graphics.Blit(bright, blurB, _material, 3);

@@ -21,16 +21,11 @@ namespace SmokeYourHeartOut
         public int RollLimit(int rank)=>(CaseSize(rank)+BucketBonus)*CarryFactor;
         public int BucketBonus=>Data.hauling>0?5:0;
         public int CarryFactor => Data.hauling==2 && Data.pushingBarrow?2:1;
-        public const int BarrowMilestone=GameData.Goal/4;
-        public bool BarrowLocked=>Data.hauling==1 && Data.smoked<BarrowMilestone;
-        public string BarrowHint=>$"Smoke {BarrowMilestone-Data.smoked:N0} more plants to unlock the wheelbarrow.";
-        public const int TruckMilestone=GameData.Goal/2;
-        public bool TruckLocked=>Data.truck==0 && Data.smoked<TruckMilestone;
-        public string TruckHint=>$"Smoke {TruckMilestone-Data.smoked:N0} more plants to unlock the pickup.";
         public SmokeTool SelectedSmokeTool => Data.selectedSmokeTool == (int)SmokeTool.Bong ? SmokeTool.Bong : SmokeTool.Joint;
 
         public event Action StateChanged;
         private float _autosave;
+        public FarmCoop Coop { get; private set; }
 
         private void Awake()
         {
@@ -38,6 +33,9 @@ namespace SmokeYourHeartOut
             Instance = this;
             DontDestroyOnLoad(gameObject);
             Data = SaveSystem.Load();
+            if(!FarmCoop.Enabled)Data.personalSmoked=Data.smoked;
+            skyStrength=AuroraStrength(Data.personalSmoked);
+            Shader.SetGlobalFloat(Aurora,skyStrength);
             SteamHooks.Initialize();
 
             World = new GameObject("Endless Green Farm").AddComponent<FarmWorld>();
@@ -47,6 +45,30 @@ namespace SmokeYourHeartOut
             gameObject.AddComponent<DayNightWeather>();
             gameObject.AddComponent<JuiceSystem>();
             SetPaused(true);
+            if(FarmCoop.Enabled)Coop=gameObject.AddComponent<FarmCoop>();
+        }
+
+        static readonly int Aurora=Shader.PropertyToID("_PersonalAurora");
+        float skyStrength;
+        public static float AuroraStrength(int smoked)
+        {
+            if(smoked<=0)return 0;
+            // Show the first light early, with most of the colour left for later harvests.
+            float fraction=Mathf.Clamp01(smoked/(float)GameData.Goal);
+            return .14f+.30f*Mathf.Log(1+smoked)/Mathf.Log(1+GameData.Goal)+.56f*Mathf.Sqrt(fraction);
+        }
+        void LateUpdate()
+        {
+            float desired=AuroraStrength(Data.personalSmoked);
+            if(Mathf.Abs(desired-skyStrength)<.000001f)return;
+            skyStrength=Mathf.MoveTowards(skyStrength,desired,.14f*Time.unscaledDeltaTime);
+            Shader.SetGlobalFloat(Aurora,skyStrength);
+        }
+        void CreditSmoke(int amount)
+        {
+            Data.personalSmoked+=amount;
+            Data.smoked+=amount;
+            if(Coop)Coop.Smoked(amount);
         }
 
         private void Update()
@@ -62,6 +84,7 @@ namespace SmokeYourHeartOut
 
         public void StartGame()
         {
+            if(Coop && !Coop.Ready)return;
             Started = true;
             HUD.EnterGameplay();
             SetPaused(false);
@@ -112,6 +135,12 @@ namespace SmokeYourHeartOut
         private int GatherFacing(Vector3 origin, float range, int limit, out Vector3 first, out int gold, Vector3 forward)
         {
             int room = HarvestCapacity - Data.bud - Data.goldenBud;
+            if(FarmCoop.Guest)
+            {
+                first=origin;gold=0;
+                if(Coop && room>0)Coop.Request(origin,range,Mathf.Min(room,limit),forward);
+                return 0;
+            }
             int count = World.HarvestBatch(origin, range, Mathf.Min(room, limit), out first, out gold, forward);
             Data.harvested += count;
             Data.goldenBud += gold;
@@ -123,7 +152,7 @@ namespace SmokeYourHeartOut
         {
             if (Data.bud + Data.goldenBud >= HarvestCapacity) { HUD.Toast("Crate full. Roll, smoke or upgrade storage."); return false; }
             int count = GatherFacing(Player.transform.position, HarvestRange(Data.harvesting), HarvestBatch(Data.harvesting), out var pos, out int gold, Player.transform.forward);
-            if (count == 0) { HUD.Toast("Move closer to a plant."); return false; }
+            if (count == 0) { if(FarmCoop.Guest)return Coop && Coop.Waiting; HUD.Toast("Move closer to a plant."); return false; }
             JuiceSystem.Instance.PlayHarvest();
             JuiceSystem.Instance.Punch(.13f, 7f, Palette.LeafLight);
             HUD.ShowHarvest(pos,count,gold>0);
@@ -266,7 +295,7 @@ namespace SmokeYourHeartOut
             int amount = goldenJoint ? MillionPlantFieldRenderer.GoldenPlantValue : Mathf.Min(available, limit);
             if (Data.smoked + amount >= GameData.Goal) { BeginRaid(usingBong ? "Put the bong down!" : "Step away from that last joint!"); return true; }
             if (usingBong) Data.bud -= amount; else if (goldenJoint) Data.goldenJoints--; else Data.joints -= amount;
-            Data.smoked += amount;
+            CreditSmoke(amount);
             int earned = Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(amount))) * (usingBong ? 3 + Data.bong : 3); Data.vibes += earned;
             int visualPower = Mathf.Clamp(Mathf.CeilToInt(Mathf.Log10(amount + 1f) * 4f), 1, 20);
             Player.PlaySmokeAnimation(usingBong, goldenJoint, visualPower);
@@ -285,7 +314,7 @@ namespace SmokeYourHeartOut
         }
 
         public float PressDistance => Vector3.Distance(Player.transform.position, World.PressTable.transform.position);
-        public bool PortableLocked=>Data.press==0 || Data.smoked<TruckMilestone;
+        public bool PortableLocked=>Data.press==0;
         public bool CanPressHere=>AtPress || Data.portablePress;
         float portableUntil;
         public float PortablePhase=>portableUntil>Time.time?Mathf.Clamp01(1-(portableUntil-Time.time)/BarnPress.Duration):-1;
@@ -315,7 +344,7 @@ namespace SmokeYourHeartOut
             if (Data.concentrate < 1) { HUD.Toast("Nothing is pressed."); return false; }
             int amount = Mathf.Min(Data.concentrate, DabBatch(Data.rig));
             if (Data.smoked + amount >= GameData.Goal) { BeginRaid("Step away from the rig!"); return true; }
-            Data.concentrate -= amount; Data.smoked += amount; Data.vibes += Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(amount))) * (4 + Data.rig);
+            Data.concentrate -= amount; CreditSmoke(amount); Data.vibes += Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(amount))) * (4 + Data.rig);
             Player.PlayDabAnimation();
             JuiceSystem.Instance.PlayDab();
             JuiceSystem.Instance.Punch(.28f, 18f, Palette.Gold); HUD.PopCenter($"DABBED {amount:N0} PLANTS", Palette.Gold); Notify(); return true;
@@ -324,7 +353,23 @@ namespace SmokeYourHeartOut
         public float BarnDistance => Vector3.ProjectOnPlane(Player.transform.position - World.SupplyDoor, Vector3.up).magnitude;
         public bool InsideShop => World.Shop && World.Shop.Contains(Player.transform.position);
         public bool AtBarn => BarnDistance <= 6.5f || InsideShop;
-        public int DisplaySide => InsideShop && World.Pickup?.Driving!=true ? World.Shop.DisplayInReach(Player.View) : 0;
+        public int DisplaySide
+        {
+            get
+            {
+                if(World.Pickup && World.Pickup.Driving)return 0;
+                if(InsideShop)return Mathf.Max(0,World.Shop.DisplayInReach(Player.View));
+                var p=Player.transform.position;
+                if(AtRoller)return 2;
+                if(AtPress)return 3;
+                if(World.Barrow && !Data.pushingBarrow && World.Barrow.Near(p))return 8;
+                if(World.Pickup && World.Pickup.Near(p))return 4;
+                if((p-World.LoaderSpot).sqrMagnitude<20.25f)return 5;
+                if(p.z>-15.45f && p.z<-11.72f && p.x>-22.42f && p.x<-16.64f)
+                    return p.x>-19.96f?6:7;
+                return 0;
+            }
+        }
         public bool AtCounter => InsideShop && World.Shop.InReach(Player.View) && World.Pickup?.Driving!=true;
         public const string SupplyHint = "Go inside the red barn and press E at the ledger.";
 
@@ -355,14 +400,14 @@ namespace SmokeYourHeartOut
         };
 
         static readonly int[] UpgradePrices = { 12, 9, 9, 36, 90, 120, 150, 15, 12 };
-        public int UpgradeCost(UpgradeType type)
+        public int UpgradeCost(UpgradeType type)=>PriceAt(type,UpgradeLevel(type));
+        public static int PriceAt(UpgradeType type,int level)
         {
-            int level=UpgradeLevel(type);
-            if(type==UpgradeType.PortablePress)return 18000;
-            if(type==UpgradeType.Hauling)return level==0?9:9000;
+            if(type==UpgradeType.PortablePress)return 72000;
+            if(type==UpgradeType.Hauling)return level==0?9:36000;
             if(type==UpgradeType.AutoRoller) return level switch {0=>60,1=>160,2=>450,3=>1200,4=>3200,5=>8000,6=>18000,_=>42000};
             if(type==UpgradeType.Traction) return level switch {0=>180,1=>650,2=>2400,_=>8500};
-            if(type==UpgradeType.Truck) return level switch { 0=>24000, 1=>32000, 2=>48000, _=>72000 };
+            if(type==UpgradeType.Truck) return level switch { 0=>96000, 1=>48000, 2=>90000, _=>160000 };
             if(type==UpgradeType.Tobacco)
                 return level switch { 0=>90, 1=>750, 2=>4800, _=>36000 };
             // Original tiers keep their prices. Cap late inflation as larger hits pay less per plant.
@@ -373,7 +418,7 @@ namespace SmokeYourHeartOut
                 int previous=Mathf.FloorToInt(UpgradePrices[(int)type]*Mathf.Pow(growth,oldMax-1));
                 return previous*(level==oldMax ? 2 : 4);
             }
-            return Mathf.FloorToInt(UpgradePrices[(int)type] * Mathf.Pow(growth, UpgradeLevel(type)));
+            return Mathf.FloorToInt(UpgradePrices[(int)type] * Mathf.Pow(growth, level));
         }
 
         public static int MaxLevel(UpgradeType type) =>
@@ -382,9 +427,7 @@ namespace SmokeYourHeartOut
         public void BuyUpgrade(UpgradeType type)
         {
             if (!HUD.CanOrder(this,type)) { HUD.Toast(SupplyHint); return; }
-            if(type==UpgradeType.PortablePress && PortableLocked){HUD.Toast("Requires the barn press and 50% smoked.");return;}
-            if(type==UpgradeType.Hauling && BarrowLocked){HUD.Toast(BarrowHint);return;}
-            if (type==UpgradeType.Truck && TruckLocked) { HUD.Toast(TruckHint); return; }
+            if(type==UpgradeType.PortablePress && PortableLocked){HUD.Toast("Buy the barn press first.");return;}
             if (type==UpgradeType.Traction && Data.truck==0) { HUD.Toast("Buy the farm truck first."); return; }
             if (type == UpgradeType.Rig && Data.press == 0) { HUD.Toast("The rig requires a press."); return; }
             int max = MaxLevel(type);
@@ -415,9 +458,10 @@ namespace SmokeYourHeartOut
 
         public string RaidWarning { get; private set; }
 
-        private void BeginRaid(string warning)
+        internal void BeginRaid(string warning)
         {
             if (RaidActive) return;
+            if(Coop)Coop.EndRaid();
             RaidWarning = warning;
             RaidActive = true; SetPaused(false); Player.enabled = false;
             SaveNow(); World.StartRaid(); SteamHooks.UnlockAchievement("ACH_ONE_LAST_PUFF");
@@ -426,14 +470,17 @@ namespace SmokeYourHeartOut
         public void FinishRaid() { SetPaused(true); HUD.ShowEnding(); }
         public void Notify() { StateChanged?.Invoke(); }
 
-        private void SaveNow()
+        internal void SaveNow()
         {
+            if(FarmCoop.Guest)return;
+            if(Coop)Coop.SavePartner();
             if (World != null) Data.harvestedField = World.ExportHarvestState();
             SaveSystem.Save(Data);
         }
 
         public void NewGame()
         {
+            if(Coop){HUD.Toast("Leave co-op to reset a farm.");return;}
             SaveSystem.Delete(); Time.timeScale = 1f; SteamHooks.Shutdown();
             Destroy(World.gameObject); Destroy(Player.gameObject); Instance = null; Destroy(gameObject);
             UnityEngine.SceneManagement.SceneManager.LoadScene(0);
