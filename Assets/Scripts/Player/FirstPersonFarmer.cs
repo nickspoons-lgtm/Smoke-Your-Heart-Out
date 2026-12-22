@@ -21,7 +21,6 @@ namespace SmokeYourHeartOut
             _leftHand?.Dispose(); _rightHand?.Dispose();
             if (_handPaint) Destroy(_handPaint);
             _roll?.Dispose();
-            _press?.Dispose();
             _shears?.Dispose();
             if (_tipSmoke != null) Destroy(_tipSmoke.sharedMaterial);
             if (_lagoon != null) Destroy(_lagoon);
@@ -33,11 +32,10 @@ namespace SmokeYourHeartOut
         private Transform _bongProp, _bongBubbleA, _bongBubbleB, _bongBubbleC;
         private Transform _rigProp, _rigBanger, _rigVapor, _rigCarbCap;
         private Vector3 _leftArmHome, _rightArmHome, _jointHomeScale, _emberHomeScale;
-        private PressView _press;
         private FarmerHand _leftHand, _rightHand;
         private Material _handPaint;
         private Quaternion _leftArmHomeRotation, _rightArmHomeRotation;
-        private float _harvestAnimation, _rollAnimation, _smokeAnimation, _smokeAnimationTotal, _pressAnimation, _dabAnimation;
+        private float _harvestAnimation, _rollAnimation, _smokeAnimation, _smokeAnimationTotal, _dabAnimation;
         private bool _usingBong;
         private bool _usingGoldenJoint;
         private MeshRenderer _jointRenderer;
@@ -45,7 +43,7 @@ namespace SmokeYourHeartOut
         private int _drawPower;
         private bool _exhaled;
         private float _rollTotal;
-        private const float PressTime=.8f, DabTime=.7f;
+        private const float DabTime=.7f;
         private static float RollTime(GameData d) => Mathf.Max(.13f,.9f/(1+d.rolling*.35f));
         private static float DrawTime(GameData d) => Mathf.Max(.16f,1.05f/(1+d.lungs*.35f));
         private PruningShears _shears;
@@ -73,11 +71,11 @@ namespace SmokeYourHeartOut
                 returning ? _rowRotation : Quaternion.Euler(0,180,0));
             _controller.enabled = true;
             _verticalVelocity = 0;
-            _pitch = returning ? _rowPitch : -10;
+            _pitch = returning ? _rowPitch : -3;
             View.localRotation = Quaternion.Euler(_pitch,0,0);
             _cutPending = false;
             _harvestAnimation = 0;
-            game.HUD.Toast(returning ? "Back in the field" : "Farm Supply    TAB to shop    Hold B to return");
+            game.HUD.Toast(returning ? "Back in the field" : "TAB to shop    Press table on the right    Hold B to return");
         }
 
         public static FirstPersonFarmer Create(Vector3 position)
@@ -186,7 +184,10 @@ namespace SmokeYourHeartOut
                 else if (Input.GetKeyDown(KeyCode.E)) game.HUD.Toast("Harvest crate full. Roll some joints or upgrade storage.");
                 else if (Input.GetKey(KeyCode.R) && game.Roll()) _actionCooldown = _rollTotal;
                 else if (Input.GetMouseButton(0) && game.Smoke()) _actionCooldown = _smokeAnimationTotal;
-                else if (Input.GetKey(KeyCode.F) && game.Press()) _actionCooldown = PressTime;
+                else if (Input.GetKeyDown(KeyCode.F) || (Input.GetKey(KeyCode.F) && game.AtPress && game.Data.press>0 && game.Data.bud>0))
+                {
+                    if (game.Press()) _actionCooldown = BarnPress.Duration;
+                }
                 else if (Input.GetKey(KeyCode.Q) && game.Dab()) _actionCooldown = DabTime;
                 else if (Input.GetKeyDown(KeyCode.T) && game.UseTobacco()) _actionCooldown = .3f;
             }
@@ -236,7 +237,7 @@ namespace SmokeYourHeartOut
         public void PlayRollAnimation()
         {
             _rollAnimation = _rollTotal = RollTime(GameManager.Instance.Data);
-            _harvestAnimation = _smokeAnimation = _pressAnimation = _dabAnimation = 0f;
+            _harvestAnimation = _smokeAnimation = _dabAnimation = 0f;
         }
 
         private void BeginHarvest(GameManager game)
@@ -252,7 +253,7 @@ namespace SmokeYourHeartOut
             _cutPending = false;
             _harvestAnimation = 1f;
             _cutDuration = .38f;
-            _rollAnimation = _smokeAnimation = _pressAnimation = _dabAnimation = 0f;
+            _rollAnimation = _smokeAnimation = _dabAnimation = 0f;
         }
 
         public void PlaySmokeAnimation(bool usingBong, bool goldenJoint, int power)
@@ -261,15 +262,9 @@ namespace SmokeYourHeartOut
             _drawPower=power;
             _exhaled=false;
             _smokeAnimation = _smokeAnimationTotal;
-            _harvestAnimation = _rollAnimation = _pressAnimation = _dabAnimation = 0f;
+            _harvestAnimation = _rollAnimation = _dabAnimation = 0f;
             _usingBong = usingBong;
             _usingGoldenJoint = goldenJoint;
-        }
-
-        public void PlayPressAnimation()
-        {
-            _pressAnimation = PressTime;
-            _harvestAnimation = _rollAnimation = _smokeAnimation = _dabAnimation = 0f;
         }
 
         public void PlayDabAnimation()
@@ -277,7 +272,7 @@ namespace SmokeYourHeartOut
             _dabAnimation = DabTime;
             _drawPower = 10+GameManager.Instance.Data.rig*2;
             _exhaled=false;
-            _harvestAnimation = _rollAnimation = _smokeAnimation = _pressAnimation = 0f;
+            _harvestAnimation = _rollAnimation = _smokeAnimation = 0f;
         }
 
         private void UpdateHandAnimation()
@@ -289,7 +284,6 @@ namespace SmokeYourHeartOut
             _shears.Fork.gameObject.SetActive(_harvestAnimation > 0f && gear > 0);
             if (_harvestAnimation <= 0) _cutPending = false;
             _bongProp.gameObject.SetActive(_smokeAnimation > 0f && _usingBong);
-            _press.Root.gameObject.SetActive(_pressAnimation > 0f);
             float grasp=0, support=0, pinch=0, guide=0;
             _rigProp.gameObject.SetActive(_dabAnimation > 0f);
             _roll.Root.gameObject.SetActive(_rollAnimation > 0f);
@@ -321,20 +315,6 @@ namespace SmokeYourHeartOut
                     if (game.HarvestNearest()) _shears.Snip(game.Data.goldenBud > gold);
                     else _actionCooldown = .16f;
                 }
-            }
-            else if (_pressAnimation > 0f)
-            {
-                _pressAnimation = Mathf.Max(0f, _pressAnimation - clock);
-                float p = 1f - _pressAnimation / PressTime;
-                float envelope = ActionHold(p, .14f, .82f);
-                float load = _press.Animate(p, envelope);
-                float grip = Mathf.SmoothStep(0,1,Mathf.Clamp01(envelope*2.5f));
-                grasp=grip; support=.48f*grip;
-                Quaternion wrist = Quaternion.Euler(-28+load*4,-62+load*4,-68+load*33);
-                Vector3 target = _handsRoot.InverseTransformPoint(_press.Grip.position) + new Vector3(.061f,-.019f,-.029f);
-                _rightArm.localRotation = Quaternion.Slerp(_rightArmHomeRotation,wrist,grip);
-                _rightArm.localPosition = Vector3.Lerp(_rightArmHome,target - wrist*Vector3.forward*.58f,grip);
-                Brace(new Vector3(-.225f,-.29f,.69f), envelope);
             }
             else if (_dabAnimation > 0f)
             {
@@ -513,8 +493,8 @@ namespace SmokeYourHeartOut
                 }
                 copy.gameObject.SetActive(true);
             }
-            Display(_bongProp,-.26f,1.52f,.092f);
-            Display(_rigProp,1.28f,1.48f,.093f);
+            Display(_bongProp,-1.57f,1.52f,.092f);
+            Display(_rigProp,.49f,1.48f,.093f);
         }
 
         private void BuildEquipmentProps()
@@ -566,7 +546,6 @@ namespace SmokeYourHeartOut
             _bongProp.localScale = Vector3.one * .51f;
             _bongProp.gameObject.SetActive(false);
 
-            _press = new PressView(_handsRoot);
 
             _rigProp = new GameObject("Animated Dab Rig").transform; _rigProp.SetParent(_handsRoot); _rigProp.localPosition = new Vector3(.48f, -.76f, .86f);
             MeshProp(_rigProp,StudioGlass.Rig,"Paired globes",Vector3.zero,Vector3.one,amethyst);

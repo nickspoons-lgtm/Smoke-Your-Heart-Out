@@ -154,16 +154,25 @@ namespace SmokeYourHeartOut
             Notify();
         }
 
+        public float PressDistance => Vector3.Distance(Player.transform.position, World.PressTable.transform.position);
+        public bool AtPress => AtBarn && PressDistance <= 2.25f;
+
         public bool Press()
         {
+            if (!AtPress)
+            {
+                HUD.Toast(AtBarn ? "Walk to the press table on the right of the barn doors." : "Hold B to visit the press at the red barn.");
+                return false;
+            }
+            if (World.PressTable.Busy) return false;
             if (Data.press < 1) { HUD.Toast("Buy the farm press first."); return false; }
             int cost = Mathf.Min(Data.bud, PressBatch(Data.press));
             if (cost < 1) { HUD.Toast("Harvest fresh bud for the press."); return false; }
             Data.bud -= cost; Data.concentrate += cost;
-            Player.PlayPressAnimation();
+            World.PressTable.StartCycle();
             HUD.PulseEquipment(2);
             JuiceSystem.Instance.PlayPress();
-            JuiceSystem.Instance.Punch(.16f, 8f, Palette.Orange); HUD.PopCenter("THUNK!", Palette.Orange); Notify(); return true;
+            JuiceSystem.Instance.Punch(.16f, 8f, Palette.Orange); HUD.PopCenter($"+{cost:N0} PRESSED", Palette.Orange); Notify(); return true;
         }
 
         public bool Dab()

@@ -9,14 +9,13 @@ if(hands.Length!=2)throw new System.Exception("Hand meshes missing");
 var positions=new System.Collections.Generic.List<UnityEngine.Vector3>();
 int checkedFrames=0;
 int previous=g.Data.harvesting;
-foreach(string action in new[]{"shears","pitchfork","roll","press","dab","bong","joint"})
+foreach(string action in new[]{"shears","pitchfork","roll","dab","bong","joint"})
 {
     string target=action;
     switch(action)
     {
         case "shears": case "pitchfork": g.Data.harvesting=action=="pitchfork"?1:0;p.PlayHarvestAnimation();target="harvest";break;
         case "roll":p.PlayRollAnimation();break;
-        case "press":p.PlayPressAnimation();break;
         case "dab":p.PlayDabAnimation();break;
         default:p.PlaySmokeAnimation(action=="bong",false,1);target="smoke";break;
     }

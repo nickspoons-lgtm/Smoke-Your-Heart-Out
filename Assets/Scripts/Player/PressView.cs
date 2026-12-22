@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SmokeYourHeartOut
 {
-    // First-person mechanical press. All distances are in the same local frame as the lever pivot.
+    // Bench-mounted mechanical press. All distances are in the same local frame as the lever pivot.
     internal sealed class PressView
     {
         const float Bed = -.092f, Header = .482f, Stroke = .316f;
@@ -61,9 +61,9 @@ namespace SmokeYourHeartOut
 
         public PressView(Transform parent)
         {
-            Root = Group(parent,"Animated Farm Press",new Vector3(0,-.95f,.86f));
-            Root.localScale = Vector3.one*.48f;
-            Root.gameObject.SetActive(false);
+            Root = Group(parent,"Animated Farm Press",new Vector3(0,1.192f,0));
+            Root.localScale = Vector3.one*1.1f;
+            Root.gameObject.SetActive(true);
             if (!column)
             {
                 column = ProceduralArt.BuildLatheMesh("Turned uprights",new Vector2[] {
@@ -146,14 +146,12 @@ namespace SmokeYourHeartOut
             amber=Piece(Root,"Amber edge",disc,Finish(new Color(1,.63f,.025f),.17f),Vector3.zero,Vector3.one);
         }
 
-        public float Animate(float p, float lift)
+        public void Animate(float p, bool working)
         {
             float load=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,.46f,p));
             float release=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.61f,.83f,p));
             float force=load*(1-release);
             float rebound=Mathf.Exp(-Mathf.Abs(p-.46f)*28f)*Mathf.Sin((p-.46f)*95);
-            Root.localPosition=Vector3.Lerp(new(0,-.95f,.86f),new(0,-.222f,.74f),lift)+Vector3.down*(.015f*rebound);
-            Root.localRotation=Quaternion.Euler(6f+3*rebound,-7f+3*Mathf.Sin(p*6.28f),-2*rebound);
             lever.localRotation=Quaternion.Euler(0,0,Mathf.Lerp(-38,-109,force)-3*rebound);
             needle.localRotation=Quaternion.Euler(0,0,112-213*force-18*rebound);
             float y=Bed+.05f+.02f+Stroke*(1-force);
@@ -168,7 +166,7 @@ namespace SmokeYourHeartOut
             amber.localPosition=Vector3.up*(Bed+.005f);
             amber.localScale=new(.166f*compression,.009f,.168f*compression);
             amber.gameObject.SetActive(compression>.01f);
-            return force;
+            puck.gameObject.SetActive(working);
         }
 
         public void Dispose()

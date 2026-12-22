@@ -294,6 +294,7 @@ namespace SmokeYourHeartOut
             if (_dayText == null) return;
             float trip = game.Player.TripProgress;
             _supplyLabel.text = trip > 0 ? $"{(game.AtBarn ? "Field" : "Barn")}    {trip:P0}"
+                : game.AtPress && game.Data.press>0 ? "Hold F   Press bud"
                 : game.AtBarn ? "TAB   Farm supply" : $"Hold B   Barn {game.BarnDistance:0}m";
             if (_weather == null) _weather = FindFirstObjectByType<DayNightWeather>();
             string weather = _weather != null ? _weather.WeatherName : "CLEAR";
@@ -314,11 +315,13 @@ namespace SmokeYourHeartOut
             int bowl = Mathf.Max(1,GameManager.BongBatch(d.bong));
             _bongWidget.text = d.bong > 0 ? $"{Mathf.Min(d.bud,bowl)} / {bowl} bud" : $"{game.UpgradeCost(UpgradeType.Bong)} vibes";
             int pressCost = Mathf.Max(1,GameManager.PressBatch(d.press));
-            _pressWidget.text = d.press > 0 ? $"{Mathf.Min(d.bud,pressCost)} / {pressCost} bud" : $"{game.UpgradeCost(UpgradeType.Press)} vibes";
+            _pressWidget.text = d.press < 1 ? $"{game.UpgradeCost(UpgradeType.Press)} vibes"
+                : game.AtPress ? $"{Mathf.Min(d.bud,pressCost)} / {pressCost} bud"
+                : game.AtBarn ? $"Table {game.PressDistance:0}m" : "At barn";
             _rigWidget.text = d.rig > 0 ? $"{d.concentrate:N0} pressed" : d.press<1 ? "Needs press" : $"{game.UpgradeCost(UpgradeType.Rig)} vibes";
             SetTool(0, game.SelectedSmokeTool == SmokeTool.Joint, true, d.joints+d.goldenJoints, capacity);
             SetTool(1, game.SelectedSmokeTool == SmokeTool.Bong, d.bong>0, d.bud, bowl);
-            SetTool(2, false, d.press>0, d.bud, pressCost);
+            SetTool(2, game.AtPress && d.press>0, d.press>0, d.bud, pressCost);
             SetTool(3, false, d.rig>0, d.concentrate, Mathf.Max(1,GameManager.DabBatch(d.rig)));
             GameObject adrenaline = _adrenalineText.transform.parent.gameObject;
             bool boosted = game.AdrenalineSeconds > 0f;

@@ -103,7 +103,7 @@ namespace SmokeYourHeartOut
                 UpgradeType.Rolling => $"Roll up to {GameManager.RollBatch(level):N0} at once",
                 UpgradeType.Harvesting => $"Sweep {GameManager.HarvestBatch(level)} plants    E",
                 UpgradeType.Bong => $"{GameManager.BongBatch(level)} bud per hit",
-                UpgradeType.Press => $"Press up to {GameManager.PressBatch(level)} bud",
+                UpgradeType.Press => $"Barn table: {GameManager.PressBatch(level)} bud per press",
                 UpgradeType.Rig => $"Use up to {GameManager.DabBatch(level):N0} pressed",
                 UpgradeType.Tractor => $"Cut {GameManager.TractorBatch(level)} every {GameManager.TractorInterval(level):0.##} s",
                 UpgradeType.HarvestCrate => $"Hold {GameManager.CrateSize(level):N0} bud",
