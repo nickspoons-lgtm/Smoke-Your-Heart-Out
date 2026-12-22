@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SmokeYourHeartOut
 {
-    // Local +Z faces the crops. Batch each finish separately, sharing one collider.
+    // Local +Z faces the crops. Batch each finish separately, leaving the center aisle open.
     public sealed class Hayloft : MonoBehaviour
     {
         readonly TimberBatch siding=new(), battens=new(), ivory=new(), iron=new(), tin=new(), honey=new(), glass=new(){PaneUV=true};
@@ -30,10 +30,22 @@ namespace SmokeYourHeartOut
 
         void Construct()
         {
-            var box=gameObject.AddComponent<BoxCollider>();
-            box.center=new(0,2.7f,.16f); box.size=new(16,5.6f,12.36f);
-            iron.Timber(new(0,.2f,0),new(16.18f,.48f,12.18f));
-            siding.Timber(new(0,2.63f,0),new(16,5.04f,12));
+            void Wall(Vector3 center,Vector3 size)
+            {
+                var box=gameObject.AddComponent<BoxCollider>();
+                box.center=center;box.size=size;
+                siding.Timber(center,size);
+            }
+            Wall(new(0,2.52f,-5.9f),new(16,5.1f,.2f));
+            Wall(new(0,4.79f,5.9f),new(3.6f,.55f,.2f));
+            for(int s=-1;s<=1;s+=2)
+            {
+                Wall(new(7.9f*s,2.52f,0),new(.2f,5.1f,12));
+                Wall(new(4.9f*s,2.52f,5.9f),new(6.2f,5.1f,.22f));
+                iron.Timber(new(4.92f*s,.2f,6),new(6.22f,.48f,.18f));
+                ivory.Timber(new(4.91f*s,.48f,6.02f),new(6.18f,.14f,.22f));
+                ivory.Timber(new(1.79f*s,2.31f,6.04f),new(.16f,4.62f,.29f));
+            }
             for(int side=-1;side<=1;side+=2)
             {
                 float z=side*6.02f;
@@ -42,12 +54,13 @@ namespace SmokeYourHeartOut
                     float x=.395f*i;
                     float top = Mathf.Abs(x)<5 ? 10.05f-.34f*Mathf.Abs(x) : 8.35f-1.11f*(Mathf.Abs(x)-5);
                     siding.Timber(new(x,(top+5)/2,z-side*.126f),new(.404f,top-5,.23f));
-                    battens.Timber(new(x,(top+.44f)/2,z),new(.056f,top-.44f,.067f));
+                    float bottom=side>0 && Mathf.Abs(x)<1.8f?4.55f:.44f;
+                    battens.Timber(new(x,(top+bottom)/2,z),new(.056f,top-bottom,.067f));
                 }
                 for(int i=-14;i<=14;i++)
                     battens.Timber(new(side*8,2.76f,i*.4f),new(.095f,4.7f,.07f));
                 ivory.Timber(new(0,5.08f,z),new(16.4f,.17f,.23f));
-                ivory.Timber(new(0,.48f,z),new(16.25f,.14f,.22f));
+                if(side<0)ivory.Timber(new(0,.48f,z),new(16.25f,.14f,.22f));
                 ivory.Timber(new(side*8,4.93f,0),new(.23f,.27f,12));
                 for(int end=-1;end<=1;end+=2)
                     ivory.Timber(new(side*7.94f,2.75f,end*5.96f),new(.32f,4.85f,.32f));
@@ -69,8 +82,8 @@ namespace SmokeYourHeartOut
                     }
                 }
                 Door(side);
-                Window(5.36f*side,2.88f,6.13f,2.2f,2.29f);
-                Lantern(3.48f*side);
+                Window(6.31f*side,2.88f,6.13f,1.54f,2.29f);
+                Lantern(1.71f*side);
                 ivory.Beam(new(side*2.2f,5.19f,6.11f),new(side*5,8.24f,6.11f),.15f,.14f);
                 ivory.Beam(new(side*2.23f,5.19f,6.1f),new(side*2.23f,9.16f,6.1f),.13f,.12f);
             }
@@ -111,11 +124,11 @@ namespace SmokeYourHeartOut
                 {
                     brass.Timber(new(2.14f*side,y+.29f*h,6.67f),new(.052f,.052f,.04f),45);
                     float height = 2.13f + 1.42f*h;
-                    iron.Timber(new(2.58f*side,height,6.342f),new(.64f,.098f,.043f));
+                    iron.Timber(new(4.4f*side,height,6.342f),new(.64f,.098f,.043f));
                     for(int i=0;i<3;i++)
-                        brass.Timber(new((2.38f+i*.2f)*side,height,6.38f),new(.042f,.042f,.038f),45);
+                        brass.Timber(new((4.2f+i*.2f)*side,height,6.38f),new(.042f,.042f,.038f),45);
                 }
-                brass.Timber(new(.29f*side,2.15f,6.41f),new(.074f,.24f,.081f));
+                brass.Timber(new(2.11f*side,2.15f,6.41f),new(.074f,.24f,.081f));
             }
             Finish("Bottle green enamel",enamel,FarmWorld.Mat(new Color(.018f,.11f,.085f),.15f));
             Finish("Brass inlay",brass,FarmWorld.Mat(new Color(.95f,.54f,.12f),.42f));
@@ -138,7 +151,7 @@ namespace SmokeYourHeartOut
 
         void Door(int side)
         {
-            float x=1.43f*side;
+            float x=3.25f*side;
             iron.Timber(new(x,2.36f,6.1f),new(2.87f,4.59f,.11f));
             for(int i=-5;i<=5;i++)
                 siding.Timber(new(x+i*.25f,2.37f,6.18f),new(.243f,4.48f,.15f));
@@ -150,9 +163,9 @@ namespace SmokeYourHeartOut
                 float rail=x+s*.93f;
                 iron.Timber(new(rail,4.58f,6.36f),new(.13f,.61f,.083f));
                 iron.Timber(new(rail,4.9f,6.32f),new(.29f,.18f,.2f));
-                iron.Timber(new(.29f*side,2.15f+s*.18f,6.34f),new(.1f,.085f,.14f));
+                iron.Timber(new(2.11f*side,2.15f+s*.18f,6.34f),new(.1f,.085f,.14f));
             }
-            iron.Timber(new(.29f*side,2.15f,6.41f),new(.064f,.42f,.073f));
+            iron.Timber(new(2.11f*side,2.15f,6.41f),new(.064f,.42f,.073f));
         }
 
         void Window(float x,float y,float z,float w,float h)

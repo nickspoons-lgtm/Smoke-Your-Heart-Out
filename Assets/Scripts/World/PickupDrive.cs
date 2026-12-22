@@ -10,6 +10,51 @@ namespace SmokeYourHeartOut
         readonly Collider[] hits=new Collider[24];
         readonly RaycastHit[] sight=new RaycastHit[16];
         readonly Vector3[] exits={new(.2f,.13f,2),new(.2f,.13f,-2),new(-3.6f,.13f,0),new(3.6f,.13f,0)};
+        TruckCutter cutter;
+        float slip, cameraPitch=19;
+        public static int GripBonus(int tier)=>12*Clamp(tier,0,4);
+        // Tire compound and tread affect braking and lateral grip independently of the engine.
+        static float Grip(int tier,float wetness)
+        {
+            float dry=1+GripBonus(tier)*.01f;
+            return dry*(1-Clamp01(wetness)*(.36f-.065f*tier));
+        }
+        public static int CutWidth(int rank)=>rank switch {2=>3,3=>5,4=>7,_=>0};
+        public bool Cutting=>cutter && cutter.Active;
+        public bool InRows=>transform.position.z>FarmWorld.RowStart+3.8f && transform.position.z<TractorRoute.Last+4 &&
+            Abs(transform.position.x)<FarmWorld.FieldWidth*.5f+4;
+        float sinceSample;
+        bool requested;
+        int delivered;
+        float feedback;
+        Vector3 lastCut;
+        bool rare;
+
+        internal void RequestCut(bool held)=>requested=held;
+
+        void Work(GameManager game,Vector3 pos,Quaternion heading,float step)
+        {
+            int width=CutWidth(game.Data.truck);
+            if(width==0 || !requested || pos.z<FarmWorld.RowStart+3.8f || step==0 ||
+               game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity)return;
+            sinceSample+=Abs(step);
+            if(sinceSample<.72f)return;
+            sinceSample-=.72f;
+            var center=pos-heading*Vector3.right*2.94f;
+            int n=game.Gather(center,width*.5f,64,out var first,out int gold);
+            if(n==0)return;
+            delivered+=n;
+            rare|=gold>0;
+            lastCut=first;
+        }
+
+        void ReportCut(GameManager game)
+        {
+            if(delivered==0)return;
+            game.HUD.ShowHarvest(lastCut,delivered,rare);
+            game.Notify();
+            delivered=0;rare=false;feedback=.35f;
+        }
         AudioSource motor;
         readonly List<ParticleSystem> dust=new();
         static readonly int PickupFrame=Shader.PropertyToID("_PickupFrame");
@@ -22,8 +67,13 @@ namespace SmokeYourHeartOut
         void OnDisable()=>Shader.SetGlobalVector(PickupFrame,Vector4.zero);
         void LateUpdate()
         {
-            if(!Driving)return;
             var game=GameManager.Instance;
+            if(game && cutter)
+            {
+                cutter.Equip(game.Data.truck);
+                cutter.FitTires(game.Data.traction,wheels);
+            }
+            if(!Driving)return;
             motor.mute=game==null || game.Paused;
         }
         void Trail()
@@ -88,6 +138,9 @@ namespace SmokeYourHeartOut
 
         bool Blocked(Vector3 position,Quaternion rotation)
         {
+            var shop=GameManager.Instance.World.Shop;
+            if(shop && shop.Contains(position+rotation*Vector3.right*2.65f))return true;
+            if(shop && shop.Contains(position-rotation*Vector3.right*2.65f))return true;
             if(Abs(position.x)>TractorRoute.Edge+9 || position.z < -32 || position.z>TractorRoute.Last+6)return true;
             int n=Physics.OverlapBoxNonAlloc(position+Vector3.up*1.14f,new Vector3(2.65f,.96f,1.14f),hits,
                 rotation,~0,QueryTriggerInteraction.Ignore);
@@ -104,7 +157,7 @@ namespace SmokeYourHeartOut
                 if(game.Data.truck<1){game.HUD.Toast("Buy the farm truck at the barn first.");return false;}
                 controller.enabled=false;
                 Driving=true;
-                speed=steer=orbit=0;
+                slip=speed=steer=orbit=0;
                 followYaw=transform.eulerAngles.y+90;
                 motor.Play();
                 Follow(player,0);
@@ -116,6 +169,9 @@ namespace SmokeYourHeartOut
                 Vector3 p=transform.TransformPoint(offset);
                 if(Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.43f,.39f,~0,QueryTriggerInteraction.Ignore))continue;
                 Driving=false;
+                requested=false;sinceSample=0;
+                cutter.Animate(false,0);
+                ReportCut(game);
                 motor.Stop();
                 foreach(var fx in dust){var emission=fx.emission;emission.rateOverTime=0;}
                 speed=0;
@@ -135,10 +191,16 @@ namespace SmokeYourHeartOut
             int level=game.Data.truck;
             float top=TopSpeed(level)/3.6f;
             float target=brake?0:gas*(gas<0?top*.46f:top);
-            float acceleration=brake?28:gas*speed<0?18:gas==0?5:4.6f+level*1.7f;
+            float grip=Grip(game.Data.traction,Shader.GetGlobalFloat("_FarmRain"));
+            float acceleration=brake?28*grip:gas*speed<0?18*grip:gas==0?5:Min(12*grip,4.6f+level*1.7f);
             speed=MoveTowards(speed,target,acceleration*delta);
             steer=MoveTowards(steer,turn,delta*(2.3f+level*.56f));
             float angle=steer*Lerp(32,10,Clamp01(Abs(speed)/top));
+            // At speed the tires take time to redirect momentum after steering.
+            float demand=steer*Sign(speed)*SmoothStep(0,1,InverseLerp(3,22,Abs(speed)));
+            float drift=demand*Clamp(35-22*grip,1.5f,23);
+            slip=Lerp(slip,drift,1-Exp(-delta*6*grip));
+            var lag=Quaternion.Euler(0,-slip,0);
             float distance=speed*delta;
             int steps=Max(1,CeilToInt(Abs(distance)/.28f));
             float step=distance/steps;
@@ -148,15 +210,22 @@ namespace SmokeYourHeartOut
             {
                 float yaw=step*Tan(angle*Deg2Rad)/3.365f*Rad2Deg;
                 var next=heading*Quaternion.Euler(0,yaw,0);
-                var point=pos+(heading*Vector3.right+next*Vector3.right)*(.5f*step);
-                if(Blocked(point,next)){speed=0;break;}
+                var point=pos+lag*(heading*Vector3.right+next*Vector3.right)*(.5f*step);
+                if(Blocked(point,next)){slip=speed=0;break;}
                 pos=point; heading=next;
+                Work(game,pos,heading,step);
                 roll=Repeat(roll-step/.49f*Rad2Deg,360);
             }
             transform.SetPositionAndRotation(pos,heading);
             foreach(var hub in wheels)
                 hub.localRotation=Quaternion.Euler(0,hub.localPosition.x>0?angle:0,roll);
             UpdateFrame();
+            cutter.Equip(level);
+            bool active=requested && InRows && level>=2 && Abs(speed)>.05f &&
+                game.Data.bud+game.Data.goldenBud<game.HarvestCapacity;
+            cutter.Animate(active,speed*delta);
+            feedback-=delta;
+            if(feedback<=0 || !active || rare)ReportCut(game);
             foreach(var fx in dust)
             {
                 var emission=fx.emission;
@@ -174,7 +243,8 @@ namespace SmokeYourHeartOut
             player.transform.SetPositionAndRotation(transform.position,Quaternion.LookRotation(transform.right));
             followYaw=LerpAngle(followYaw,transform.eulerAngles.y+90+orbit,1-Exp(-dt*8));
             var focus=transform.position+Vector3.up*1.45f;
-            Vector3 back=Quaternion.Euler(19,followYaw,0)*Vector3.back;
+            cameraPitch=Lerp(cameraPitch,Cutting?29:19,1-Exp(-dt*6));
+            Vector3 back=Quaternion.Euler(cameraPitch,followYaw,0)*Vector3.back;
             float length=8.3f;
             int count=Physics.SphereCastNonAlloc(focus,.23f,back,sight,length,~0,QueryTriggerInteraction.Ignore);
             for(int i=0;i<count;i++)

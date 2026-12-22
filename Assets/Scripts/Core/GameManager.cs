@@ -73,7 +73,7 @@ namespace SmokeYourHeartOut
         public int BoostDuration => 15 << Mathf.Clamp(Data.tobaccoLevel,0,3);
         public void BuyTicket()
         {
-            if (!AtBarn) { HUD.Toast(SupplyHint); return; }
+            if (!AtCounter || !HUD.ShopOpen) { HUD.Toast(SupplyHint); return; }
             if (Data.vibes < TicketPrice) { HUD.Toast($"A barn ticket costs {TicketPrice} vibes."); return; }
             Data.vibes -= TicketPrice;
             Data.barnTickets++;
@@ -257,12 +257,14 @@ namespace SmokeYourHeartOut
         }
 
         public float BarnDistance => Vector3.ProjectOnPlane(Player.transform.position - World.SupplyDoor, Vector3.up).magnitude;
-        public bool AtBarn => BarnDistance <= 6.5f;
-        public const string SupplyHint = "Walk to the red barn and press Tab to shop.";
+        public bool InsideShop => World.Shop && World.Shop.Contains(Player.transform.position);
+        public bool AtBarn => BarnDistance <= 6.5f || InsideShop;
+        public bool AtCounter => InsideShop && World.Shop.InReach(Player.View) && World.Pickup?.Driving!=true;
+        public const string SupplyHint = "Go inside the red barn and press E at the ledger.";
 
         public void BuyTobacco()
         {
-            if (!AtBarn) { HUD.Toast(SupplyHint); return; }
+            if (!AtCounter || !HUD.ShopOpen) { HUD.Toast(SupplyHint); return; }
             if (PermaBaco) { HUD.Toast("Perma Baco is active."); return; }
             if (Data.vibes < TobaccoPrice) { HUD.Toast($"Rush Tobacco costs {TobaccoPrice} vibes."); return; }
             Data.vibes -= TobaccoPrice; Data.tobacco++; HUD.Toast("Rush Tobacco added. Press T to use."); Notify();
@@ -283,7 +285,7 @@ namespace SmokeYourHeartOut
             UpgradeType.Harvesting => Data.harvesting, UpgradeType.Bong => Data.bong,
             UpgradeType.Press => Data.press, UpgradeType.Rig => Data.rig,
             UpgradeType.Tractor => Data.tractor, UpgradeType.HarvestCrate => Data.harvestCrate,
-            UpgradeType.JointCase => Data.jointCase, UpgradeType.Tobacco => Data.tobaccoLevel, UpgradeType.Truck => Data.truck, UpgradeType.AutoRoller=>Data.autoRoller, _ => 0
+            UpgradeType.JointCase => Data.jointCase, UpgradeType.Tobacco => Data.tobaccoLevel, UpgradeType.Truck => Data.truck, UpgradeType.Traction=>Data.traction, UpgradeType.AutoRoller=>Data.autoRoller, _ => 0
         };
 
         static readonly int[] UpgradePrices = { 12, 9, 9, 36, 90, 120, 150, 15, 12 };
@@ -291,6 +293,7 @@ namespace SmokeYourHeartOut
         {
             int level=UpgradeLevel(type);
             if(type==UpgradeType.AutoRoller) return level switch {0=>60,1=>160,2=>450,3=>1200,4=>3200,5=>8000,6=>18000,_=>42000};
+            if(type==UpgradeType.Traction) return level switch {0=>180,1=>650,2=>2400,_=>8500};
             if(type==UpgradeType.Truck) return level switch { 0=>300, 1=>1250, 2=>5500, _=>22000 };
             if(type==UpgradeType.Tobacco)
                 return level switch { 0=>90, 1=>750, 2=>4800, _=>36000 };
@@ -306,11 +309,12 @@ namespace SmokeYourHeartOut
         }
 
         public static int MaxLevel(UpgradeType type) =>
-            type == UpgradeType.Tobacco || type == UpgradeType.Truck ? 4 : type <= UpgradeType.Bong || type >= UpgradeType.HarvestCrate ? 8 : 6;
+            type == UpgradeType.Tobacco || type == UpgradeType.Truck || type == UpgradeType.Traction ? 4 : type <= UpgradeType.Bong || type >= UpgradeType.HarvestCrate ? 8 : 6;
 
         public void BuyUpgrade(UpgradeType type)
         {
-            if (!AtBarn) { HUD.Toast(SupplyHint); return; }
+            if (!AtCounter || !HUD.ShopOpen) { HUD.Toast(SupplyHint); return; }
+            if (type==UpgradeType.Traction && Data.truck==0) { HUD.Toast("Buy the farm truck first."); return; }
             if (type == UpgradeType.Rig && Data.press == 0) { HUD.Toast("The rig requires a press."); return; }
             int max = MaxLevel(type);
             if (UpgradeLevel(type) >= max) return;
@@ -326,6 +330,7 @@ namespace SmokeYourHeartOut
                 case UpgradeType.HarvestCrate: Data.harvestCrate++; break;
                 case UpgradeType.JointCase: Data.jointCase++; break;
                 case UpgradeType.AutoRoller: Data.autoRoller++; break;
+                case UpgradeType.Traction: Data.traction++; break;
                 case UpgradeType.Truck: Data.truck++; break;
                 case UpgradeType.Tobacco:
                     Data.tobaccoLevel++;

@@ -26,7 +26,8 @@ trip();
 if(p.transform.position!=row)throw new System.Exception("Reused ticket");
 g.BuyTicket();
 if(d.barnTickets!=0)throw new System.Exception("Field purchase");
-p.transform.position=g.World.SupplyDoor+UnityEngine.Vector3.forward*4;
+p.transform.position=g.World.Shop.Ledger+new UnityEngine.Vector3(0,-1.08f,1.8f);
+p.View.LookAt(g.World.Shop.Ledger);
 g.HUD.SetShop(true);
 for(int level=0;level<=3;level++)
 {

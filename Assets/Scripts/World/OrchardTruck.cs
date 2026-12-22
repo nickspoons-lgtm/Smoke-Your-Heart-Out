@@ -15,6 +15,8 @@ namespace SmokeYourHeartOut
             truck.transform.localRotation=Quaternion.Euler(0,-33,0);
             truck.Build();
             truck.StartMotor();
+            truck.cutter=truck.gameObject.AddComponent<TruckCutter>();
+            truck.cutter.Build();
             return truck;
         }
 

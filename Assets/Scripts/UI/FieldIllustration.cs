@@ -279,6 +279,18 @@ namespace SmokeYourHeartOut
                         Stroke(cx-s*2,45,cx-s*1,34,4,Palette.Cream);
                     }
                     break;
+                case 15: // Pickup tire
+                    Disc(50,50,34,Ink);
+                    Disc(50,50,23,Honey);
+                    Disc(50,50,17,Water);
+                    Disc(50,50,7,Ink);
+                    for(int j=0;j<12;j++)
+                    {
+                        float a=j*Mathf.PI/6;
+                        Stroke(50+26*Mathf.Cos(a),50+26*Mathf.Sin(a),
+                            50+34*Mathf.Cos(a+.15f),50+34*Mathf.Sin(a+.15f),4,Glass);
+                    }
+                    break;
                 case 14: // Automatic roller
                     Tube(23,43,77,43,37,Rust);
                     Tube(24,62,76,62,13,Glass);

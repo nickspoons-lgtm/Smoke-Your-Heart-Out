@@ -75,7 +75,6 @@ namespace SmokeYourHeartOut
                 if (Input.GetKeyDown(KeyCode.Escape)) TogglePause();
                 return;
             }
-            if (!_intro && !_ending && Input.GetKeyDown(KeyCode.Tab)) SetShop(!ShopOpen);
             if (!_intro && !_ending && Input.GetKeyDown(KeyCode.Escape))
             {
                 if (ShopOpen) SetShop(false);
@@ -117,7 +116,7 @@ namespace SmokeYourHeartOut
         {
             if (_intro || _ending || GameManager.Instance.RaidActive) return;
             if (open && GameManager.Instance.World.Pickup?.Driving==true) { Toast("Park and exit to shop."); return; }
-            if (open && !GameManager.Instance.AtBarn) { Toast(GameManager.SupplyHint); return; }
+            if (open && !GameManager.Instance.AtCounter) { Toast(GameManager.SupplyHint); return; }
             _hudRoot.SetActive(!open);
             _shopRoot.SetActive(open);
             _pauseRoot.SetActive(false);
@@ -226,7 +225,9 @@ namespace SmokeYourHeartOut
             BuildHarvestDisplay(hud);
             Button shop = CreateButton("Supply Button", hud, "Farm supply", new(.817f,.031f), new(.977f,.093f), Palette.Gold, Palette.Ink, 26);
             _supplyLabel = shop.GetComponentInChildren<Text>();
-            shop.onClick.AddListener(() => SetShop(true));
+            shop.interactable=false;
+            shop.targetGraphic.raycastTarget=false;
+            var hintColors=shop.colors;hintColors.disabledColor=Color.white;shop.colors=hintColors;
             var belt = CreateImage("Tool belt", hud, Color.clear, new(.245f,0), new(.808f,.136f), default, default);
             _belt=belt.gameObject;
             belt.raycastTarget = false;
@@ -302,13 +303,22 @@ namespace SmokeYourHeartOut
             _reticle.SetActive(!driving);
             _workKeys.gameObject.SetActive(!driving);
             _moveKeys.gameObject.SetActive(!driving);
-            _driveHint.text=driving ? $"{truck.Kmh} km/h      WASD   Drive      Space   Brake      G   Exit      M   Map" :
+            string cutter="";
+            if(driving && game.Data.truck>=2)
+            {
+                string hint=game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity?"Crate full":
+                    !truck.InRows?"Enter field":truck.Cutting?"Cutting":"Hold E to cut";
+                cutter=$"     {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}";
+            }
+            _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake     G   Exit     M   Map{cutter}" :
                 truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":"Farm truck   ·   Buy at Farm Supply") : "";
             bool atBarn=game.AtBarn;
+            if(!driving && game.InsideShop)
+                _driveHint.text=game.AtCounter?"E    Open upgrade ledger":"Face the open ledger at the counter";
             _supplyLabel.transform.parent.gameObject.SetActive(!driving && (atBarn || game.Data.barnTickets>0));
             _supplyLabel.text = trip > 0 ? $"{(game.AtBarn ? "Field" : "Barn")}    {trip:P0}"
                 : game.AtPress && game.Data.press>0 ? "Hold F   Press bud"
-                : atBarn ? (game.Player.ReturnReady ? "Tab   Shop    B   Return" : "Tab   Farm supply") : $"Hold B   Barn  ×{game.Data.barnTickets}";
+                : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : game.InsideShop ? "Farm Supply" : "Shop inside barn") : $"Hold B   Barn  ×{game.Data.barnTickets}";
             if (_weather == null) _weather = FindFirstObjectByType<DayNightWeather>();
             string weather = _weather != null ? _weather.WeatherName : "CLEAR";
             _dayText.text = $"Day {game.Data.day}  ·  {TitleCase(weather)}  ·  Sunset";

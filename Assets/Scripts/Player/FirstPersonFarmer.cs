@@ -92,7 +92,7 @@ namespace SmokeYourHeartOut
             _cutPending = false;
             _harvestAnimation = 0;
             game.Notify();
-            game.HUD.Toast(returning ? "Back in the field" : "TAB to shop    Press table on the right    Hold B to return");
+            game.HUD.Toast(returning ? "Back in the field" : "Shop inside the barn    Hold B to return");
         }
 
         public static FirstPersonFarmer Create(Vector3 position)
@@ -190,8 +190,12 @@ namespace SmokeYourHeartOut
                         _pitch=0;
                     }
                 }
-                else if(truck.Driving)truck.Drive(game,Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"),
-                    Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime);
+                else if(truck.Driving)
+                {
+                    truck.RequestCut(Input.GetKey(KeyCode.E));
+                    truck.Drive(game,Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"),
+                        Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime);
+                }
                 return;
             }
             if (!Input.GetKey(KeyCode.B)) { _travelHeld = 0; _travelLatch = false; }
@@ -234,6 +238,11 @@ namespace SmokeYourHeartOut
             Camera camera = View.GetComponent<Camera>(); camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, game.Boosted ? 84f : (speed > 7f ? 77f : 72f), Time.deltaTime * 6f);
 
             _actionCooldown -= Time.deltaTime * (game.Boosted ? 1.5f : 1f);
+            if(game.InsideShop && Input.GetKey(KeyCode.E))
+            {
+                if(Input.GetKeyDown(KeyCode.E))game.HUD.SetShop(true);
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.Alpha1)) game.SelectSmokeTool(SmokeTool.Joint);
             if (Input.GetKeyDown(KeyCode.Alpha2)) game.SelectSmokeTool(SmokeTool.Bong);
             if (_actionCooldown <= 0f)

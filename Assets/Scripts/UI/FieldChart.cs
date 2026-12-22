@@ -15,9 +15,10 @@ namespace SmokeYourHeartOut
         readonly Color32[] pigments=new Color32[26*34];
         int revision=-1;
         float nextScan,opened;
-        Vector2 player,nearest,engine;
+        Vector2 player,nearest,engine,pickup;
         float yaw;
-        bool found,tractor;
+        bool found,tractor,parked;
+        Text truckLabel;
         FieldChart symbols;
         bool overlay;
 
@@ -77,7 +78,8 @@ namespace SmokeYourHeartOut
             Print("BARN",174,72,90,20,rust);
             Print("N",507,659,39,22,ink);
             Print("YOU",69,73,56,20,ink);
-            Print("TRACTOR",399,73,98,20,ink);
+            Print("TRACTOR",443,73,89,18,ink);
+            truckLabel=Print("TRUCK",313,73,91,18,ink);
             for(int i=0;i<5;i++) Print(((char)('A'+i)).ToString(),L+(i+.5f)*X/5-18,662,36,16,ink);
             for(int i=0;i<6;i++) Print((6-i).ToString(),18,B+(i+.5f)*Y/6-15,33,18,ink);
         }
@@ -106,6 +108,10 @@ namespace SmokeYourHeartOut
             var vehicle=game.World.Tractor;
             symbols.tractor=vehicle && vehicle.gameObject.activeInHierarchy;
             if(symbols.tractor) symbols.engine=Map(vehicle.transform.position);
+            var truck=game.World.Pickup;
+            symbols.parked=truck && game.Data.truck>0 && !truck.Driving;
+            truckLabel.gameObject.SetActive(symbols.parked);
+            if(symbols.parked) symbols.pickup=Map(truck.transform.position);
             symbols.SetVerticesDirty();
             if(Time.unscaledTime<nextScan)return;
             nextScan=Time.unscaledTime+.17f;
@@ -184,7 +190,7 @@ namespace SmokeYourHeartOut
             Box(barn-10,81,20,14,rust);
             Tri(new(barn-15,95),new(barn,107),new(barn+15,95),rust);
             Box(barn-4,81,8,10,paper);
-            Box(377,81,15,15,new Color32(237,122,19,255));
+            Box(425,81,15,15,new Color32(237,122,19,255));
             Tri(new(59,101),new(48,79),new(70,79),ink);
             Tri(new(59,95),new(54,81),new(64,81),new Color32(0,156,181,255));
             if(found && Vector2.Distance(nearest,player)>20)
@@ -193,6 +199,17 @@ namespace SmokeYourHeartOut
                 for(float r=20;r<Vector2.Distance(nearest,player)-12;r+=16)
                     Line(player+d*r,player+d*(r+8),3,white);
                 Dot(nearest,12,ink);Dot(nearest,9,white);Dot(nearest,6,rust);
+            }
+            if(parked)
+            {
+                void Pickup(Vector2 c)
+                {
+                    Dot(c,13,ink);Dot(c,10,new Color32(100,232,183,255));
+                    Box(c.x-6,c.y-3,12,5,ink);Box(c.x,c.y+1,4,4,ink);
+                    Dot(c+new Vector2(-4,-4),2,ink);Dot(c+new Vector2(4,-4),2,ink);
+                }
+                Pickup(new(309,89));
+                Pickup(pickup);
             }
             if(tractor)
             {

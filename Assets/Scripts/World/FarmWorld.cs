@@ -398,6 +398,7 @@ namespace SmokeYourHeartOut
             }
         }
 
+        public BarnStore Shop { get; private set; }
         public BarnPress PressTable { get; private set; }
         public Vector3 SupplyDoor { get; private set; } = new(-34,0,-1);
 
@@ -409,6 +410,8 @@ namespace SmokeYourHeartOut
 
             Vector3 barn = new(-36f,0,-22f);
             Hayloft.Build(transform,barn);
+            Shop=new GameObject("Farm Supply interior").AddComponent<BarnStore>();
+            Shop.Build(transform,barn);
             SupplyDoor = barn + Vector3.forward * 6.4f;
             Granary.Build(transform,new Vector3(-49.3f,0,-23));
             PlaceModel("MachineryShed", "Production Equipment Workshop", new Vector3(-19f, 0f, -22f), Vector3.one * 1.12f, 180f, true);

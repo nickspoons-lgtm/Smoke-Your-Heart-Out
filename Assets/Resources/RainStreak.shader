@@ -11,6 +11,7 @@ Shader "SmokeYourHeartOut/RainStreak"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            float4 _ShopShelter;
             struct Output {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;half4 tint:COLOR;};
             Output vert(appdata_full v)
             {
@@ -18,6 +19,8 @@ Shader "SmokeYourHeartOut/RainStreak"
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.uv=v.texcoord.xy;
                 o.tint=v.color;
+                float2 delta=abs(mul(unity_ObjectToWorld,v.vertex).xz-_ShopShelter.xy);
+                if(all(delta<_ShopShelter.zw))o.tint.a=0;
                 o.tint.a*=smoothstep(.6,2.1,o.pos.w)*(1-smoothstep(9,14,o.pos.w));
                 return o;
             }

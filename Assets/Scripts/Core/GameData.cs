@@ -20,6 +20,7 @@ namespace SmokeYourHeartOut
         public int tobaccoLevel;
         public int barnTickets;
         public int truck;
+        public int traction;
         public int autoRoller;
         public bool rollerOff;
         public int rollerReserve;
@@ -38,6 +39,6 @@ namespace SmokeYourHeartOut
         public int day = 1;
     }
 
-    public enum UpgradeType { Lungs, Rolling, Harvesting, Bong, Press, Rig, Tractor, HarvestCrate, JointCase, Tobacco, Truck, AutoRoller }
+    public enum UpgradeType { Lungs, Rolling, Harvesting, Bong, Press, Rig, Tractor, HarvestCrate, JointCase, Tobacco, Truck, AutoRoller, Traction }
     public enum SmokeTool { Joint, Bong }
 }

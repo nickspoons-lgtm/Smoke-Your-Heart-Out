@@ -40,7 +40,7 @@ try
     if(!buttons[5].interactable || !price.text.Contains("0 vibes"))throw new System.Exception("Exact funds");
     buttons[5].onClick.Invoke();
     if(d.vibes!=0 || d.rig!=1)throw new System.Exception("Rig purchase");
-    d.harvesting=2;d.rolling=2;d.lungs=6;
+    d.harvesting=2;d.rolling=2;d.lungs=8;
     refresh();
     rows[2].OnPointerEnter(null);
     if(!note.text.Contains("crate holds 8"))throw new System.Exception("Crate limit");

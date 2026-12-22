@@ -9,7 +9,8 @@ var buttons=(UnityEngine.UI.Button[])g.HUD.GetType().GetField("_upgradeButtons",
 var door=t.transform.TransformPoint(new UnityEngine.Vector3(0,.12f,2));
 p.transform.position=door;
 if(!t.Near(door) || t.Toggle(g))throw new System.Exception("Purchase required");
-p.transform.position=g.World.SupplyDoor+UnityEngine.Vector3.forward*4;
+p.transform.position=g.World.Shop.Ledger+new UnityEngine.Vector3(0,-1.08f,1.8f);
+p.View.LookAt(g.World.Shop.Ledger);
 d.vibes=30000;
 for(int i=1;i<=4;i++)
 {
