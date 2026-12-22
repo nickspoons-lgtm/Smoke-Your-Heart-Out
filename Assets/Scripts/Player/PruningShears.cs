@@ -12,6 +12,9 @@ namespace SmokeYourHeartOut
         readonly ParticleSystem clippings;
         readonly Material leaf;
         readonly Material steel, polish, grip, iron, brass;
+        readonly Transform topHandle,bottomHandle;
+        readonly ShearSpring spring;
+        public float Closure { get; private set; }
         public Transform Root { get; }
         public const float Contact = .36f;
 
@@ -35,50 +38,54 @@ namespace SmokeYourHeartOut
         // Sweep a bevelled section from the spine to the cutting edge along each blade.
         static Mesh Blade(bool cutting)
         {
-            const int steps=20, sides=6;
+            const int steps=52, sides=8;
             Vector3[] vertices=new Vector3[(steps+1)*sides];
             Vector2[] uv=new Vector2[vertices.Length];
-            int[] body=new int[steps*4*6+24], bevel=new int[steps*2*6];
-            int b=0,e=0;
+            var colors=new Color32[vertices.Length];
+            int[] body=new int[steps*sides*6+6*(sides-2)];
+            int b=0;
             float sign=cutting ? -1 : 1;
+            Color32 spine=new(42,75,86,255),blue=new(84,119,147,255),edgeTint=new(228,244,245,255);
             for (int i=0; i<=steps; i++)
             {
                 float t=i/(float)steps;
-                float y=Mathf.Lerp(-.022f, cutting ? .51f:.436f,t);
+                float y=Mathf.Lerp(-.022f,cutting?.484f:.422f,t);
                 float belly=Mathf.Sin(Mathf.PI*t);
-                float edge=sign*(cutting ? -.012f-.013f*belly : .004f+.026f*belly)-.035f*t*t;
-                float width=(cutting ? .086f:.063f)*(1-t*t)+.023f*belly+.003f;
-                float h=.012f*(1-.85f*t*t);
+                // Convex cutting edge closes into the curved lower hook.
+                float edge=cutting ? .015f+.045f*belly-.087f*t*t :
+                    .003f+.061f*belly-.068f*t*t*t;
+                float width=(cutting?.088f:.055f)*(1-t*t)+(cutting?.047f:.029f)*belly+.003f;
+                float h=.024f*(1-.78f*t*t);
                 int start=i*sides;
-                vertices[start]=new(edge+sign*width,y,0);
-                vertices[start+1]=new(edge+sign*width*.91f,y,-h);
-                vertices[start+2]=new(edge+sign*width*.25f,y,-h);
-                vertices[start+3]=new(edge,y,0);
-                vertices[start+4]=new(edge+sign*width*.25f,y,h);
-                vertices[start+5]=new(edge+sign*width*.91f,y,h);
+                void Rail(int j,float x,float z,Color c)
+                {
+                    vertices[start+j]=new(edge+sign*width*x,y,sign*(z*h-.0119f));
+                    colors[start+j]=c;
+                }
+                Rail(0,1,.26f,spine);
+                Rail(1,.94f,.89f,blue);
+                Rail(2,.84f,1,spine);
+                Rail(3,.36f,.84f,blue);
+                Rail(4,.31f,.8f,edgeTint);
+                Rail(5,0,0,edgeTint);
+                Rail(6,.25f,0,blue);
+                Rail(7,.93f,0,spine);
                 for(int j=0;j<sides;j++)
                 {
-                    uv[start+j]=new Vector2(j/5f,t);
+                    uv[start+j]=new Vector2(j/7f,t);
                     if(i==0) continue;
-                    int a=start+j, c=start+(j+1)%sides;
-                    if(!cutting) (a,c)=(c,a);
-                    bool shine=j==2 || j==3;
-                    int[] dst=shine?bevel:body;
-                    int k=shine?e:b;
-                    dst[k++]=a;dst[k++]=c;dst[k++]=a-sides;
-                    dst[k++]=c;dst[k++]=c-sides;dst[k++]=a-sides;
-                    if(shine) e=k; else b=k;
+                    int a=start+j,c=start+(j+1)%sides;
+                    body[b++]=a;body[b++]=c;body[b++]=a-sides;
+                    body[b++]=c;body[b++]=c-sides;body[b++]=a-sides;
                 }
             }
             for(int end=0;end<=1;end++)
-            for(int j=1;j<5;j++)
+            for(int j=1;j<sides-1;j++)
             {
                 int a=end*steps*sides;
-                bool reverse=(end==0)==cutting;
-                body[b++]=a;body[b++]=a+j+(reverse?1:0);body[b++]=a+j+(reverse?0:1);
+                body[b++]=a;body[b++]=a+j+end;body[b++]=a+j+1-end;
             }
-            Mesh mesh=new() { name=cutting?"Honed blade":"Catching hook", vertices=vertices, uv=uv, subMeshCount=2 };
-            mesh.SetTriangles(body,0);mesh.SetTriangles(bevel,1);
+            Mesh mesh=new() {name=cutting?"Honed blade":"Catching hook",vertices=vertices,uv=uv,colors32=colors,triangles=body};
             mesh.RecalculateNormals();mesh.RecalculateTangents();
             return mesh;
         }
@@ -113,38 +120,50 @@ namespace SmokeYourHeartOut
                 hook=Blade(false);
                 rubber=ProceduralArt.BuildLatheMesh("Rubber grip",new Vector2[] {
                     new(0,-.4f),new(.036f,-.397f),new(.048f,-.372f),new(.039f,-.31f),
-                    new(.043f,-.21f),new(.036f,-.14f),new(.048f,-.115f),new(.044f,-.091f),new(0,-.09f)
+                    new(.043f,-.21f),new(.042f,-.17f),new(.041f,-.153f),new(.032f,-.148f),new(0,-.148f)
                 },24);
                 hub=ProceduralArt.BuildLatheMesh("Pin",new Vector2[] {
                     new(0,-.5f),new(.87f,-.5f),new(1,-.38f),new(1,.36f),new(.86f,.5f),new(0,.5f)
                 },24);
             }
-            steel=FarmWorld.Mat(new Color(.47f,.58f,.62f),.54f);
+            steel=new Material(Resources.Load<Shader>("ForgedSteel")) {
+                mainTexture=Resources.Load<Texture2D>("Textures/Generated/CedarGrain")
+            };
             polish=FarmWorld.Mat(new Color(.96f,.98f,1f),.28f);
             polish.EnableKeyword("_EMISSION");
             polish.SetColor("_EmissionColor",new Color(.29f,.32f,.31f));
             grip=FarmWorld.Mat(new Color(.91f,.122f,.036f),.1f);
             iron=FarmWorld.Mat(new Color(.075f,.127f,.16f),.34f);
             brass=FarmWorld.Mat(new Color(1,.62f,.13f),.45f);
-            Transform Jaw(Mesh mesh,float side)
+            Transform Jaw(Mesh mesh,float side,out Transform tang)
             {
                 Transform jaw=Group(Root,mesh.name+" joint");
                 jaw.localPosition=Vector3.forward*(.012f*side);
-                var blade=Piece(jaw,mesh,steel,Vector3.zero,Vector3.one);
-                blade.GetComponent<MeshRenderer>().sharedMaterials=new[]{steel,polish};
-                var tang=Group(jaw,"Handle");
-                tang.localRotation=Quaternion.Euler(0,0,-side*9);
-                Piece(tang,hub,iron,new(0,-.066f,0),new(.035f,.16f,.035f));
+                Piece(jaw,mesh,steel,Vector3.zero,Vector3.one);
+                tang=Group(jaw,"Handle");
+                tang.localRotation=Quaternion.Euler(0,0,-side*19);
+                Piece(tang,hub,iron,new(0,-.066f,0),new(.022f,.19f,.022f));
                 Piece(tang,rubber,grip,Vector3.zero,Vector3.one);
-                Piece(tang,hub,brass,new(0,-.125f,0),new(.047f,.014f,.047f));
+                Piece(tang,hub,brass,new(0,-.157f,0),new(.042f,.016f,.042f));
                 Piece(tang,hub,iron,new(0,-.365f,0),new(.048f,.034f,.048f));
+                for(int i=0;i<7;i++)
+                    Piece(tang,hub,iron,new(0,-.172f-i*.024f,0),new(.044f,.005f,.044f));
+                Piece(tang,hub,brass,new(0,-.34f,0),new(.045f,.012f,.045f));
                 return jaw;
             }
-            upper=Jaw(cutter,-1);
-            lower=Jaw(hook,1);
+            upper=Jaw(cutter,-1,out topHandle);
+            lower=Jaw(hook,1,out bottomHandle);
+            spring=new ShearSpring(Root,polish);
             Piece(Root,hub,iron,Vector3.zero,new(.075f,.074f,.075f)).localRotation=Quaternion.Euler(90,0,0);
             Piece(Root,hub,brass,new(0,0,-.044f),new(.055f,.035f,.055f)).localRotation=Quaternion.Euler(90,0,0);
-            Piece(Root,ProceduralArt.RoundedBoxMesh,iron,new(0,0,-.063f),new(.052f,.012f,.006f)).localRotation=Quaternion.Euler(0,0,30);
+            Piece(Root,hub,iron,new(0,0,-.064f),new(.035f,.012f,.035f)).localRotation=Quaternion.Euler(90,0,0);
+            Piece(Root,hub,brass,new(0,0,-.071f),new(.026f,.012f,.026f)).localRotation=Quaternion.Euler(90,0,0);
+            Piece(Root,ProceduralArt.RoundedBoxMesh,iron,new(0,0,-.078f),new(.038f,.009f,.005f)).localRotation=Quaternion.Euler(0,0,30);
+            for(int i=0;i<6;i++)
+            {
+                float a=i*Mathf.PI/3;
+                Piece(Root,hub,iron,new(.044f*Mathf.Cos(a),.044f*Mathf.Sin(a),-.061f),new(.005f,.009f,.005f)).localRotation=Quaternion.Euler(90,0,0);
+            }
             Root.gameObject.SetActive(false);
 
             Fork = Group(parent,"Field fork");
@@ -171,10 +190,15 @@ namespace SmokeYourHeartOut
             float recoil=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(Contact,.64f,p));
             upper.localRotation=Quaternion.Euler(0,0,Mathf.Lerp(17,-3,bite));
             lower.localRotation=Quaternion.Euler(0,0,Mathf.Lerp(-14,3,bite));
-            Root.localPosition=Vector3.Lerp(new(.32f,-.69f,.62f),new(.151f,-.135f,.66f),lift)
+            Closure=bite;
+            Vector3 Seat(Transform jaw,Transform handle) =>
+                jaw.localPosition+jaw.localRotation*(handle.localRotation*Vector3.down*.115f);
+            spring.Stretch(Seat(lower,bottomHandle),Seat(upper,topHandle));
+            Root.localPosition=Vector3.Lerp(new(.32f,-.69f,.62f),new(.151f,-.106f,.633f),lift)
                               +new Vector3(-.025f*bite,.018f*recoil,-.037f*recoil);
             Root.localRotation=Quaternion.Euler(9,-13,42+10*bite-4*recoil);
-            return Root.localPosition + Root.localRotation*new Vector3(.019f,-.151f,-.024f);
+            Vector3 seat=Vector3.Lerp(new(-.004f,-.157f,-.062f),new(.006f,-.168f,-.053f),bite);
+            return Root.localPosition + Root.localRotation*seat;
         }
 
         public void Snip(bool golden)
