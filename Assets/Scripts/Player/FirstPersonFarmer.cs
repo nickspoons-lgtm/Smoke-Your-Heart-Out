@@ -347,10 +347,18 @@ namespace SmokeYourHeartOut
                 float grip = Mathf.SmoothStep(0,1,Mathf.Clamp01(lift*2f));
                 Vector3 palm = gear > 0 ? _shears.Sweep(p,lift,gear) : _shears.Animate(p,lift);
                 Quaternion wrist = Quaternion.Euler(-22,-62,-48);
+                if(gear>0)
+                {
+                    // Grip the centre of the wrapped handle and roll the wrist through the sweep.
+                    float progress=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.13f,.61f,p));
+                    wrist=Quaternion.Euler(-24,-64,38+24*progress);
+                    palm-=wrist*new Vector3(0,-.051f,.073f);
+                }
                 _rightArm.localPosition = Vector3.Lerp(_rightArmHome, palm-wrist*Vector3.forward*.58f,grip);
                 _rightArm.localRotation = Quaternion.Slerp(_rightArmHomeRotation,wrist,grip);
                 grasp=grip;
-                _leftArm.localPosition = Vector3.Lerp(_leftArm.localPosition, _leftArmHome + new Vector3(.05f, .04f, -.05f) * lift, Time.deltaTime * 24f);
+                Vector3 offHand=gear>0 ? new Vector3(-.04f,-.14f,-.03f) : new Vector3(.05f,.04f,-.05f);
+                _leftArm.localPosition = Vector3.Lerp(_leftArm.localPosition, _leftArmHome + offHand * lift, Time.deltaTime * 24f);
                 if (_cutPending && p >= PruningShears.Contact)
                 {
                     _cutPending = false;

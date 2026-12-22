@@ -5,10 +5,9 @@ namespace SmokeYourHeartOut
     // Bypass pruning shears. The blade tangs and both handles turn about the same pin.
     internal sealed class PruningShears
     {
-        static Mesh cutter, hook, rubber, hub, tine;
+        static Mesh cutter, hook, rubber, hub;
         public Transform Fork { get; }
-        readonly Transform forkHead;
-        readonly Material ash;
+        readonly FieldFork forkModel;
         readonly Transform upper, lower;
         readonly ParticleSystem clippings;
         readonly Material leaf;
@@ -149,27 +148,7 @@ namespace SmokeYourHeartOut
             Root.gameObject.SetActive(false);
 
             Fork = Group(parent,"Field fork");
-            ash = FarmWorld.Mat(Color.white, .1f, ProceduralArt.PaintedTexture("Ash handle",
-                new Color(.45f,.16f,.04f), new Color(.96f,.56f,.19f), 213));
-            Piece(Fork,hub,ash,new(0,-.06f,0),new(.021f,.53f,.021f));
-            Piece(Fork,hub,grip,new(0,-.22f,0),new(.025f,.21f,.025f));
-            for (int i=0;i<5;i++)
-                Piece(Fork,hub,iron,new(0,-.125f-.024f*i,0),new(.026f,.006f,.026f));
-            Piece(Fork,hub,iron,new(0,.152f,0),new(.028f,.109f,.028f));
-            foreach(float y in new[]{.102f,.18f})
-                Piece(Fork,hub,brass,new(0,y,0),new(.03f,.014f,.03f));
-            forkHead = Group(Fork,"Forged crown");
-            forkHead.localPosition = new(0,.212f,0);
-            Piece(forkHead,ProceduralArt.RoundedBoxMesh,iron,default,new(.308f,.038f,.038f));
-            Piece(forkHead,hub,brass,new(0,0,-.02f),new(.015f,.012f,.015f)).localRotation=Quaternion.Euler(90,0,0);
-            if (!tine) tine = ProceduralArt.BuildLatheMesh("Tempered point",new Vector2[]{
-                new(0,0),new(.016f,.004f),new(.014f,.038f),new(.009f,.171f),new(0,.216f)},16);
-            for(int i=-2;i<=2;i++)
-            {
-                float x=i*.068f;
-                Piece(forkHead,hub,brass,new(x,.023f,0),new(.018f,.017f,.018f));
-                Piece(forkHead,tine,steel,new(x,.028f,0),Vector3.one).localRotation=Quaternion.Euler(16,0,-i*2);
-            }
+            forkModel=new FieldFork(Fork);
             Fork.gameObject.SetActive(false);
         }
 
@@ -177,11 +156,12 @@ namespace SmokeYourHeartOut
         {
             float swing = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.13f,.61f,p));
             float pull = Mathf.Sin(swing*Mathf.PI);
-            Fork.localPosition = Vector3.Lerp(new(.38f,-.85f,.46f),new(.29f-.13f*swing,-.31f-.035f*pull,.49f+.12f*pull),lift);
-            Fork.localRotation = Quaternion.Euler(37+19*pull, -12, -7+48*swing);
-            forkHead.localScale = new(1+.072f*(level-1),1,1);
+            float kick=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(Contact,.58f,p));
+            Fork.localPosition = Vector3.Lerp(new(.38f,-.85f,.46f),
+                new(.29f-.13f*swing,-.24f-.035f*pull+.017f*kick,.49f+.12f*pull-.026f*kick),lift);
+            Fork.localRotation = Quaternion.Euler(37+19*pull-4*kick, -12, -7+48*swing+3*kick);
+            forkModel.SetLevel(level);
             return Fork.localPosition;
-
         }
 
         public Vector3 Animate(float p,float lift)
@@ -200,13 +180,15 @@ namespace SmokeYourHeartOut
         public void Snip(bool golden)
         {
             Vector3 cut = Fork.gameObject.activeSelf ? Fork.localPosition + Fork.localRotation * Vector3.up * .34f : Root.localPosition + Root.localRotation*Vector3.up*.129f;
-            for(int i=0;i<7;i++)
+            bool sweep=Fork.gameObject.activeSelf;
+            int pieces=sweep?12:7;
+            for(int i=0;i<pieces;i++)
             {
                 float angle=(i+.35f)*2.4f;
                 clippings.Emit(new ParticleSystem.EmitParams {
-                    position=cut,
+                    position=cut+(sweep?Fork.localRotation*new Vector3(forkModel.Span*(2f*i/(pieces-1)-1),.04f*Mathf.Sin(angle),.02f):Vector3.zero),
                     velocity=new Vector3(.48f*Mathf.Cos(angle),.27f+.53f*Mathf.Sin(angle),.07f*i),
-                    startSize=.022f+i*.004f, startLifetime=.22f+i*.019f, rotation=angle*Mathf.Rad2Deg,
+                    startSize=.022f+(i%7)*.004f, startLifetime=.22f+(i%7)*.019f, rotation=angle*Mathf.Rad2Deg,
                     startColor=golden || i==1 ? Palette.Gold : Color.Lerp(Palette.LeafLight,Palette.Leaf,i*.13f)
                 },1);
             }
@@ -216,7 +198,7 @@ namespace SmokeYourHeartOut
         {
             Object.Destroy(steel);Object.Destroy(polish);Object.Destroy(iron);
             Object.Destroy(grip);Object.Destroy(brass);
-            Object.Destroy(leaf); Object.Destroy(ash);
+            Object.Destroy(leaf); forkModel.Dispose();
         }
     }
 }
