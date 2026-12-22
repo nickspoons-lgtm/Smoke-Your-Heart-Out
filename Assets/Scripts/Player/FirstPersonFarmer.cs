@@ -235,8 +235,8 @@ namespace SmokeYourHeartOut
             goldPaper.EnableKeyword("_EMISSION"); if (goldPaper.HasProperty("_EmissionColor")) goldPaper.SetColor("_EmissionColor", Palette.Gold * .28f);
             Material ember = _emberHeat = new Material(Resources.Load<Shader>("LiveCoal"));
             ember.SetColor("_EmissionColor",new Color(.94f,.19f,.02f));
-            Transform leftHand = BuildArm("Left Hand", new Vector3(-.57f, -.56f, .82f), new Vector3(15f, 20f, 9f), sleeve, skin);
-            Transform rightHand = BuildArm("Right Hand", new Vector3(.57f, -.55f, .8f), new Vector3(17f, -20f, -8f), sleeve, skin);
+            Transform leftHand = BuildArm("Left Hand", new Vector3(-.57f, -.72f, .35f), new Vector3(15f, 20f, 9f), sleeve, skin);
+            Transform rightHand = BuildArm("Right Hand", new Vector3(.57f, -.72f, .35f), new Vector3(17f, -20f, -8f), sleeve, skin);
             _leftArm = leftHand.parent; _rightArm = rightHand.parent;
             _leftArmHome = _leftArm.localPosition; _rightArmHome = _rightArm.localPosition;
             _leftArmHomeRotation = _leftArm.localRotation; _rightArmHomeRotation = _rightArm.localRotation;

@@ -1,6 +1,7 @@
 Shader "SmokeYourHeartOut/Orchard"
 {
-    Properties { _MainTex ("Leaf spray", 2D) = "white" {} }
+    Properties { _Bark ("Bark",2D)="white" {}
+     _MainTex ("Leaf spray", 2D) = "white" {} }
     SubShader
     {
         Tags { "RenderType"="TransparentCutout" "Queue"="AlphaTest" }
@@ -8,8 +9,8 @@ Shader "SmokeYourHeartOut/Orchard"
         CGPROGRAM
         #pragma surface surf Lambert vertex:vert addshadow fullforwardshadows
         #pragma target 3.0
-        sampler2D _MainTex;
-        struct Input { fixed4 color : COLOR; float2 uv_MainTex; };
+        sampler2D _MainTex, _Bark;
+        struct Input { fixed4 color : COLOR; float2 uv_MainTex; float3 worldPos; };
         void vert(inout appdata_full v)
         {
             float3 p = mul(unity_ObjectToWorld,v.vertex).xyz;
@@ -19,10 +20,16 @@ Shader "SmokeYourHeartOut/Orchard"
         {
             half4 spray=tex2D(_MainTex,i.uv_MainTex);
             half leaf=step(.1,i.color.a);
-            clip(lerp(1,spray.a-.36,leaf));
-            half3 pigment=i.color.rgb*lerp(1,spray.r+.21,leaf);
+            clip(lerp(1,spray.a-.43,leaf));
+            half3 wood=tex2D(_Bark,i.uv_MainTex).rgb;
+            half3 pigment=i.color.rgb*lerp(.32+wood*half3(1.17,1.34,1.78),spray.r+.16,leaf);
+            half3 view=normalize(i.worldPos-_WorldSpaceCameraPos);
+            half glow=pow(saturate(dot(view,half3(.22,.208,.953))),5);
+            half crown=saturate(i.worldPos.y*.17);
+            pigment*=lerp(half3(.74,.81,1),half3(1,1,1),crown);
             o.Albedo = pigment*.71;
-            o.Emission = pigment*(.085+i.color.a*.18);
+            o.Emission = pigment*(.056+i.color.a*.16)
+                + leaf*crown*glow*half3(.22,.102,.013)*spray.r;
             o.Alpha=1;
         }
         ENDCG

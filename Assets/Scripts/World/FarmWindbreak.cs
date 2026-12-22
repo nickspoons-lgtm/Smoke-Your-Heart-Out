@@ -11,12 +11,17 @@ namespace SmokeYourHeartOut
         readonly Mesh[] _trees = new Mesh[5];
         Material _material;
         Texture2D _sprig;
+        Material _drift;
+        Mesh _leaves;
 
         public void Plant()
         {
             _material = new Material(Resources.Load<Shader>("Orchard")) { enableInstancing=true };
             _material.mainTexture = _sprig = Sprig();
+            _material.SetTexture("_Bark",Resources.Load<Texture2D>("Textures/Generated/CedarGrain"));
             for (int i=0;i<_trees.Length;i++) _trees[i] = Grow(i+54);
+            _drift=new Material(Resources.Load<Shader>("MapleDrift")) { enableInstancing=true };
+            _leaves=FallingLeaves();
             var rng = new System.Random(913);
             float Rand(float lo,float hi) => Mathf.Lerp(lo,hi,(float)rng.NextDouble());
             void Place(float x,float z,float size)
@@ -34,6 +39,16 @@ namespace SmokeYourHeartOut
                 trunk.center = new(0,1.65f,0);
                 trunk.height = 3.3f;
                 trunk.radius = .28f;
+                if(Mathf.Abs(x)<85 && z>-58)
+                {
+                    var litter=new GameObject("Maple keys",typeof(MeshFilter),typeof(MeshRenderer));
+                    litter.transform.SetParent(tree.transform,false);
+                    litter.GetComponent<MeshFilter>().sharedMesh=_leaves;
+                    var scatter=litter.GetComponent<MeshRenderer>();
+                    scatter.sharedMaterial=_drift;
+                    scatter.shadowCastingMode=ShadowCastingMode.Off;
+                    scatter.receiveShadows=false;
+                }
             }
             for(int side=-1;side<=1;side+=2)
             {
@@ -51,6 +66,45 @@ namespace SmokeYourHeartOut
                 for(int i=0;i<45;i++)
                     Place(side*(FarmWorld.FieldWidth*.5f+Rand(14,40)),Rand(-5,FarmWorld.FieldDepth+5),Rand(1.3f,2.4f));
             }
+        }
+
+        // The leaf outline is folded about the midrib. Each instance keeps its
+        // own motion phase in UV1 and shares one mesh across the orchard.
+        static Mesh FallingLeaves()
+        {
+            var outline=new Vector2[]{
+                new(0,-.86f),new(.08f,-.34f),new(.61f,-.46f),new(.48f,-.18f),
+                new(.93f,.18f),new(.56f,.22f),new(.53f,.55f),new(.26f,.31f),
+                new(.29f,.73f),new(.15f,.69f),new(0,1.12f)
+            };
+            var v=new List<Vector3>();
+            var path=new List<Vector2>();
+            var color=new List<Color>();
+            var triangles=new List<int>();
+            for(int i=0;i<11;i++)
+            {
+                Color pigment=Color.Lerp(new Color(.92f,.28f,.039f),new Color(1,.77f,.12f),Mathf.Repeat(.39f*i,1));
+                for(int side=-1;side<=1;side+=2)
+                {
+                    int first=v.Count;
+                    v.Add(new(0,-.07f,0)); path.Add(new(i,0)); color.Add(pigment*1.2f);
+                    for(int j=0;j<outline.Length;j++)
+                    {
+                        var p=outline[j];
+                        v.Add(new(p.x*side,p.y,.38f*p.x+.09f*p.y*p.y));
+                        path.Add(new(i,0));
+                        color.Add(pigment*(side==1?.91f:.68f));
+                        if(j==0)continue;
+                        triangles.Add(first);triangles.Add(first+j);triangles.Add(first+j+1);
+                    }
+                }
+            }
+            var mesh=new Mesh {name="Falling maple leaves"};
+            mesh.SetVertices(v);mesh.SetColors(color);mesh.SetUVs(0,path);
+            mesh.SetTriangles(triangles,0);
+            mesh.bounds=new Bounds(new(0,3,0),new(14,8,14));
+            mesh.UploadMeshData(true);
+            return mesh;
         }
 
         static Texture2D Sprig()
@@ -82,18 +136,18 @@ namespace SmokeYourHeartOut
             }
             Blade(new(256,1),new(256,493),6,.54f);
             for(int side=-1;side<=1;side+=2)
-            for(int branch=0;branch<7;branch++)
+            for(int branch=0;branch<5;branch++)
             {
-                var start=new Vector2(256,22+branch*52);
-                float offset=188*Mathf.Sin((branch+1)*Mathf.PI/8);
+                var start=new Vector2(256,34+branch*76);
+                float offset=149*Mathf.Sin((branch+1)*Mathf.PI/6);
                 var end=start+new Vector2(side*offset,118+random.Next(-25,22));
                 Blade(start,end,4,.66f);
-                for(int j=0;j<9;j++)
+                for(int j=0;j<5;j++)
                 {
-                    var root=Vector2.Lerp(start,end,j/9f);
+                    var root=Vector2.Lerp(start,end,j/5f);
                     float a=side*(j%2==0?.12f:1.43f)+random.Next(-22,23)*.01f;
-                    var tip=root+new Vector2(Mathf.Sin(a),Mathf.Cos(a))*random.Next(42,84);
-                    Blade(root,tip,random.Next(13,25),random.Next(61,108)*.01f);
+                    var tip=root+new Vector2(Mathf.Sin(a),Mathf.Cos(a))*random.Next(55,97);
+                    Blade(root,tip,random.Next(14,26),random.Next(61,108)*.01f);
                 }
             }
             Blade(new(256,376),new(256,510),26,.96f);
@@ -121,70 +175,101 @@ namespace SmokeYourHeartOut
                 uv.Add(new Vector2(u,t));
             }
             void Tri(int a,int b,int c){tris.Add(a);tris.Add(b);tris.Add(c);}
+            // Give the wood its own random stream so detail changes don't move branches.
+            var barkNoise=new System.Random(seed*17);
             void Limb(Vector3 root, Vector3 end, float width,float taper)
             {
                 var axis=(end-root).normalized;
-                var right=Vector3.Cross(axis,Vector3.forward).normalized;
+                var right=Vector3.Cross(axis,Mathf.Abs(axis.z)>.94f?Vector3.right:Vector3.forward).normalized;
                 var other=Vector3.Cross(right,axis);
+                int sides=width>.15f ? 14 : 7;
+                float length=(end-root).magnitude;
                 int start=v.Count;
-                for(int j=0;j<9;j++)
+                for(int j=0;j<=sides;j++)
                 {
-                    float angle=j*Mathf.PI*2/9;
+                    float angle=j%sides*Mathf.PI*2/sides;
                     Vector3 n=right*Mathf.Cos(angle)+other*Mathf.Sin(angle);
-                    Color bark=new Color(.245f,.184f,.162f)*R(.75f,1.26f);
-                    Point(root+n*width,n,bark,0);
-                    Point(end+n*taper,n,bark*1.2f,0);
-                    int a=start+j*2,b=start+((j+1)%9)*2;
-                    Tri(a,a+1,b); Tri(b,a+1,b+1);
+                    float flute=.94f+.12f*Mathf.Cos(angle*5+seed);
+                    Color bark=new Color(.34f,.218f,.156f)*(.8f+.32f*(float)barkNoise.NextDouble());
+                    float around=j/(float)sides;
+                    Point(root+n*(width*flute),n,bark,0,0,around);
+                    Point(end+n*(taper*flute),n,bark*1.12f,0,length*.42f,around);
+                    if(j==sides)continue;
+                    int a=start+j*2;
+                    Tri(a,a+1,a+2); Tri(a+2,a+1,a+3);
                 }
             }
-            Color baseHue = seed%5==0 ? new Color(.82f,.39f,.074f) :
-                Color.Lerp(new Color(.066f,.47f,.24f),new Color(.32f,.65f,.081f),R(0,1));
-            void Spray(Vector3 center,float radius)
+            Color baseHue=(seed%5) switch
             {
-                // A dense core with a loose shell of overlapping, folded leaves.
+                0=>new Color(.89f,.325f,.043f),
+                1=>new Color(.084f,.43f,.215f),
+                2=>new Color(.42f,.62f,.064f),
+                3=>new Color(.18f,.526f,.092f),
+                _=>new Color(.116f,.48f,.187f)
+            };
+            void Spray(Vector3 center,float radius,int cards,float warmth)
+            {
                 float twist=R(0,6.28f);
-                for(int j=0;j<155;j++)
+                Vector3 stretch=new(R(.78f,1.22f),R(.51f,.73f),R(.82f,1.14f));
+                for(int j=0;j<cards;j++)
                 {
-                    float y=1-(j+.5f)*2/155;
+                    float y=1-(j+.5f)*2/cards;
                     Vector3 outDir=Rad(j*2.39996f+twist)*Mathf.Sqrt(1-y*y)+up*y;
                     var side=Vector3.Cross(outDir,up).normalized;
                     var rise=Vector3.Cross(side,outDir);
-                    var roll=Quaternion.AngleAxis(64*Mathf.Sin(j*7.47f),outDir);
+                    var roll=Quaternion.AngleAxis(74*Mathf.Sin(j*7.47f),outDir);
                     side=roll*side;
                     rise=roll*rise;
-                    float scale=radius*R(.25f,.49f);
-                    var p = center + Vector3.Scale(outDir,new Vector3(1,.62f,1))*R(.52f,1.11f)*radius;
-                    var n = (outDir+up*.37f+side*R(-.21f,.21f)).normalized;
-                    Color tint = baseHue*R(.81f,1.18f)*Mathf.Lerp(.53f,1.25f,(y+1)*.5f);
+                    float lobe=Mathf.Sin(twist+outDir.x*4.7f+outDir.z*2.9f)*Mathf.Cos(y*6.7f);
+                    float scale=radius*R(.305f,.60f);
+                    float distance=R(.31f,1.12f)+.26f*lobe;
+                    var p=center+Vector3.Scale(outDir,stretch)*distance*radius;
+                    // Turn the outer twigs outward, keeping their bases inside the crown.
+                    float reach=Mathf.SmoothStep(0,1,(distance-.62f)*2);
+                    rise=Vector3.Slerp(rise,outDir,.67f*reach);
+                    p-=outDir*(scale*reach*.35f);
+                    var n=(outDir+up*.52f+side*R(-.19f,.19f)).normalized;
+                    float light=Mathf.Clamp01((p.y-2)*.18f+.28f*y+warmth+.21f*lobe);
+                    Color tint=Color.Lerp(baseHue*new Color(.54f,.77f,1.12f),
+                        baseHue*new Color(1.28f,1.12f,.8f)+new Color(.14f,.081f,.008f),light);
+                    tint*=R(.83f,1.09f);
                     int k=v.Count;
-                    Point(p-rise*scale,n,tint*.8f,.25f,.5f,0);
-                    Point(p-side*scale*.93f,n-side*.28f,tint,.68f,0,.5f);
-                    Point(p+outDir*scale*.4f,n,tint,.63f,.5f,.5f);
-                    Point(p+side*scale*.93f,n+side*.28f,tint*1.09f,.7f,1,.5f);
-                    Point(p+rise*scale+outDir*scale*.32f,n,tint*1.14f,1,.5f,1);
-                    Tri(k,k+1,k+2); Tri(k,k+2,k+3);
-                    Tri(k+1,k+4,k+2); Tri(k+2,k+4,k+3);
+                    // A loose folded twig. Map the entire spray to keep the outer leaves intact.
+                    Point(p-rise*scale-side*scale,n-side*.28f,tint*.78f,.22f,0,0);
+                    Point(p-rise*scale+side*scale,n+side*.28f,tint*.8f,.22f,1,0);
+                    Point(p+rise*scale+side*scale,n+side*.28f,tint*1.08f,.92f,1,1);
+                    Point(p+rise*scale-side*scale,n-side*.28f,tint*1.1f,.95f,0,1);
+                    Point(p+outDir*scale*(.39f-.26f*reach),n,tint,.58f,.5f,.5f);
+                    Tri(k,k+1,k+4); Tri(k+1,k+2,k+4);
+                    Tri(k+2,k+3,k+4); Tri(k+3,k,k+4);
                 }
             }
-            var knee = new Vector3(R(-.25f,.25f),1.8f,R(-.22f,.22f));
-            var fork = knee+new Vector3(R(-.4f,.4f),1.3f,R(-.42f,.42f));
-            Limb(Vector3.zero,knee,.4f,.24f);
-            Limb(knee,fork,.26f,.18f);
-            for(int i=0;i<6;i++) Limb(up*.56f,Rad(i*1.047f)*R(.6f,1.04f),.2f,.058f);
-            for(int i=0;i<11;i++)
+            Vector3 knee=new(R(-.22f,.22f),1.67f,R(-.21f,.21f));
+            Vector3 fork=knee+new Vector3(R(-.47f,.47f),1.39f,R(-.4f,.4f));
+            Limb(Vector3.zero,knee,.39f,.235f);
+            Limb(knee-up*.115f,fork,.244f,.149f);
+            for(int i=0;i<7;i++) Limb(up*.55f,Rad(i*.898f)*R(.52f,.97f),.18f,.044f);
+            for(int i=0;i<12;i++)
             {
                 Vector3 dir=Rad(i*2.39996f);
-                Vector3 start=Vector3.Lerp(knee,fork,Mathf.Min(1,i*.22f));
-                Vector3 branch=start+dir*R(.67f,1.31f)+up*R(.54f,1.22f);
-                Vector3 end=branch+dir*(1.15f-i*.08f)+up*(.5f+i*.17f);
-                Limb(start,branch,.155f,.09f);
-                Limb(branch,end,.1f,.032f);
-                Spray(end,R(1.16f,1.82f));
+                Vector3 lateral=Vector3.Cross(dir,up);
+                Vector3 start=Vector3.Lerp(knee,fork,Mathf.Min(1,i*.19f));
+                Vector3 branch=start+dir*R(.63f,1.16f)+up*R(.57f,1.19f);
+                Vector3 end=branch+dir*(1.23f-i*.071f)+up*(.51f+i*.139f);
+                Limb(start-dir*.08f,branch,.144f,.079f);
+                Limb(branch-dir*.06f,end,.087f,.031f);
+                Spray(end,R(1.03f,1.46f),75,0);
+                for(int j=-1;j<=1;j+=2)
+                {
+                    Vector3 node=Vector3.Lerp(branch,end,R(.12f,.72f));
+                    Vector3 twig=node+lateral*(j*R(.58f,1.26f))+dir*R(.19f,.78f)+up*R(.08f,.92f);
+                    Limb(node,twig,.053f,.012f);
+                    Spray(twig,R(.64f,1.03f),35,R(-.18f,.29f));
+                }
             }
-            Spray(fork+up*2.94f,1.88f);
-            Spray(new Vector3(1.2f,.32f,.7f),.91f);
-            Spray(new Vector3(-.64f,.16f,.43f),.68f);
+            Spray(fork+up*2.84f,1.36f,88,.12f);
+            Spray(new Vector3(1.2f,.32f,.7f),.91f,70,.11f);
+            Spray(new Vector3(-.64f,.16f,.43f),.68f,56,.15f);
             var mesh = new Mesh {name="Orchard maple "+seed};
             mesh.SetVertices(v); mesh.SetNormals(normals); mesh.SetColors(colors); mesh.SetUVs(0,uv); mesh.SetTriangles(tris,0);
             mesh.UploadMeshData(true);
@@ -195,6 +280,8 @@ namespace SmokeYourHeartOut
             foreach(var mesh in _trees) Destroy(mesh);
             Destroy(_material);
             Destroy(_sprig);
+            Destroy(_leaves);
+            Destroy(_drift);
         }
     }
 }
