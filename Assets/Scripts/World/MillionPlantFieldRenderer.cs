@@ -24,6 +24,7 @@ namespace SmokeYourHeartOut
         private Vector4[] _plantData;
         private CanopyLight _canopy;
         private DistantRows _distance;
+        internal DistantRows Survey => _distance;
         private Mesh _mesh;
         private Bounds _bounds;
         private FarmWorld _world;

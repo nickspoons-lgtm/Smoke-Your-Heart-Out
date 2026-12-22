@@ -11,6 +11,7 @@ namespace SmokeYourHeartOut
         public bool PauseOpen => _pauseRoot != null && _pauseRoot.activeSelf;
 
         private Canvas _canvas;
+        private FieldChart _chart;
         private Font _font;
         private GameObject _titleRoot, _hudRoot, _shopRoot, _pauseRoot, _endingRoot;
         private Text _dayText, _objectiveText, _resourcesText, _vibesText, _toastText, _adrenalineText, _endingStats;
@@ -71,6 +72,12 @@ namespace SmokeYourHeartOut
                 else TogglePause();
             }
 
+            if (!_intro && !_ending && _hudRoot.activeSelf)
+            {
+                bool show=Input.GetKey(KeyCode.M) && !game.Paused;
+                if (show && !_chart) _chart=FieldChart.Create(_hudRoot.transform);
+                if (_chart) _chart.gameObject.SetActive(show);
+            }
             if (Time.unscaledTime >= _nextReadoutRefresh)
             {
                 _nextReadoutRefresh = Time.unscaledTime + .1f;
@@ -209,7 +216,7 @@ namespace SmokeYourHeartOut
             _bongWidget = CreateEquipmentWidget(belt.transform, 1, "2   Bong", Palette.Sky);
             _pressWidget = CreateEquipmentWidget(belt.transform, 2, "F   Press", Palette.Orange);
             _rigWidget = CreateEquipmentWidget(belt.transform, 3, "Q   Dab rig", Palette.Purple);
-            FieldText(hud,"Movement",21,Palette.Cream,.79f,.1f,.975f,.14f, TextAnchor.MiddleRight).text = "Space   Jump       Shift   Run";
+            FieldText(hud,"Movement",21,Palette.Cream,.79f,.1f,.975f,.14f, TextAnchor.MiddleRight).text = "M   Map      Space   Jump      Shift   Run";
 
             GameObject adrenaline = CreatePanel("Adrenaline", _hudRoot.transform, Palette.WithAlpha(Palette.Orange, .94f), new Vector2(.38f, .89f), new Vector2(.62f, .94f), Vector2.zero, Vector2.zero);
             _adrenalineText = CreateText("Adrenaline Text", adrenaline.transform, "ADRENALINE  15.0s", 18, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0, 0), new Vector2(1, 1));

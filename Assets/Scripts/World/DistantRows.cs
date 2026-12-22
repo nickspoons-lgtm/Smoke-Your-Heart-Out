@@ -10,6 +10,56 @@ namespace SmokeYourHeartOut
         const int Tile = 25;
         const int Across = FarmWorld.PlantsPerRow / Tile;
         const int Down = FarmWorld.CropRows / Tile;
+        internal const int Scale=5, Width=FarmWorld.PlantsPerRow/Scale, Height=FarmWorld.CropRows/Scale;
+        internal readonly byte[] cover = new byte[Width*Height];
+        internal int Revision { get; private set; }
+        static int Patch(int index) => index / (FarmWorld.PlantsPerRow*Scale) * Width
+            + index % FarmWorld.PlantsPerRow / Scale;
+
+        // The nearest remaining root can be in a different row or across a large
+        // cleared area. Visit the closest occupied block first, then only blocks
+        // whose lower distance bound beats the best actual root so far.
+        internal bool FindStanding(Vector3 eye, out Vector3 target)
+        {
+            const float dx=MillionPlantFieldRenderer.SpacingX, dz=MillionPlantFieldRenderer.SpacingZ;
+            const int columns=FarmWorld.PlantsPerRow;
+            float x=eye.x/dx+(columns-1)*.5f, z=(eye.z-FarmWorld.RowStart)/dz;
+            float Bound(int i)
+            {
+                int c=i%Across*Tile, r=i/Across*Tile;
+                float u=(x-Mathf.Clamp(x,c,c+Tile-1))*dx, v=(z-Mathf.Clamp(z,r,r+Tile-1))*dz;
+                return u*u+v*v;
+            }
+            int first=-1, index=-1;
+            float best=float.PositiveInfinity;
+            for(int i=0;i<occupied.Length;i++)
+            {
+                if(occupied[i]==0) continue;
+                float d=Bound(i);
+                if(d<best) { first=i; best=d; }
+            }
+            target=default;
+            if(first<0) return false;
+            best=float.PositiveInfinity;
+            for(int j=-1;j<occupied.Length;j++)
+            {
+                int tile=j<0?first:j;
+                if(j==first || occupied[tile]==0 || Bound(tile)>best) continue;
+                int start=tile/Across*Tile*columns+tile%Across*Tile;
+                for(int row=0;row<Tile;row++)
+                for(int col=0;col<Tile;col++)
+                {
+                    int i=start+row*columns+col;
+                    if((alive[i>>5]&(1u<<(i&31)))==0) continue;
+                    float u=(i%columns-x)*dx, v=(i/columns-z)*dz, d=u*u+v*v;
+                    if(d<best) { best=d; index=i; }
+                }
+            }
+            if(index<0) return false;
+            target=new Vector3((index%columns-(columns-1)*.5f)*dx,0,FarmWorld.RowStart+index/columns*dz);
+            return true;
+        }
+
         readonly uint[] alive = new uint[(GameData.Goal+31)/32];
         readonly int[] occupied = new int[Across*Down];
         readonly Vector4[] tiles = new Vector4[Across*Down];
@@ -36,6 +86,7 @@ namespace SmokeYourHeartOut
                 if(MillionPlantFieldRenderer.IsGoldenIndex(i)) rare[n++]=i;
                 alive[i>>5]|=1u<<(i&31);
                 occupied[Block(i)]++;
+                cover[Patch(i)]++;
             }
             projection=new Material(Resources.Load<Shader>("Shaders/DistantRows"));
             projection.SetBuffer("_Living",living);
@@ -112,6 +163,8 @@ namespace SmokeYourHeartOut
         {
             alive[index>>5]&=~(1u<<(index&31));
             occupied[Block(index)]--;
+            cover[Patch(index)]--;
+            Revision++;
             changed=true;
         }
 

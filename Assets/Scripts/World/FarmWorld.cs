@@ -18,6 +18,8 @@ namespace SmokeYourHeartOut
         public readonly List<PlantController> Plants = new();
         private Material _leaf, _stem, _bud, _soil, _furrow, _path, _wood, _barn, _barnDark, _metal, _cream, _glass, _rubber, _tractorPaint, _equipmentEnamel;
         private TractorController _tractor;
+        internal TractorController Tractor => _tractor;
+        internal DistantRows Survey => _millionField?.Survey;
         private MillionPlantFieldRenderer _millionField;
         private byte[] _harvestBits;
 
