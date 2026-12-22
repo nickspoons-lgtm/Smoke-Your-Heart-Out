@@ -2,6 +2,8 @@
 
 One million plants. One sunset. Clear the evidence before the cops arrive in this single-player 3D farming game.
 
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.2.0/SmokeYourHeartOut-Windows-x64.zip)
+
 ## Download and play on Windows
 
 1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.2.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives only contain the page files.
@@ -26,5 +28,20 @@ Hold **B** to travel to the red barn. Press **Tab** at the doors to open Farm Su
 
 Progress saves locally every 30 seconds during play and on normal exit. To report a bug, open an issue with what happened, what you were doing and a screenshot if possible.
 
-![Pitchfork in the sunset field](Field.png)
-![Farm Supply at the red barn](Barn.png)
+## Screenshots
+
+Click any screenshot for the full view. These are in-engine previews, some with the HUD hidden. The field lighting is still in development.
+
+![Sunset over the barn, farmhouse and roadside workshop](screenshots/homestead.png)
+
+| Harvesting with the pitchfork | Rolling in the field |
+| --- | --- |
+| ![Pitchfork sweeping the crop](Field.png) | ![Rolling a joint at sunset](screenshots/roll.png) |
+| **Tractor by the workshop** | **Pickup on the farm lane** |
+| ![Front loader parked by the workshop](screenshots/loader.png) | ![The pickup truck outside the barn](screenshots/pickup.png) |
+| **Farm Supply** | **Upgrades at the counter** |
+| ![Farm Supply at the red barn](Barn.png) | ![Open upgrade ledger](screenshots/shop.png) |
+| **The press** | **Dab rig** |
+| ![Lever and gauge on the press](screenshots/press.png) | ![Glass rig against the mountains](screenshots/rig.png) |
+
+![Glass bong in the field at sunset](screenshots/glass.png)
