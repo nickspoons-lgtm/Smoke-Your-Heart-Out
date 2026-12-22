@@ -174,6 +174,7 @@ namespace SmokeYourHeartOut
                 _travelHeld = 0;
                 return;
             }
+            if(Input.GetKeyDown(KeyCode.C)) game.CycleReserve();
             if(Input.GetKeyDown(KeyCode.V)) game.ToggleRoller();
             var truck=game.World.Pickup;
             if(truck && (truck.Driving || (Input.GetKeyDown(KeyCode.G) && truck.Near(transform.position))))

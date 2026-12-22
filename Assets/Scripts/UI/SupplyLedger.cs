@@ -59,6 +59,14 @@ namespace SmokeYourHeartOut
             _stockArt[_inspected].AnimateTool(phase>1?-1:phase,false,_inspected==1);
         }
 
+        static string RollerTip(int rank)=>rank switch
+        {
+            1=>"V toggles the machine at the barn. It runs anywhere on the farm.",
+            2 or 4 or 6=>$"C lets you keep up to {rank*25/2}% of your crate as loose bud.",
+            8=>"C can reserve one batch for a press or bong you own.",
+            _=>"V toggles rolling. C cycles reserves. Hand rolling can still use reserved bud."
+        };
+
         void ExplainSupply(GameManager game)
         {
             if(_receiptUntil>Time.unscaledTime)return;
@@ -96,7 +104,7 @@ namespace SmokeYourHeartOut
             string joints=$"Your case holds {pack:N0} joints. Upgrade the case for a full batch.";
             _receipt.text=type switch
             {
-                UpgradeType.AutoRoller=>GameManager.AutoBatch(next)>pack?joints:"Rolls automatically until the case fills. Press V to pause or resume.",
+                UpgradeType.AutoRoller=>RollerTip(next),
                 UpgradeType.Truck=>level==0?"Press G beside the green pickup by the barn. It parks here on reload.":"Each engine upgrade improves top speed, acceleration and steering.",
                 UpgradeType.Lungs=>GameManager.LungBatch(next)>pack?joints:"Select joints with 1. Hold the left mouse button to smoke.",
                 UpgradeType.Rolling=>GameManager.RollBatch(next)>pack && pack<=crate?joints:
@@ -213,7 +221,7 @@ namespace SmokeYourHeartOut
             else game.BuyUpgrade(Product(item));
             int cost=before-game.Data.vibes;
             if(cost>0)
-                _receipt.text=item==13 ? "Auto roller fitted. Press V to switch it on or off."
+                _receipt.text=item==13 ? RollerTip(game.Data.autoRoller)
                     : item==12 ? "Press G at the green pickup beside the barn."
                     : item==Ticket ? "One round trip added. Hold B from the field."
                     : item==Boost && game.PermaBaco ? "Perma Baco is active for the rest of this farm."

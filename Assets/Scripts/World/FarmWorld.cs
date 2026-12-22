@@ -37,6 +37,7 @@ namespace SmokeYourHeartOut
             BuildBarnyard();
             PressTable = new GameObject("Barn press bench").AddComponent<BarnPress>();
             PressTable.Build(transform, SupplyDoor + new Vector3(-3.18f,0,1.64f));
+            gameObject.AddComponent<RollingBench>().Build(SupplyDoor+new Vector3(3f,0,1.4f));
             BuildFieldInfrastructure();
             BuildBoundary();
             BuildHorizon();

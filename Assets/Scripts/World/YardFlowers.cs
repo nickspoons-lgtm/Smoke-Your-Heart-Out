@@ -21,7 +21,7 @@ namespace SmokeYourHeartOut
         {
             foliage = new Material(Resources.Load<Shader>("Orchard")) { name="Porch garden",mainTexture=Texture2D.whiteTexture };
             Bed(-41.2f,-12.97f,4,.6f,.49f);
-            Bed(-32,-14.18f,3.7f,.88f,.63f);
+            Bed(-30.91f,-14.18f,1.62f,.88f,.63f);
             Bed(-28.6f,-15.7f,2,.8f,.87f);
             Flush("Barn marigolds");
             Bed(-46,-19.4f,3,1.8f,.86f);

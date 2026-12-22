@@ -22,6 +22,7 @@ namespace SmokeYourHeartOut
         public int truck;
         public int autoRoller;
         public bool rollerOff;
+        public int rollerReserve;
         public int lungs;
         public int rolling;
         public int harvesting;

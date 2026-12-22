@@ -2,11 +2,11 @@
 
 4,200,000 plants. One sunset. Clear the evidence before the cops arrive in this single-player 3D farming game.
 
-[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.29.0/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.30.0/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.29.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.30.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to start or continue. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -21,7 +21,7 @@ Walk to the red barn and press Tab by the doors to open Farm Supply. Hold E to h
 
 - Buy barn tickets for 12 vibes each. Hold B in the field to use one ticket. Hold B at the barn to return to the same spot during that session.
 - Buy the green farm truck for 300 vibes. Press G beside it to get in. Drive with WASD, look around with the mouse and brake with Space. Stop and press G to get out. The truck parks by the barn when you reload. Three upgrades improve speed, acceleration and steering.
-- The 60-vibe auto roller runs while you play. Press V to pause it and keep loose bud for the bong or press. Upgrade through eight levels. A full case stops the roller.
+- The 60-vibe auto roller runs while you play. Press V to pause it and keep loose bud for the bong or press. Upgrade through eight levels. A full case stops the roller. Press C to cycle the loose bud reserve. Levels 2, 4 and 6 unlock 25%, 50% and 75% of crate capacity. Level 8 can reserve one batch for your press or bong if you own it. Manual rolling still uses reserved bud.
 - Rush tobacco lasts 15 seconds. Baco boost upgrades extend it to 30, 60 and 120 seconds. Perma Baco keeps it on permanently.
 - The original music is free to use in streams and videos, including monetized ones. No credit required.
 
@@ -43,6 +43,10 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 [Art credits](Assets/ThirdParty/NOTICE.md) · [Farm assets](Assets/ThirdParty/PixelModernFarm/README.md) · [Glassware references](Docs/GlassReferences.md)
 
 ## Screenshots
+
+![Barn equipment](screenshots/benches.png)
+
+![Auto roller](screenshots/autoroller.png)
 
 ![Sunset](screenshots/peach.png)
 

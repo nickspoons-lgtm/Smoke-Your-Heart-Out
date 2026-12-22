@@ -18,7 +18,7 @@ namespace SmokeYourHeartOut
         private Text _jointWidget, _bongWidget, _pressWidget, _rigWidget;
         private readonly FieldIllustration[] _icons = new FieldIllustration[4];
         private bool _goldenPaper;
-        private Text _rollerStatus;
+        private Text _rollerStatus, _reserveStatus;
         private Image _rollFill;
         private Text _supplyLabel, _driveHint, _moveKeys, _workKeys;
         private GameObject _belt, _reticle;
@@ -93,6 +93,7 @@ namespace SmokeYourHeartOut
                 _nextReadoutRefresh = Time.unscaledTime + .1f;
                 UpdateReadouts(game);
             }
+            if(game.Data.autoRoller>0) _rollFill.rectTransform.anchorMax=new(game.AutoProgress,1);
             UpdateFeedback();
         }
 
@@ -235,6 +236,7 @@ namespace SmokeYourHeartOut
             _pressWidget = CreateEquipmentWidget(belt.transform, 2, "F   Press", Palette.Orange);
             _rigWidget = CreateEquipmentWidget(belt.transform, 3, "Q   Dab rig", Palette.Purple);
             _rollerStatus=FieldText(hud,"Auto roller",24,Palette.Cream,.025f,.79f,.34f,.843f);
+            _reserveStatus=FieldText(hud,"Bud reserve",24,Palette.Cream,.025f,.738f,.375f,.78f);
             var rollerTrack=CreateImage("Roller track",hud,Palette.Ink,new(.026f,.783f),new(.17f,.79f),default,default);
             _rollFill=CreateImage("Roller advance",rollerTrack.transform,Palette.Gold,Vector2.zero,Vector2.one,default,default);
             _driveHint=FieldText(hud,"Pickup controls",31,Palette.Gold,.168f,.143f,.832f,.201f,TextAnchor.MiddleCenter);
@@ -321,11 +323,13 @@ namespace SmokeYourHeartOut
             if(d.autoRoller>0)
             {
                 string status=d.rollerOff?"Off":d.joints+d.goldenJoints>=game.JointCapacity?"Case full":
-                    load==0?"Awaiting bud":$"{GameManager.AutoBatch(d.autoRoller):N0} every {GameManager.AutoInterval(d.autoRoller):0.##} s";
+                    load==0?"Awaiting bud":game.RollerSupply==0?"Reserve reached":$"{GameManager.AutoBatch(d.autoRoller):N0} every {GameManager.AutoInterval(d.autoRoller):0.##} s";
                 _rollerStatus.text=$"V   Auto roller    /    {status}";
-                _rollFill.rectTransform.anchorMax=new(game.AutoProgress,1);
+                _reserveStatus.text=d.autoRoller<2?"":game.ReservedBud==0?"C   Reserve    /    None":
+                    $"C   {game.ReserveLabel} reserve    /    {Mathf.Min(d.bud,game.ReservedBud):N0} of {game.ReservedBud:N0}";
+                _rollFill.color=game.RollerRunning?Palette.Gold:Palette.Cream;
             }
-            else _rollerStatus.text="";
+            else _rollerStatus.text=_reserveStatus.text="";
             _pocket.text = $"Bud   {load:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "") + (full?"    FULL":"");
             _crateMeter.Meter(load,game.HarvestCapacity,full);
             _pocket.color = full ? Palette.Gold : Color.white;

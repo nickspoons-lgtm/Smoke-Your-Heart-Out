@@ -125,6 +125,37 @@ namespace SmokeYourHeartOut
         public static int AutoBatch(int level)=>level switch {0=>0,1=>1,2=>2,3=>6,4=>16,5=>48,6=>128,7=>512,_=>2048};
         public static float AutoInterval(int level)=>level switch {1=>6,2=>4,3=>2.5f,4=>1.6f,5=>1.2f,6=>.85f,7=>.55f,_=>.36f};
         public float AutoProgress { get; private set; }
+        public int LastAutoBatch { get; private set; }
+        // Options 1–3 protect a fraction of the crate. Tool modes follow live upgrades.
+        bool HasReserve(int option)=>option switch
+        {
+            0=>true, 1 or 2 or 3=>Data.autoRoller>=2*option,
+            4=>Data.autoRoller>=8 && Data.press>0,
+            5=>Data.autoRoller>=8 && Data.bong>0, _=>false
+        };
+        int ReserveMode=>HasReserve(Data.rollerReserve)?Data.rollerReserve:0;
+        public int ReservedBud=>Mathf.Min(HarvestCapacity,ReserveMode switch
+        {
+            4=>PressBatch(Data.press),5=>BongBatch(Data.bong),
+            _=>HarvestCapacity*ReserveMode/4
+        });
+        public string ReserveLabel=>ReserveMode switch
+        {
+            0=>"None",4=>"Press",5=>"Bong",_=>$"{ReserveMode*25}%"
+        };
+        public void CycleReserve()
+        {
+            if(Data.autoRoller<2)return;
+            int next=ReserveMode;
+            do { next=(next+1)%6; } while(!HasReserve(next));
+            Data.rollerReserve=next;
+            HUD.Toast(next==0?"Auto roller can use all bud":$"Keeping {ReservedBud:N0} loose bud   /   {ReserveLabel}");
+            Notify();
+        }
+        // Only loose ordinary bud feeds the press and bong.
+        public int RollerSupply=>Mathf.Max(0,Data.bud-ReservedBud)+Data.goldenBud;
+        public bool RollerRunning=>Data.autoRoller>0 && !Data.rollerOff && RollerSupply>0 &&
+            Data.joints+Data.goldenJoints<JointCapacity;
         public void ToggleRoller()
         {
             if(Data.autoRoller==0)return;
@@ -135,12 +166,12 @@ namespace SmokeYourHeartOut
         void AdvanceRoller(float dt)
         {
             int level=Data.autoRoller;
-            if(level<=0 || Data.rollerOff || Data.bud+Data.goldenBud==0 ||
-                Data.joints+Data.goldenJoints>=JointCapacity)return;
+            if(!RollerRunning)return;
             AutoProgress+=dt/AutoInterval(level);
             if(AutoProgress<1)return;
             AutoProgress-=1;
-            Pack(AutoBatch(level),out _,out _);
+            Pack(Mathf.Min(AutoBatch(level),RollerSupply),out int count,out int special);
+            LastAutoBatch=count+special;
             Notify();
         }
         void Pack(int limit,out int amount,out int goldenAmount)
