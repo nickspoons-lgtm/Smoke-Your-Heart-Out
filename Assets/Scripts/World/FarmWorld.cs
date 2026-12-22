@@ -446,9 +446,7 @@ namespace SmokeYourHeartOut
             }
             PlaceModel("Scarecrow", "Detailed Field Scarecrow", new Vector3(12f, 0f, -1.92f), Vector3.one * 1.08f, -24f, false);
             PlaceModel("RoundBaler", "Detailed Round Baler", new Vector3(37f, 0f, -15f), Vector3.one, 48f, true);
-            PlaceModel("BaleTrailer", "Detailed Bale Trailer", new Vector3(23.5f, 0f, -14.3f), Vector3.one, 86f, true);
-            for (int i = 0; i < 7; i++)
-                PlaceModel("RoundHayBale", "Detailed Round Hay Bale " + i, new Vector3(14f + (i % 4) * 2.25f, 0f, -20f + (i / 4) * 2.35f), Vector3.one, 90f, true);
+            gameObject.AddComponent<BaleWagon>().Build();
             return true;
         }
 
