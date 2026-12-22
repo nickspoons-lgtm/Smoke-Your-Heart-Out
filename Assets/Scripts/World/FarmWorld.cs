@@ -74,11 +74,13 @@ namespace SmokeYourHeartOut
 
         private void BuildTerrain()
         {
-            Block(transform, "Farm Soil", new Vector3(0, -.4f, FieldDepth*.5f-14f), new Vector3(FieldWidth+40f, .7f, FieldDepth+47f), _soil).isStatic = true;
+            var soil=Block(transform, "Farm Soil", new Vector3(0, -.4f, FieldDepth*.5f-14f), new Vector3(FieldWidth+40f, .7f, FieldDepth+47f), _soil);
+            soil.isStatic=true;
             var pasture = Mat(new Color(.41f,.58f,.19f), 0, _soil.mainTexture as Texture2D, null, new Vector2(530,530));
-            Block(transform,"Pasture beyond the fences",new Vector3(0,-.59f,FieldDepth*.5f),new Vector3(FieldWidth+1200,.92f,FieldDepth+1200),pasture);
+            var grass=Block(transform,"Pasture beyond the fences",new Vector3(0,-.59f,FieldDepth*.5f),new Vector3(FieldWidth+1200,.92f,FieldDepth+1200),pasture);
             // Continuous yard apron. WorkedSoil blends in the worn vehicle lane.
-            Block(transform,"Front Lane",new Vector3(0,-.04f,-19.25f),new Vector3(160,.08f,36.5f),_path);
+            var lane=Block(transform,"Front Lane",new Vector3(0,-.04f,-19.25f),new Vector3(160,.08f,36.5f),_path);
+            gameObject.AddComponent<LaneWater>().Setup(_path,soil,grass,lane);
             BuildDistantFurrows();
         }
 

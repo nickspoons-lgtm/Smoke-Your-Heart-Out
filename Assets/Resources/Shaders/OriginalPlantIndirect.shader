@@ -36,7 +36,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
         half _Glossiness;
         half _Metallic;
         float _SwayStrength;
-        half _GoldMode;
+        half _GoldMode, _FarmRain;
         half _PlantPart;
 
         #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
@@ -138,6 +138,11 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             output.Normal = UnpackScaleNormal(tex2D(_BumpMap, surfaceUV), _NormalStrength);
             output.Metallic = _Metallic;
             output.Smoothness = saturate((1 - tex2D(_RoughnessMap, surfaceUV).r) * .5h + _Glossiness * .5h);
+            if(_PlantPart==1)
+            {
+                output.Smoothness=lerp(output.Smoothness,.57,_FarmRain);
+                output.Albedo*=1-.14*_FarmRain;
+            }
             output.Occlusion = tex2D(_OcclusionMap, surfaceUV).r * lerp(.21,.73,heightShade);
             output.Emission = albedo.rgb * (.032h + input.plantHeight * .046h) + _GoldMode * (golden * .16 + sparkle * float3(1, .8, .22));
             float3 ray = input.worldPos - _WorldSpaceCameraPos;

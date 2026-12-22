@@ -25,7 +25,24 @@ Shader "SmokeYourHeartOut/WorkedSoil"
         fixed4 _Color;
         half _NormalStrength, _HeightStrength;
         half _Earth;
-        half _FarmRain;
+        half _FarmRain, _ReflectionStrength;
+        sampler2D _RainMirror;
+        float4x4 _WaterVP;
+
+        float3 Splash(float2 samplePos,float clock)
+        {
+            float2 cell=floor(samplePos);
+            float3 h=frac(float3(cell.xyx)*float3(.1031,.11369,.13787));
+            h+=dot(h,h.yzx+19.19);
+            float3 random=frac((h.xxy+h.yzz)*h.zyx);
+            float2 offset=frac(samplePos)-.5-(random.xy-.5)*.23;
+            float r=length(offset);
+            float t=frac(clock+random.z);
+            float band=r-t*.275;
+            float ripple=(1-smoothstep(.002,.022,abs(band)))*(1-t)*smoothstep(0,.08,t);
+            ripple*=smoothstep(.22,.74,random.x);
+            return float3(offset/max(.001,r)*ripple,ripple);
+        }
         struct Input { float2 uv_MainTex; float3 viewDir; float3 worldPos; };
         void surf(Input input, inout SurfaceOutputStandardSpecular output)
         {
@@ -91,6 +108,30 @@ Shader "SmokeYourHeartOut/WorkedSoil"
                 output.Occlusion *= (.62+.38*crest)*(1-.69*contact);
                 output.Emission = output.Albedo * half3(.17,.24,.26)
                     + half3(.098,.066,.069)*(.78+grain*.54)*(1-_FarmRain*.38)*(1-.71*contact);
+            }
+            UNITY_BRANCH if (_Earth==3 && _ReflectionStrength>.001 && input.worldPos.y>-.002)
+            {
+                float2 p=input.worldPos.xz;
+                float2 warp=float2(sin(p.y*1.28+p.x*.53),sin(p.x*.79-p.y*1.43));
+                float hollows=sin(p.x*1.96+p.y*.88+warp.x)+cos(p.y*2.95+warp.y*1.36);
+                half detail=tex2D(_HeightMap,p*.32).r;
+                float lane=abs(abs(p.y+7+.1*sin(p.x*.42))-.94);
+                float depth=hollows*.24+(.45-detail)*1.09+.29*(1-smoothstep(.12,.42,lane));
+                float water=smoothstep(.23,.43,depth-(1-_FarmRain)*.77)*_ReflectionStrength;
+                float3 ring=Splash(p*2.7,_Time.y*1.15)+Splash(p.yx*2.17+12.73,_Time.y*.87).yxz;
+                float4 projected=mul(_WaterVP,float4(p.x,0,p.y,1));
+                float2 coordMirror=projected.xy/max(.001,projected.w)*.5+.5;
+                float border=max(abs(coordMirror.x-.5),abs(coordMirror.y-.5));
+                water*=(1-smoothstep(.445,.496,border))*(1-smoothstep(14,33,distance(input.worldPos,_WorldSpaceCameraPos)));
+                ring*=1-smoothstep(3,10,distance(input.worldPos,_WorldSpaceCameraPos));
+                float2 wobble=output.Normal.xy*.007+ring.xy*.018+warp*.0017;
+                half3 reflection=tex2D(_RainMirror,coordMirror+wobble).rgb;
+                float facing=normalize(_WorldSpaceCameraPos-input.worldPos).y;
+                half glint=.26+.42*(1-saturate(facing));
+                output.Normal=normalize(lerp(output.Normal,half3(ring.xy*.1,1),water*.97));
+                output.Albedo*=1-water*.8;
+                output.Smoothness=lerp(output.Smoothness,.72,water);
+                output.Emission=lerp(output.Emission,reflection*glint+ring.z*half3(.23,.23,.21),water);
             }
             half shade = CanopyShade(input.worldPos)*(1-.45*_FarmRain);
             half3 shadeTint = lerp(half3(1,1,1),half3(.62,.72,.86),shade);

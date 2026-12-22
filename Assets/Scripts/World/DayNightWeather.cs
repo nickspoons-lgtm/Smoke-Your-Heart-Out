@@ -53,9 +53,9 @@ namespace SmokeYourHeartOut
 
             if (_rain != null && game.Player != null)
             {
-                _rain.transform.position = game.Player.transform.position + Vector3.up * 15f;
+                _rain.transform.position = game.Player.transform.position + Vector3.up * 10f+Vector3.left*1.45f;
                 var emission = _rain.emission;
-                emission.rateOverTime = 520f * cloudCover;
+                emission.rateOverTime = 2060f * cloudCover;
             }
             _weatherTimer -= Time.deltaTime;
             if (_weatherTimer <= 0f)
@@ -78,19 +78,22 @@ namespace SmokeYourHeartOut
         {
             GameObject rain = new("Readable Drizzle"); rain.transform.SetParent(transform);
             _rain = rain.AddComponent<ParticleSystem>();
-            ParticleSystem.MainModule main = _rain.main; main.loop = true; main.playOnAwake = true; main.startLifetime = 1.25f; main.startSpeed = 0f; main.startSize = .52f; main.startColor = Palette.WithAlpha(Palette.Sky, .46f); main.maxParticles = 900; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            ParticleSystem.MainModule main = _rain.main; main.loop = true; main.playOnAwake = true; main.startLifetime = .81f; main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(.011f,.022f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(.8f,.89f,1,.28f),new Color(1,.94f,.82f,.52f));
+            main.maxParticles = 1800; main.simulationSpace = ParticleSystemSimulationSpace.World;
             ParticleSystem.EmissionModule emission = _rain.emission; emission.rateOverTime = 0f;
-            ParticleSystem.ShapeModule shape = _rain.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(34f, 1f, 34f);
-            ParticleSystem.VelocityOverLifetimeModule velocity = _rain.velocityOverLifetime; velocity.enabled = true; velocity.space = ParticleSystemSimulationSpace.World; velocity.y = -18f;
-            ParticleSystemRenderer renderer = _rain.GetComponent<ParticleSystemRenderer>(); renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            Shader shader = Resources.Load<Shader>("PaletteParticles");
-            Material material = new(shader) { name = "Transparent Rain", color = Palette.WhiteModulator, mainTexture = ProceduralArt.RainTexture };
-            if (material.HasProperty("_Mode")) material.SetFloat("_Mode", 2f);
-            if (material.HasProperty("_SrcBlend")) material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-            if (material.HasProperty("_DstBlend")) material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-            if (material.HasProperty("_ZWrite")) material.SetInt("_ZWrite", 0);
-            material.EnableKeyword("_ALPHABLEND_ON"); material.renderQueue = 3000; renderer.material = material;
+            ParticleSystem.ShapeModule shape = _rain.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(28f, .4f, 28f);
+            ParticleSystem.VelocityOverLifetimeModule velocity = _rain.velocityOverLifetime; velocity.enabled = true; velocity.space = ParticleSystemSimulationSpace.World; velocity.y = -13f; velocity.x = 2.1f; velocity.z=.52f;
+            ParticleSystemRenderer renderer = _rain.GetComponent<ParticleSystemRenderer>(); renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.velocityScale=.022f; renderer.lengthScale=1;
+            renderer.sharedMaterial = new Material(Resources.Load<Shader>("RainStreak"));
             _rain.Play();
+        }
+
+        private void OnDestroy()
+        {
+            if(_rain) Destroy(_rain.GetComponent<ParticleSystemRenderer>().sharedMaterial);
         }
     }
 }
