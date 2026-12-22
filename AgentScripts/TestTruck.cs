@@ -1,0 +1,50 @@
+if(!UnityEditor.SessionState.GetBool("SYHO.PreviewOnly",false))throw new System.Exception("Preview only");
+var g=SmokeYourHeartOut.GameManager.Instance;
+var d=g.Data;
+var p=g.Player;
+var t=g.World.Pickup;
+if(!g.HUD.ShopOpen || !g.AtBarn || d.truck!=0 || p.enabled)throw new System.Exception("Use a fresh counter");
+var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+var buttons=(UnityEngine.UI.Button[])g.HUD.GetType().GetField("_upgradeButtons",flags).GetValue(g.HUD);
+var door=t.transform.TransformPoint(new UnityEngine.Vector3(0,.12f,2));
+p.transform.position=door;
+if(!t.Near(door) || t.Toggle(g))throw new System.Exception("Purchase required");
+p.transform.position=g.World.SupplyDoor+UnityEngine.Vector3.forward*4;
+d.vibes=30000;
+for(int i=1;i<=4;i++)
+{
+    int balance=d.vibes;
+    int cost=g.UpgradeCost(SmokeYourHeartOut.UpgradeType.Truck);
+    buttons[12].onClick.Invoke();
+    if(balance-d.vibes!=cost || d.truck!=i)throw new System.Exception("Price "+i);
+}
+if(buttons[12].interactable)throw new System.Exception("Max");
+g.HUD.SetShop(false);
+p.transform.position=door;
+if(!t.Toggle(g))throw new System.Exception("Entry");
+var start=t.transform.position;
+for(int i=0;i<50;i++)t.Drive(g,1,-.65f,false,0,.02f);
+float run=UnityEngine.Vector3.Distance(start,t.transform.position);
+if(run<2 || t.Toggle(g))throw new System.Exception("Drive from parking "+run);
+for(int i=0;i<50;i++)t.Drive(g,0,0,true,0,.02f);
+if(!t.Toggle(g) || t.Driving || !p.GetComponent<UnityEngine.CharacterController>().enabled)throw new System.Exception("Exit");
+t.transform.SetPositionAndRotation(new UnityEngine.Vector3(20,0,20),UnityEngine.Quaternion.Euler(0,-90,0));
+UnityEngine.Physics.SyncTransforms();
+p.transform.position=t.transform.TransformPoint(new UnityEngine.Vector3(0,.12f,2));
+if(!t.Toggle(g))throw new System.Exception("Reentry");
+for(int i=0;i<200;i++)t.Drive(g,1,0,false,0,.02f);
+if(t.Kmh!=108)throw new System.Exception("Top speed "+t.Kmh);
+var wall=UnityEngine.GameObject.CreatePrimitive(UnityEngine.PrimitiveType.Cube);
+wall.transform.localScale=new UnityEngine.Vector3(9,4,.1f);
+wall.transform.position=t.transform.position+UnityEngine.Vector3.forward*8;
+UnityEngine.Physics.SyncTransforms();
+t.Drive(g,1,0,false,0,.5f);
+if(t.Kmh!=0 || t.transform.position.z>wall.transform.position.z-2.6f)throw new System.Exception("Tunneling");
+wall.SetActive(false);
+UnityEngine.Object.Destroy(wall);
+for(int i=0;i<50;i++)t.Drive(g,-1,0,false,0,.02f);
+if(t.Kmh<10)throw new System.Exception("Reverse");
+for(int i=0;i<50;i++)t.Drive(g,0,0,true,0,.02f);
+if(!t.Toggle(g))throw new System.Exception("Exit in field");
+g.SetPaused(true);
+new {d.truck,run,p.transform.position}

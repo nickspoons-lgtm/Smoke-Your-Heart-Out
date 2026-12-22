@@ -15,7 +15,7 @@ for(int trial=1;trial<=max+2;trial++)
         if(!path.Turning) throw new System.Exception("Missing turn");
         var start=path.Position;
         float heading=path.Heading;
-        for(int j=0;path.Turning && j<260;j++)
+        for(int j=0;path.Turning && j<460;j++)
         {
             var last=path.Position;
             path.Move(.105f,level);
@@ -25,7 +25,7 @@ for(int trial=1;trial<=max+2;trial++)
             if(path.Position.z<FarmWorld.RowStart-.001f || path.Position.z>TractorRoute.Last+.001f) throw new System.Exception("Left rows");
         }
         float width=Mathf.Abs(path.Position.z-start.z);
-        if(path.Turning || width<5 || width>1.98f*(4+level) || Mathf.Abs(Mathf.DeltaAngle(heading,path.Heading))<179.9f)
+        if(path.Turning || width<5 || width>1.98f*(level==6?14:level==5?10:4+level) || Mathf.Abs(Mathf.DeltaAngle(heading,path.Heading))<179.9f)
             throw new System.Exception("Turn width/heading "+width+" at "+start);
         widest=Mathf.Max(widest,width);
         turns++;

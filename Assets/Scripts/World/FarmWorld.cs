@@ -400,6 +400,8 @@ namespace SmokeYourHeartOut
         public BarnPress PressTable { get; private set; }
         public Vector3 SupplyDoor { get; private set; } = new(-34,0,-1);
 
+        public OrchardTruck Pickup { get; private set; }
+
         private bool BuildProductionBarnyard()
         {
             if (Resources.Load<GameObject>("Models/PixelModernFarm/MachineryShed") == null) return false;
@@ -410,7 +412,7 @@ namespace SmokeYourHeartOut
             Granary.Build(transform,new Vector3(-49.3f,0,-23));
             PlaceModel("MachineryShed", "Production Equipment Workshop", new Vector3(-19f, 0f, -22f), Vector3.one * 1.12f, 180f, true);
             Farmhouse.Build(transform,new Vector3(-61,0,-23.6f));
-            OrchardTruck.Park(transform,new Vector3(-27.06f,0f,-12.97f));
+            Pickup=OrchardTruck.Park(transform,new Vector3(-27.06f,0f,-12.97f));
             var loader=new GameObject("Parked Loader Tractor").transform;
             loader.SetParent(transform,false);
             loader.localPosition=new(-13.42f,0,-14.83f);
@@ -568,7 +570,7 @@ namespace SmokeYourHeartOut
         private void BuildLighting()
         {
             GameObject sun = new("Sun"); sun.transform.SetParent(transform); sun.transform.rotation = Quaternion.Euler(12f, 193f, 0);
-            Light light = sun.AddComponent<Light>(); light.type = LightType.Directional; light.intensity = 1.08f; light.color = Color.Lerp(Palette.Orange, Palette.Sun, .72f); light.useColorTemperature = true; light.colorTemperature = 3900f; light.shadows = LightShadows.Soft; light.shadowStrength = .82f; light.shadowBias = .035f; light.shadowNormalBias = .22f;
+            Light light = sun.AddComponent<Light>(); light.type = LightType.Directional; light.intensity = .965f; light.color = new Color(1f,.764f,.546f); light.useColorTemperature = true; light.colorTemperature = 3900f; light.shadows = LightShadows.Soft; light.shadowStrength = .82f; light.shadowBias = .035f; light.shadowNormalBias = .22f;
             RenderSettings.sun = light;
             // Cool skylight keeps shaded leaves legible without a second set of cast shadows.
             var fill = new GameObject("Valley skylight").AddComponent<Light>();
@@ -576,20 +578,20 @@ namespace SmokeYourHeartOut
             fill.transform.localRotation = Quaternion.Euler(54, 331, 0);
             fill.type = LightType.Directional;
             fill.shadows = LightShadows.None;
-            fill.color = new Color(.87f, .93f, 1f);
-            fill.intensity = .87f;
+            fill.color = new Color(.945f, .898f, .94f);
+            fill.intensity = .795f;
             fill.renderMode = LightRenderMode.ForcePixel;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Color.Lerp(Palette.SkyNight, Palette.Purple, .28f);
             RenderSettings.ambientEquatorColor = Color.Lerp(Palette.Purple, Palette.Orange, .42f);
             RenderSettings.ambientGroundColor = Color.Lerp(Palette.Ink, Palette.Soil, .24f);
-            RenderSettings.ambientIntensity = .54f;
+            RenderSettings.ambientIntensity = .50f;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 52f; RenderSettings.fogEndDistance = 870f; RenderSettings.fogColor = DayNightWeather.ValleyHaze;
             Shader skyShader = Resources.Load<Shader>("FarmSky");
             if (skyShader != null)
             {
                 Material sky = new(skyShader) { name = "Palette Farm Sky" };
-                sky.SetColor("_TopColor", Color.Lerp(Palette.SkyNight, Palette.Purple, .16f)); sky.SetColor("_MidColor", Color.Lerp(Palette.Purple, Palette.SkyNight, .32f)); sky.SetColor("_HorizonColor", Color.Lerp(Palette.Orange, Palette.Cream, .34f)); sky.SetColor("_GroundColor", Color.Lerp(Palette.Hill, Palette.Soil, .38f)); sky.SetColor("_CloudColor", Color.Lerp(Palette.Cream, Palette.Gold, .28f)); sky.SetColor("_SunColor", Color.Lerp(Palette.Gold, Palette.Cream, .62f)); sky.SetFloat("_Exposure", 1.04f);
+                sky.SetColor("_TopColor", Color.Lerp(Palette.SkyNight, Palette.Purple, .16f)); sky.SetColor("_MidColor", Color.Lerp(Palette.Purple, Palette.SkyNight, .32f)); sky.SetColor("_HorizonColor", new Color(1f,.715f,.464f)); sky.SetColor("_GroundColor", Color.Lerp(Palette.Hill, Palette.Soil, .38f)); sky.SetColor("_CloudColor", Color.Lerp(Palette.Cream, Palette.Gold, .28f)); sky.SetColor("_SunColor", Color.Lerp(Palette.Gold, Palette.Cream, .62f)); sky.SetFloat("_Exposure", .94f);
                 sky.SetTexture("_Billows", Resources.Load<Texture2D>("Textures/SunsetBillows"));
                 sky.SetTexture("_Valley", Resources.Load<Texture2D>("Textures/ApricotValley"));
                 RenderSettings.skybox = sky;

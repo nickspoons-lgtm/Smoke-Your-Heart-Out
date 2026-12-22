@@ -25,16 +25,22 @@ namespace SmokeYourHeartOut
             if (_rightSleeve) Destroy(_rightSleeve);
             _roll?.Dispose();
             _shears?.Dispose();
+            _saw?.Dispose();
             if (_tipSmoke != null) Destroy(_tipSmoke.sharedMaterial);
             if (_lagoon != null) Destroy(_lagoon);
             if (_orchid != null) Destroy(_orchid);
             if (_emberHeat != null) Destroy(_emberHeat);
+            if (_jointPaperMaterial) Destroy(_jointPaperMaterial);
+            if (_goldJointMaterial) Destroy(_goldJointMaterial);
+            if (_char) Destroy(_char.GetComponent<Renderer>().sharedMaterial);
+            if (_filter) Destroy(_filter.GetComponent<Renderer>().sharedMaterial);
         }
 
         private Transform _leftArm, _rightArm, _joint, _ember;
         private Transform _bongProp, _bongBubbleA, _bongBubbleB, _bongBubbleC;
         private Transform _rigProp, _rigBanger, _rigVapor, _rigCarbCap;
-        private Vector3 _leftArmHome, _rightArmHome, _jointHomeScale, _emberHomeScale;
+        private Vector3 _leftArmHome, _rightArmHome;
+        private Transform _char, _filter;
         private FarmerHand _leftHand, _rightHand;
         private Material _handPaint, _denim;
         private Mesh _leftSleeve, _rightSleeve;
@@ -51,6 +57,7 @@ namespace SmokeYourHeartOut
         private static float RollTime(GameData d) => Mathf.Max(.13f,.9f/(1+d.rolling*.35f));
         private static float DrawTime(GameData d) => Mathf.Max(.16f,1.05f/(1+d.lungs*.35f));
         private PruningShears _shears;
+        private ChainSaw _saw;
         private float _cutDuration = .38f;
         private bool _cutPending;
         private Vector3 _rowPosition = new(0,.12f,.45f);
@@ -58,18 +65,23 @@ namespace SmokeYourHeartOut
         private float _rowPitch;
         private float _travelHeld;
         private bool _travelLatch;
+        public bool ReturnReady { get; private set; }
         public float TripProgress => Mathf.Clamp01(_travelHeld / .85f);
 
         internal void Travel(GameManager game)
         {
             if (!game.Started || game.Paused || game.RaidActive) return;
             bool returning = game.AtBarn;
+            if (returning && !ReturnReady) { game.HUD.Toast("Walk to the field. Tickets start from your row."); return; }
             if (!returning)
             {
+                if (game.Data.barnTickets < 1) { game.HUD.Toast("Buy a barn ticket at Farm Supply first."); return; }
+                game.Data.barnTickets--;
                 _rowPosition = transform.position;
                 _rowRotation = transform.rotation;
                 _rowPitch = _pitch;
             }
+            ReturnReady = !returning;
             _controller.enabled = false;
             transform.SetPositionAndRotation(returning ? _rowPosition : game.World.SupplyDoor + new Vector3(0,.12f,5.4f),
                 returning ? _rowRotation : Quaternion.Euler(0,180,0));
@@ -79,6 +91,7 @@ namespace SmokeYourHeartOut
             View.localRotation = Quaternion.Euler(_pitch,0,0);
             _cutPending = false;
             _harvestAnimation = 0;
+            game.Notify();
             game.HUD.Toast(returning ? "Back in the field" : "TAB to shop    Press table on the right    Hold B to return");
         }
 
@@ -161,8 +174,27 @@ namespace SmokeYourHeartOut
                 _travelHeld = 0;
                 return;
             }
+            if(Input.GetKeyDown(KeyCode.V)) game.ToggleRoller();
+            var truck=game.World.Pickup;
+            if(truck && (truck.Driving || (Input.GetKeyDown(KeyCode.G) && truck.Near(transform.position))))
+            {
+                _travelHeld=0;
+                if(Input.GetKeyDown(KeyCode.G))
+                {
+                    if(truck.Toggle(game))
+                    {
+                        _handsRoot.gameObject.SetActive(!truck.Driving);
+                        _cutPending=false;
+                        _harvestAnimation=_rollAnimation=_smokeAnimation=_dabAnimation=_verticalVelocity=0;
+                        _pitch=0;
+                    }
+                }
+                else if(truck.Driving)truck.Drive(game,Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"),
+                    Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime);
+                return;
+            }
             if (!Input.GetKey(KeyCode.B)) { _travelHeld = 0; _travelLatch = false; }
-            else if (!_travelLatch)
+            else if (!_travelLatch && (game.AtBarn ? ReturnReady : game.Data.barnTickets > 0))
             {
                 _travelHeld += Time.deltaTime;
                 if (TripProgress >= 1)
@@ -179,7 +211,7 @@ namespace SmokeYourHeartOut
             transform.Rotate(Vector3.up * mouseX); _pitch = Mathf.Clamp(_pitch - mouseY, -82f, 82f); View.localRotation = Quaternion.Euler(_pitch,0,0);
 
             Vector3 input = _travelHeld > 0 ? Vector3.zero : new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")); input = Vector3.ClampMagnitude(input,1f);
-            float speed = (Input.GetKey(KeyCode.LeftShift) ? 8.5f : 5.3f) * (game.AdrenalineSeconds > 0 ? 1.65f : 1f);
+            float speed = (Input.GetKey(KeyCode.LeftShift) ? 8.5f : 5.3f) * (game.Boosted ? 1.65f : 1f);
             Vector3 move = transform.TransformDirection(input) * speed;
             if (_controller.isGrounded)
             {
@@ -198,9 +230,9 @@ namespace SmokeYourHeartOut
                 _handsRoot.localRotation = Quaternion.Slerp(_handsRoot.localRotation, Quaternion.Euler(mouseY * .18f, mouseX * -.2f, input.x * -2.5f), Time.deltaTime * 10f);
                 UpdateHandAnimation();
             }
-            Camera camera = View.GetComponent<Camera>(); camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, game.AdrenalineSeconds > 0 ? 84f : (speed > 7f ? 77f : 72f), Time.deltaTime * 6f);
+            Camera camera = View.GetComponent<Camera>(); camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, game.Boosted ? 84f : (speed > 7f ? 77f : 72f), Time.deltaTime * 6f);
 
-            _actionCooldown -= Time.deltaTime * (game.AdrenalineSeconds > 0 ? 1.5f : 1f);
+            _actionCooldown -= Time.deltaTime * (game.Boosted ? 1.5f : 1f);
             if (Input.GetKeyDown(KeyCode.Alpha1)) game.SelectSmokeTool(SmokeTool.Joint);
             if (Input.GetKeyDown(KeyCode.Alpha2)) game.SelectSmokeTool(SmokeTool.Bong);
             if (_actionCooldown <= 0f)
@@ -230,7 +262,7 @@ namespace SmokeYourHeartOut
                 mainTexture=Resources.Load<Texture2D>("Textures/Generated/WorkDenim")
             };
             Material skin = _handPaint = new Material(Resources.Load<Shader>("FieldHands"));
-            Material paper = FarmWorld.Mat(Palette.Cream, 0f, ProceduralArt.PaintedTexture("Rolling Paper", Palette.Cream, Palette.Gold, 71));
+            Material paper = FarmWorld.Mat(Palette.Cream, 0f, Resources.Load<Texture2D>("Textures/Generated/LedgerPaper"),scale:new Vector2(1,3));
             Material goldPaper = FarmWorld.Mat(Palette.Gold, .28f, ProceduralArt.PaintedTexture("Golden Rolling Paper", Color.Lerp(Color.white, Palette.Gold, .22f), Palette.Orange, 171));
             goldPaper.EnableKeyword("_EMISSION"); if (goldPaper.HasProperty("_EmissionColor")) goldPaper.SetColor("_EmissionColor", Palette.Gold * .28f);
             Material ember = _emberHeat = new Material(Resources.Load<Shader>("LiveCoal"));
@@ -241,15 +273,26 @@ namespace SmokeYourHeartOut
             _leftArmHome = _leftArm.localPosition; _rightArmHome = _rightArm.localPosition;
             _leftArmHomeRotation = _leftArm.localRotation; _rightArmHomeRotation = _rightArm.localRotation;
             GameObject joint = new("Hand Rolled Joint", typeof(MeshFilter), typeof(MeshRenderer)); joint.transform.SetParent(rightHand);
-            joint.transform.localPosition = new Vector3(-.54f, .066f, .693f); joint.transform.localRotation = Quaternion.Euler(16f, 0, 82f); joint.transform.localScale = new Vector3(1.35f, 1.55f, 1.35f);
-            joint.GetComponent<MeshFilter>().sharedMesh = ProceduralArt.JointMesh; joint.GetComponent<MeshRenderer>().sharedMaterial = paper;
-            _jointRenderer = joint.GetComponent<MeshRenderer>(); _jointPaperMaterial = paper; _goldJointMaterial = goldPaper;
-            _ember = PropPart(joint.transform, PrimitiveType.Sphere, "Glowing Tip", new(0,.497f,0), new(.084f,.051f,.084f), ember);
-            _joint = joint.transform; _jointHomeScale = _joint.localScale; _emberHomeScale = _ember.localScale;
-            PropPart(_joint, PrimitiveType.Cylinder, "Charred paper", new(0,.463f,0),
-                new(.089f,.027f,.089f), FarmWorld.Mat(new Color(.21f,.105f,.07f)));
-            PropPart(_joint, PrimitiveType.Cylinder, "Filter seam", new(0,-.3f,0),
-                new(.076f,.012f,.076f), FarmWorld.Mat(new Color(.69f,.35f,.14f)));
+            // +Y runs from the mouthpiece out to the coal. Keep the grip fixed as the paper recedes.
+            joint.transform.localPosition = new Vector3(-.103f, .048f, .566f);
+            joint.transform.localRotation = Quaternion.Euler(0,0,-92f);
+            joint.transform.localScale = new Vector3(1.35f, 1.55f, 1.35f);
+            _joint = joint.transform;
+            var wrapper=new GameObject("Rolled paper",typeof(MeshFilter),typeof(MeshRenderer));
+            wrapper.transform.SetParent(_joint,false);
+            wrapper.GetComponent<MeshFilter>().sharedMesh = ProceduralArt.JointMesh;
+            _jointRenderer = wrapper.GetComponent<MeshRenderer>();
+            _jointRenderer.sharedMaterial = _jointPaperMaterial = paper;
+            _goldJointMaterial = goldPaper;
+            _ember = PropPart(_joint, PrimitiveType.Sphere, "Glowing Tip", new(0,.497f,0),
+                new(.098f,.068f,.098f), ember);
+            _char=PropPart(_joint, PrimitiveType.Cylinder, "Charred paper", new(0,.456f,0),
+                new(.089f,.019f,.089f), FarmWorld.Mat(new Color(.18f,.092f,.058f)));
+            var cork=FarmWorld.Mat(new Color(.8f,.48f,.23f),0,Resources.Load<Texture2D>("Textures/Generated/CedarGrain"));
+            _filter=PropPart(_joint, PrimitiveType.Cylinder, "Mouthpiece", new(0,-.449f,0),
+                new(.079f,.09f,.079f),cork);
+            PropPart(_joint, PrimitiveType.Cylinder, "Filter seam", new(0,-.346f,0),
+                new(.081f,.009f,.081f),cork);
             _tipSmoke = new GameObject("Ember wisp").AddComponent<LineRenderer>();
             _tipSmoke.transform.SetParent(_handsRoot, false);
             _tipSmoke.useWorldSpace = false;
@@ -288,7 +331,7 @@ namespace SmokeYourHeartOut
         {
             _actionCooldown = Mathf.Max(.13f,.72f/(1+game.Data.harvesting*.35f));
             PlayHarvestAnimation();
-            _cutDuration = Mathf.Min(.38f,_actionCooldown/(game.AdrenalineSeconds > 0 ? 1.5f : 1f));
+            _cutDuration = Mathf.Min(.38f,_actionCooldown/(game.Boosted ? 1.5f : 1f));
             _cutPending = true;
         }
 
@@ -322,10 +365,12 @@ namespace SmokeYourHeartOut
         private void UpdateHandAnimation()
         {
             var gameState = GameManager.Instance;
-            float clock=Time.deltaTime*(gameState.AdrenalineSeconds>0 ? 1.5f : 1f);
+            float clock=Time.deltaTime*(gameState.Boosted ? 1.5f : 1f);
             int gear = gameState.Data.harvesting;
             _shears.Root.gameObject.SetActive(_harvestAnimation > 0f && gear == 0);
-            _shears.Fork.gameObject.SetActive(_harvestAnimation > 0f && gear > 0);
+            bool saw=gear>GameManager.ForkLimit;
+            _shears.Fork.gameObject.SetActive(_harvestAnimation > 0f && gear > 0 && !saw);
+            _saw.Root.gameObject.SetActive(_harvestAnimation>0 && saw);
             if (_harvestAnimation <= 0) _cutPending = false;
             _bongProp.gameObject.SetActive(_smokeAnimation > 0f && _usingBong);
             float grasp=0, support=0, pinch=0, guide=0, cradle=0;
@@ -345,13 +390,14 @@ namespace SmokeYourHeartOut
                 float p = 1f - _harvestAnimation;
                 float lift = ActionHold(p, .17f, .67f);
                 float grip = Mathf.SmoothStep(0,1,Mathf.Clamp01(lift*2f));
-                Vector3 palm = gear > 0 ? _shears.Sweep(p,lift,gear) : _shears.Animate(p,lift);
+                Vector3 palm = saw?_saw.Sweep(p,lift,gear-GameManager.ForkLimit):gear > 0 ? _shears.Sweep(p,lift,gear) : _shears.Animate(p,lift);
                 Quaternion wrist = Quaternion.Euler(-18,-71,-53-10*_shears.Closure);
                 if(gear>0)
                 {
                     // Grip the centre of the wrapped handle and roll the wrist through the sweep.
                     float progress=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.13f,.61f,p));
                     wrist=Quaternion.Euler(-24,-64,38+24*progress);
+                    if(saw)wrist=Quaternion.Euler(-17,-33,19);
                     palm-=wrist*new Vector3(0,-.051f,.073f);
                 }
                 _rightArm.localPosition = Vector3.Lerp(_rightArmHome, palm-wrist*Vector3.forward*.58f,grip);
@@ -359,12 +405,23 @@ namespace SmokeYourHeartOut
                 grasp=gear>0?grip:grip*Mathf.Lerp(.31f,.63f,_shears.Closure);
                 Vector3 offHand=gear>0 ? new Vector3(-.04f,-.14f,-.03f) : new Vector3(.05f,.04f,-.05f);
                 _leftArm.localPosition = Vector3.Lerp(_leftArm.localPosition, _leftArmHome + offHand * lift, Time.deltaTime * 24f);
+                if(saw)
+                {
+                    support=grip;
+                    Quaternion hold=Quaternion.Euler(-48,46,-49);
+                    _leftArm.localRotation=Quaternion.Slerp(_leftArmHomeRotation,hold,grip);
+                    _leftArm.localPosition=Vector3.Lerp(_leftArmHome,_saw.Front-hold*new Vector3(0,-.051f,.653f),grip);
+                }
                 if (_cutPending && p >= PruningShears.Contact)
                 {
                     _cutPending = false;
                     var game = GameManager.Instance;
                     int gold = game.Data.goldenBud;
-                    if (game.HarvestNearest()) _shears.Snip(game.Data.goldenBud > gold);
+                    if (game.HarvestNearest())
+                    {
+                        if(saw)_saw.Rev(gear-GameManager.ForkLimit);
+                        _shears.Snip(game.Data.goldenBud > gold,saw?_saw.Contact:(Vector3?)null);
+                    }
                     else _actionCooldown = .16f;
                 }
             }
@@ -419,8 +476,18 @@ namespace SmokeYourHeartOut
                 Exhale(p,false);
                 float lift = ActionHold(p, .28f, .76f);
                 _leftArm.localPosition = Vector3.Lerp(_leftArm.localPosition, _leftArmHome + new Vector3(.08f, -.04f, 0), Time.deltaTime * 14f);
-                if (!_usingBong) pinch=lift;
-                if (!_usingBong) ReachFor(new Vector3(.15f,-.12f,.62f), lift);
+                if (!_usingBong) pinch=1f;
+                if (!_usingBong)
+                {
+                    float draw=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,.60f,p));
+                    float inhale=ActionHold(p,.48f,.55f);
+                    ReachFor(new Vector3(.11f,-.143f,.53f)+new Vector3(-.017f,.012f,-.154f)*inhale, lift);
+                    float spent=.35f*draw;
+                    _jointRenderer.transform.localScale=new(1,1-spent,1);
+                    _jointRenderer.transform.localPosition=Vector3.down*(spent*.5f);
+                    _ember.localPosition=Vector3.up*(.497f-spent);
+                    _char.localPosition=Vector3.up*(.456f-spent);
+                }
                 float emberPulse = (.45f+.55f*ActionHold(p,.32f,.51f)) * lift;
                 _emberHeat.SetColor("_EmissionColor", (_usingGoldenJoint ? new Color(1,.53f,.02f) :
                     new Color(1,.24f,.019f))*(.25f+emberPulse*1.7f));
@@ -444,8 +511,6 @@ namespace SmokeYourHeartOut
                 _rightArm.localPosition = Vector3.Lerp(_rightArm.localPosition, _rightArmHome, Time.deltaTime * 14f);
                 _leftArm.localRotation = Quaternion.Slerp(_leftArm.localRotation, _leftArmHomeRotation, Time.deltaTime * 14f);
                 _rightArm.localRotation = Quaternion.Slerp(_rightArm.localRotation, _rightArmHomeRotation, Time.deltaTime * 14f);
-                _joint.localScale = Vector3.Lerp(_joint.localScale, _jointHomeScale, Time.deltaTime * 14f);
-                _ember.localScale = Vector3.Lerp(_ember.localScale, _emberHomeScale, Time.deltaTime * 14f);
 
             }
             _rightHand.Pose(grasp,pinch,cradle);
@@ -576,6 +641,7 @@ namespace SmokeYourHeartOut
             Material hot = FarmWorld.Mat(Palette.Orange, .16f);
 
             _shears = new PruningShears(_handsRoot);
+            _saw=new ChainSaw(_handsRoot);
 
             _bongProp = new GameObject("Animated Bong").transform; _bongProp.SetParent(_handsRoot); _bongProp.localPosition = new Vector3(.34f, -.78f, .86f);
             MeshProp(_bongProp, StudioGlass.Beaker, "Clear beaker", Vector3.zero, Vector3.one, glass);

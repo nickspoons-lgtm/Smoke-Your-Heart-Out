@@ -84,6 +84,12 @@ namespace SmokeYourHeartOut
             {
                 var label=FieldText(controls,caption,29,Palette.Cream,.063f,y,.333f,y+.097f);
                 label.text=caption;
+                if(name=="Music")
+                {
+                    label.rectTransform.anchorMin=new(.063f,y+.028f);
+                    var note=FieldText(controls,"Streamer-safe music",20,Ochre,.063f,y-.02f,.347f,y+.033f);
+                    note.text="Free for streams & videos";
+                }
                 var slider=CreateSlider(name+" Volume",controls,new(.349f,y),new(.825f,y+.097f),initial);
                 var level=FieldText(controls,name+" Level",26,Ochre,.836f,y,.939f,y+.097f,TextAnchor.MiddleRight);
                 void Display(float value)=>level.text=value==0?"Off":$"{Mathf.Max(1,Mathf.RoundToInt(value*100))}%";

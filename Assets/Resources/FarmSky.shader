@@ -83,7 +83,7 @@ Shader "SmokeYourHeartOut/FarmSky"
                 float glow = pow(facing,6);
                 float discDistance = length(direction-sun);
                 float3 apricot = _HorizonColor.rgb * float3(1.06,.81,.86);
-                float3 coral = lerp(float3(.93,.205,.23),apricot,.14);
+                float3 coral = lerp(float3(.94,.315,.197),apricot,.23);
                 float3 sky = lerp(apricot,coral,smoothstep(.015,.28,height));
                 sky = lerp(sky,_MidColor.rgb * float3(.85,.64,.84),smoothstep(.17,.61,height));
                 sky = lerp(sky,_TopColor.rgb,smoothstep(.41,.95,height));
@@ -114,8 +114,8 @@ Shader "SmokeYourHeartOut/FarmSky"
                 float2 n = puff.rg*2-1;
                 float side = sin(.227-azimuth);
                 float key = saturate(.32 + .86*side*n.x + .38*n.y + puff.b*.66);
-                float3 plum = lerp(float3(.64,.25,.43),float3(.28,.12,.42),smoothstep(.18,.7,height));
-                float3 pink = lerp(float3(1.03,.53,.37),float3(.96,.44,.6),smoothstep(.17,.65,height));
+                float3 plum = lerp(float3(.65,.293,.364),float3(.28,.12,.42),smoothstep(.18,.7,height));
+                float3 pink = lerp(float3(1.06,.645,.37),float3(.96,.47,.44),smoothstep(.17,.65,height));
                 float3 cloud = lerp(plum,pink,key);
                 cloud += float3(.45,.37,.18)*(puff.b*.86+glow*.66);
                 float coverage = puff.a*smoothstep(.07,.18,height)*(1-smoothstep(.89,.98,height));

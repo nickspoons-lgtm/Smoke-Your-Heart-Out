@@ -70,7 +70,7 @@ namespace SmokeYourHeartOut
         int _forkPoints=5;
         internal void ForkPreview(int level)
         {
-            int points=4+Mathf.Clamp(level,1,6);
+            int points=level>GameManager.ForkLimit ? -1 : 4+Mathf.Clamp(level,1,GameManager.ForkLimit);
             if(points==_forkPoints)return;
             _forkPoints=points;
             SetVerticesDirty();
@@ -279,7 +279,24 @@ namespace SmokeYourHeartOut
                         Stroke(cx-s*2,45,cx-s*1,34,4,Palette.Cream);
                     }
                     break;
+                case 14: // Automatic roller
+                    Tube(23,43,77,43,37,Rust);
+                    Tube(24,62,76,62,13,Glass);
+                    Tube(24,46,76,46,13,Palette.Cream);
+                    Disc(75,28,10,Ink); Disc(75,28,6,Honey);
+                    Stroke(29,30,50,30,5,Honey);
+                    break;
                 case 6: // Pitchfork
+                    if(_forkPoints<0)
+                    {
+                        Tube(41,44,83,78,20,Ink);
+                        Stroke(41,44,83,78,11,Glass);
+                        Tube(16,27,39,43,22,Ink);
+                        Tube(32,36,47,46,28,Rust);
+                        Stroke(35,48,27,66,7,Ink);
+                        Disc(40,39,7,Honey);
+                        break;
+                    }
                     Tube(14,13,51,50,10,Honey);
                     Tube(14,13,28,27,12,Water);
                     for(int t=0;t<_forkPoints;t++)
@@ -320,6 +337,31 @@ namespace SmokeYourHeartOut
                     Stroke(20,61,34,65,7,Honey);
                     Stroke(16,40,83,40,4,Ink);
                     Tube(50,32,50,45,10,Honey);
+                    break;
+                case 13: // Farm pickup
+                    Tube(18,43,82,43,24,Water);
+                    Tube(65,50,60,69,23,Water);
+                    Stroke(18,51,45,51,5,Palette.Cream);
+                    Stroke(56,64,68,64,10,Glass);
+                    Stroke(51,76,70,76,6,Palette.Cream);
+                    Disc(28,31,13,Ink); Disc(72,31,13,Ink);
+                    Disc(28,31,6,Honey); Disc(72,31,6,Honey);
+                    break;
+                case 11: // Railway ticket
+                    Tube(25,42,75,58,40,Honey);
+                    Stroke(55,34,64,70,4,Ink);
+                    Stroke(29,52,45,57,6,Rust);
+                    Stroke(31,43,46,48,4,Ink);
+                    Disc(71,57,6,Palette.Cream);
+                    break;
+                case 12: // Double chevron
+                    Disc(50,50,36,Ink);
+                    Disc(50,50,31,Water);
+                    for(int j=0;j<2;j++)
+                    {
+                        Stroke(32,30+17*j,50,45+17*j,8,Palette.Cream);
+                        Stroke(50,45+17*j,68,30+17*j,8,Palette.Cream);
+                    }
                     break;
                 case 10: // Boost packet
                     Tube(47,34,54,65,42,Rust);

@@ -201,11 +201,12 @@ namespace SmokeYourHeartOut
             return Root.localPosition + Root.localRotation*seat;
         }
 
-        public void Snip(bool golden)
+        public void Snip(bool golden,Vector3? saw=null)
         {
             Vector3 cut = Fork.gameObject.activeSelf ? Fork.localPosition + Fork.localRotation * Vector3.up * .34f : Root.localPosition + Root.localRotation*Vector3.up*.129f;
+            if(saw.HasValue)cut=saw.Value;
             bool sweep=Fork.gameObject.activeSelf;
-            int pieces=sweep?12:7;
+            int pieces=saw.HasValue?19:sweep?12:7;
             for(int i=0;i<pieces;i++)
             {
                 float angle=(i+.35f)*2.4f;

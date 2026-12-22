@@ -18,7 +18,10 @@ namespace SmokeYourHeartOut
         private Text _jointWidget, _bongWidget, _pressWidget, _rigWidget;
         private readonly FieldIllustration[] _icons = new FieldIllustration[4];
         private bool _goldenPaper;
-        private Text _supplyLabel;
+        private Text _rollerStatus;
+        private Image _rollFill;
+        private Text _supplyLabel, _driveHint, _moveKeys, _workKeys;
+        private GameObject _belt, _reticle;
         private readonly FieldIllustration[] _cycles = new FieldIllustration[4];
         private readonly FieldIllustration[] _meters = new FieldIllustration[4];
         private Image _progressFill, _adrenalineFill, _flash;
@@ -112,6 +115,7 @@ namespace SmokeYourHeartOut
         public void SetShop(bool open)
         {
             if (_intro || _ending || GameManager.Instance.RaidActive) return;
+            if (open && GameManager.Instance.World.Pickup?.Driving==true) { Toast("Park and exit to shop."); return; }
             if (open && !GameManager.Instance.AtBarn) { Toast(GameManager.SupplyHint); return; }
             _hudRoot.SetActive(!open);
             _shopRoot.SetActive(open);
@@ -216,19 +220,26 @@ namespace SmokeYourHeartOut
             Button pause = CreateButton("Pause Button", hud, "II", new(.942f,.932f), new(.976f,.976f), Palette.Ink, Palette.Cream, 24);
             pause.onClick.AddListener(TogglePause);
             _vibesText = FieldText(hud, "Vibes", 29, Palette.Gold, .65f,.878f,.976f,.929f, TextAnchor.MiddleRight);
-            FieldText(hud, "Harvest Keys", 26, Palette.Cream, .024f,.069f,.241f,.113f).text = "E   Cut       R   Roll       LMB   Smoke";
+            _workKeys=FieldText(hud, "Harvest Keys", 26, Palette.Cream, .024f,.069f,.241f,.113f);
+            _workKeys.text = "E   Cut       R   Roll       LMB   Smoke";
             BuildHarvestDisplay(hud);
-            Button shop = CreateButton("Supply Button", hud, "Hold B   Barn", new(.817f,.031f), new(.977f,.093f), Palette.Gold, Palette.Ink, 26);
+            Button shop = CreateButton("Supply Button", hud, "Farm supply", new(.817f,.031f), new(.977f,.093f), Palette.Gold, Palette.Ink, 26);
             _supplyLabel = shop.GetComponentInChildren<Text>();
             shop.onClick.AddListener(() => SetShop(true));
             var belt = CreateImage("Tool belt", hud, Color.clear, new(.245f,0), new(.808f,.136f), default, default);
+            _belt=belt.gameObject;
             belt.raycastTarget = false;
             FieldIllustration.Add(belt.transform,-4,Vector2.zero,Vector2.one);
             _jointWidget = CreateEquipmentWidget(belt.transform, 0, "1   Joint", Palette.Gold);
             _bongWidget = CreateEquipmentWidget(belt.transform, 1, "2   Bong", Palette.Sky);
             _pressWidget = CreateEquipmentWidget(belt.transform, 2, "F   Press", Palette.Orange);
             _rigWidget = CreateEquipmentWidget(belt.transform, 3, "Q   Dab rig", Palette.Purple);
-            FieldText(hud,"Movement",21,Palette.Cream,.79f,.1f,.975f,.14f, TextAnchor.MiddleRight).text = "M   Map      Space   Jump      Shift   Run";
+            _rollerStatus=FieldText(hud,"Auto roller",24,Palette.Cream,.025f,.79f,.34f,.843f);
+            var rollerTrack=CreateImage("Roller track",hud,Palette.Ink,new(.026f,.783f),new(.17f,.79f),default,default);
+            _rollFill=CreateImage("Roller advance",rollerTrack.transform,Palette.Gold,Vector2.zero,Vector2.one,default,default);
+            _driveHint=FieldText(hud,"Pickup controls",31,Palette.Gold,.168f,.143f,.832f,.201f,TextAnchor.MiddleCenter);
+            _moveKeys=FieldText(hud,"Movement",21,Palette.Cream,.79f,.1f,.975f,.14f, TextAnchor.MiddleRight);
+            _moveKeys.text = "M   Map      Space   Jump      Shift   Run";
 
             GameObject adrenaline = CreatePanel("Adrenaline", _hudRoot.transform, Palette.WithAlpha(Palette.Orange, .94f), new Vector2(.38f, .89f), new Vector2(.62f, .94f), Vector2.zero, Vector2.zero);
             _adrenalineText = CreateText("Adrenaline Text", adrenaline.transform, "ADRENALINE  15.0s", 18, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0, 0), new Vector2(1, 1));
@@ -240,7 +251,7 @@ namespace SmokeYourHeartOut
             _toastText = CreateText("Toast Text", toast.transform, "", 18, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold, Vector2.zero, Vector2.one);
             _toastGroup.alpha = 0f;
 
-            FieldIllustration.Add(hud, 4, new(.47f,.45f), new(.53f,.55f));
+            _reticle=FieldIllustration.Add(hud, 4, new(.47f,.45f), new(.53f,.55f)).gameObject;
         }
 
         private Image _raidFade;
@@ -283,9 +294,19 @@ namespace SmokeYourHeartOut
         {
             if (_dayText == null) return;
             float trip = game.Player.TripProgress;
+            var truck=game.World.Pickup;
+            bool driving=truck && truck.Driving;
+            _belt.SetActive(!driving);
+            _reticle.SetActive(!driving);
+            _workKeys.gameObject.SetActive(!driving);
+            _moveKeys.gameObject.SetActive(!driving);
+            _driveHint.text=driving ? $"{truck.Kmh} km/h      WASD   Drive      Space   Brake      G   Exit      M   Map" :
+                truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":"Farm truck   ·   Buy at Farm Supply") : "";
+            bool atBarn=game.AtBarn;
+            _supplyLabel.transform.parent.gameObject.SetActive(!driving && (atBarn || game.Data.barnTickets>0));
             _supplyLabel.text = trip > 0 ? $"{(game.AtBarn ? "Field" : "Barn")}    {trip:P0}"
                 : game.AtPress && game.Data.press>0 ? "Hold F   Press bud"
-                : game.AtBarn ? "TAB   Farm supply" : $"Hold B   Barn {game.BarnDistance:0}m";
+                : atBarn ? (game.Player.ReturnReady ? "Tab   Shop    B   Return" : "Tab   Farm supply") : $"Hold B   Barn  ×{game.Data.barnTickets}";
             if (_weather == null) _weather = FindFirstObjectByType<DayNightWeather>();
             string weather = _weather != null ? _weather.WeatherName : "CLEAR";
             _dayText.text = $"Day {game.Data.day}  ·  {TitleCase(weather)}  ·  Sunset";
@@ -293,9 +314,18 @@ namespace SmokeYourHeartOut
             _objectiveText.text = $"{Mathf.Max(0, GameData.Goal - d.smoked):N0} left to smoke";
             _progressFill.rectTransform.anchorMax = new(Mathf.Clamp01(d.smoked / (float)GameData.Goal), 1f);
             _resourcesText.text = $"{d.harvested:N0} cut     /     {d.smoked:N0} smoked";
-            _vibesText.text = $"{d.vibes:N0} vibes     /     T   Boost  ×{d.tobacco}";
+            _vibesText.text = game.PermaBaco ? $"{d.vibes:N0} vibes     /     PERMA BACO" : $"{d.vibes:N0} vibes     /     T   Boost  ×{d.tobacco}";
             int load=d.bud+d.goldenBud;
             bool full=load>=game.HarvestCapacity;
+            _rollFill.transform.parent.gameObject.SetActive(d.autoRoller>0);
+            if(d.autoRoller>0)
+            {
+                string status=d.rollerOff?"Off":d.joints+d.goldenJoints>=game.JointCapacity?"Case full":
+                    load==0?"Awaiting bud":$"{GameManager.AutoBatch(d.autoRoller):N0} every {GameManager.AutoInterval(d.autoRoller):0.##} s";
+                _rollerStatus.text=$"V   Auto roller    /    {status}";
+                _rollFill.rectTransform.anchorMax=new(game.AutoProgress,1);
+            }
+            else _rollerStatus.text="";
             _pocket.text = $"Bud   {load:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "") + (full?"    FULL":"");
             _crateMeter.Meter(load,game.HarvestCapacity,full);
             _pocket.color = full ? Palette.Gold : Color.white;
@@ -322,7 +352,7 @@ namespace SmokeYourHeartOut
             if (boosted)
             {
                 _adrenalineText.text = $"ADRENALINE  {game.AdrenalineSeconds:0.0}s";
-                _adrenalineFill.rectTransform.anchorMax = new(.03f+.94f*Mathf.Clamp01(game.AdrenalineSeconds/15f),.13f);
+                _adrenalineFill.rectTransform.anchorMax = new(.03f+.94f*Mathf.Clamp01(game.AdrenalineSeconds/game.BoostDuration),.13f);
             }
 
         }

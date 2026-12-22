@@ -31,23 +31,23 @@ namespace SmokeYourHeartOut
             Shader.SetGlobalFloat("_FarmRain",_wetness);
             _sun.transform.rotation = Quaternion.Euler(12f, 193f, 0);
             float cloudCover = Mathf.SmoothStep(0,1,_wetness);
-            _sun.intensity = Mathf.Lerp(1.08f,.72f,cloudCover);
-            _sun.color = Color.Lerp(Palette.Orange, Palette.Sun, .72f);
+            _sun.intensity = Mathf.Lerp(.965f,.69f,cloudCover);
+            _sun.color = new Color(1f,.764f,.546f);
             RenderSettings.ambientSkyColor = Color.Lerp(Palette.SkyNight, Palette.Purple, .28f);
             RenderSettings.ambientEquatorColor = Color.Lerp(Palette.Purple, Palette.Orange, .42f);
             RenderSettings.ambientGroundColor = Color.Lerp(Palette.Ink, Palette.Soil, .24f);
-            RenderSettings.ambientIntensity = Mathf.Lerp(.54f,.46f,cloudCover);
+            RenderSettings.ambientIntensity = Mathf.Lerp(.50f,.44f,cloudCover);
             RenderSettings.fogColor = Color.Lerp(ValleyHaze,new Color(.395f,.424f,.535f),cloudCover);
             RenderSettings.fogEndDistance = Mathf.Lerp(870f,385f,cloudCover);
             if (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_TopColor"))
             {
                 RenderSettings.skybox.SetColor("_TopColor", Color.Lerp(Palette.SkyNight, Palette.Purple, .16f));
                 RenderSettings.skybox.SetColor("_MidColor", Color.Lerp(Palette.Purple, Palette.SkyNight, .32f));
-                RenderSettings.skybox.SetColor("_HorizonColor", Color.Lerp(Palette.Orange, Palette.Cream, .34f));
+                RenderSettings.skybox.SetColor("_HorizonColor", new Color(1f,.715f,.464f));
                 RenderSettings.skybox.SetColor("_GroundColor", Color.Lerp(Palette.Hill, Palette.Soil, .38f));
                 RenderSettings.skybox.SetColor("_CloudColor", Color.Lerp(Palette.Cream, Palette.Gold, .28f));
                 RenderSettings.skybox.SetColor("_SunColor", Color.Lerp(Palette.Gold, Palette.Cream, .62f));
-                RenderSettings.skybox.SetFloat("_Exposure", Mathf.Lerp(1.04f,.82f,cloudCover));
+                RenderSettings.skybox.SetFloat("_Exposure", Mathf.Lerp(.94f,.78f,cloudCover));
                 RenderSettings.skybox.SetFloat("_Overcast", cloudCover);
             }
 

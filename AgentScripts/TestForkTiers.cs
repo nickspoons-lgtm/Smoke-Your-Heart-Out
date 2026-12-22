@@ -11,7 +11,7 @@ if(!mat.shader.isSupported || UnityEditor.ShaderUtil.ShaderHasError(mat.shader) 
     throw new System.Exception("Unsupported fork finish");
 int saved=g.Data.harvesting,frames=0;
 float span=0;
-int max=SmokeYourHeartOut.GameManager.MaxLevel(SmokeYourHeartOut.UpgradeType.Harvesting);
+int max=SmokeYourHeartOut.GameManager.ForkLimit;
 try
 {
     for(int i=1;i<=max;i++)

@@ -14,6 +14,7 @@ namespace SmokeYourHeartOut
             var data=new byte[Width*Height];
             foreach(var collider in GetComponentsInChildren<Collider>())
             {
+                if(collider.GetComponent<OrchardTruck>()) continue;
                 var b=collider.bounds;
                 if (!collider.enabled || collider.isTrigger || b.min.y>.31f || b.max.y<.29f ||
                     b.min.z>=-.4f || b.max.z< -37 || b.min.x>=78 || b.max.x<=-78) continue;

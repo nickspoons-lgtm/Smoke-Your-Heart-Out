@@ -80,7 +80,7 @@ namespace SmokeYourHeartOut
             if (full) return;
             _harvestTimer-=Time.deltaTime;
             if(_harvestTimer>0) return;
-            int cut=game.Gather(transform.position,4f+level,GameManager.TractorBatch(level),out var first,out int gold);
+            int cut=game.Gather(transform.position,GameManager.TractorRange(level),GameManager.TractorBatch(level),out var first,out int gold);
             if(cut>0)
             {
                 game.HUD.ShowHarvest(first,cut,gold>0,true);

@@ -48,10 +48,10 @@ namespace SmokeYourHeartOut
             }
             if(count>0)
             {
-                float size=Mathf.Min(r.height*.48f,r.width/14);
+                float size=Mathf.Min(r.height*.48f,r.width/(2*count+2));
                 for(int i=0;i<count;i++)
                 {
-                    var center=Point(1-(i+.5f)/6,.5f);
+                    var center=Point(1-(i+.5f)/count,.5f);
                     Diamond(center,size,i>=count-owned?Pine:new Color32(167,124,79,255));
                     if(i<count-owned)Diamond(center,size*.59f,new Color32(255,240,200,255));
                 }

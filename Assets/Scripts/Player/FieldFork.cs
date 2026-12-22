@@ -22,7 +22,7 @@ namespace SmokeYourHeartOut
 
         public void SetLevel(int level)
         {
-            level=Mathf.Clamp(level,1,6);
+            level=Mathf.Clamp(level,1,GameManager.ForkLimit);
             if(current==level)return;
             current=level;
             Span=.154f+.015f*(level-1);

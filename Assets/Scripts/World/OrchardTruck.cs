@@ -4,16 +4,18 @@ using static SmokeYourHeartOut.Coachwork;
 
 namespace SmokeYourHeartOut
 {
-    public sealed class OrchardTruck : MonoBehaviour
+    public sealed partial class OrchardTruck : MonoBehaviour
     {
         readonly List<Object> owned=new();
-        public static void Park(Transform parent,Vector3 center)
+        public static OrchardTruck Park(Transform parent,Vector3 center)
         {
             var truck=new GameObject("Detailed Farm Pickup").AddComponent<OrchardTruck>();
             truck.transform.SetParent(parent,false);
             truck.transform.localPosition=center;
             truck.transform.localRotation=Quaternion.Euler(0,-33,0);
             truck.Build();
+            truck.StartMotor();
+            return truck;
         }
 
         // Sweep a rolled sheet-metal section over each wheel in a continuous arc.
@@ -133,17 +135,21 @@ namespace SmokeYourHeartOut
                 foreach(float axle in new[]{-1.67f,1.695f})
                 {
                     var center=new Vector3(axle,.49f,side*1.026f);
+                    var hub=new GameObject("Axle").transform;
+                    hub.SetParent(transform,false);
+                    hub.localPosition=center;
+                    wheels.Add(hub);
                     var wheel=new GameObject("Tire",typeof(MeshFilter),typeof(MeshRenderer));
-                    wheel.transform.SetParent(transform,false);
-                    wheel.transform.localPosition=center;
+                    wheel.transform.SetParent(hub,false);
+                    wheel.transform.localPosition=Vector3.zero;
                     wheel.transform.localRotation=Quaternion.Euler(90,0,0);
                     wheel.GetComponent<MeshFilter>().sharedMesh=tire;
                     wheel.GetComponent<MeshRenderer>().sharedMaterial=rubber;
                     void Fitting(Mesh shape,Material mat,bool radial=true)
                     {
                         var part=new GameObject(shape.name,typeof(MeshFilter),typeof(MeshRenderer));
-                        part.transform.SetParent(transform,false);
-                        part.transform.localPosition=center;
+                        part.transform.SetParent(radial?hub:transform,false);
+                        part.transform.localPosition=radial?Vector3.zero:center;
                         part.transform.localRotation=radial ? Quaternion.Euler(90*side,0,0)
                             : Quaternion.Euler(0,side==1?0:180,0);
                         part.GetComponent<MeshFilter>().sharedMesh=shape;
@@ -159,30 +165,32 @@ namespace SmokeYourHeartOut
                         float a=j*Mathf.PI/5;
                         Vector3 axis=new(Mathf.Cos(a),Mathf.Sin(a),0);
                         var vent=center+axis*.221f+Vector3.forward*(side*.132f);
-                        RoundedPart(transform,"Rim vent",vent,new(.049f,.076f,.022f),rubber)
+                        RoundedPart(hub,"Rim vent",vent-center,new(.049f,.076f,.022f),rubber)
                             .localRotation=Quaternion.Euler(0,0,j*36);
                         if(j%2==0)
                         {
                             var bolt=center+axis*.119f+Vector3.forward*(side*.184f);
-                            RoundedPart(transform,"Lug",bolt,new(.028f,.028f,.03f),steel)
+                            RoundedPart(hub,"Lug",bolt-center,new(.028f,.028f,.03f),steel)
                                 .localRotation=Quaternion.Euler(0,0,j*36);
                         }
                     }
                 }
             }
-            Batch();
+            foreach(var hub in wheels) Batch(hub);
+            Batch(transform);
         }
 
-        void Batch()
+        void Batch(Transform parent)
         {
             var parts=new Dictionary<Material,List<CombineInstance>>();
-            foreach(var filter in GetComponentsInChildren<MeshFilter>())
+            foreach(var filter in parent.GetComponentsInChildren<MeshFilter>())
             {
+                if(filter.transform.parent!=parent) continue;
                 var mesh=filter.sharedMesh;
                 if(!mesh.isReadable) continue;
                 var mat=filter.GetComponent<Renderer>().sharedMaterial;
                 if(!parts.TryGetValue(mat,out var group)) parts[mat]=group=new();
-                group.Add(new CombineInstance {mesh=mesh,transform=transform.worldToLocalMatrix*filter.transform.localToWorldMatrix});
+                group.Add(new CombineInstance {mesh=mesh,transform=parent.worldToLocalMatrix*filter.transform.localToWorldMatrix});
                 if(filter.name=="Enamel chassis" || filter.name=="Curved hood" || filter.name=="Cab windows" || filter.name=="Ivory roof")
                     owned.Add(mesh);
                 filter.gameObject.SetActive(false);
@@ -195,7 +203,7 @@ namespace SmokeYourHeartOut
                 mesh.UploadMeshData(true);
                 owned.Add(mesh);
                 var part=new GameObject("Truck finish",typeof(MeshFilter),typeof(MeshRenderer));
-                part.transform.SetParent(transform,false);
+                part.transform.SetParent(parent,false);
                 part.GetComponent<MeshFilter>().sharedMesh=mesh;
                 part.GetComponent<MeshRenderer>().sharedMaterial=pair.Key;
             }

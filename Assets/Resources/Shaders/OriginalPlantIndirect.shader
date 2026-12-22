@@ -38,6 +38,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
         float _SwayStrength;
         half _GoldMode, _FarmRain;
         half _PlantPart;
+        float4 _PickupFrame;
 
         #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
         StructuredBuffer<float4> _VisiblePlantData;
@@ -77,6 +78,17 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             vertex.vertex.x += sway * _SwayStrength * height * height;
             vertex.vertex.z += cos(phase * 0.83) * _SwayStrength * 0.55 * height * height;
             #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
+            // The pickup parts standing crops without removing their harvest bits.
+            float2 offset=worldOrigin.xz-_PickupFrame.xy;
+            UNITY_BRANCH if(dot(offset,offset)<23 && dot(_PickupFrame.zw,_PickupFrame.zw)>.5)
+            {
+                float2 across=float2(-_PickupFrame.w,_PickupFrame.z);
+                float side=dot(offset,across);
+                float edge=max(abs(side)-1.55,abs(dot(offset,_PickupFrame.zw))-2.94);
+                float bend=1-smoothstep(-.14,.93,edge);
+                vertex.vertex.xz+=across*sign(side)*height*bend*.88;
+                vertex.vertex.y*=1-.89*bend;
+            }
             // Gusts travel across the crop. Keep each blade attached at its petiole.
             if (_PlantPart == 1)
             {

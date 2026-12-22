@@ -27,10 +27,10 @@ namespace SmokeYourHeartOut
                     float boundary=advance>0 ? Last : FarmWorld.RowStart;
                     float remaining=Mathf.Abs(boundary-origin);
                     // Spread any fractional final swath over the remaining passes.
-                    float width=Mathf.Clamp((4+level)*1.45f,6,11);
+                    float width=Mathf.Clamp(GameManager.TractorRange(level)*1.45f,6,level<=4?11:21);
                     int passes=Mathf.Max(1,Mathf.RoundToInt(remaining/width));
                     // A changed reach must still overlap the previous swath.
-                    passes=Mathf.Max(passes,Mathf.CeilToInt(remaining/(1.95f*(4+level))));
+                    passes=Mathf.Max(passes,Mathf.CeilToInt(remaining/(1.95f*GameManager.TractorRange(level))));
                     destination=passes==1 ? boundary : origin+advance*(remaining/passes);
                     radius=Mathf.Abs(destination-origin)*.5f;
                     angle=0;
