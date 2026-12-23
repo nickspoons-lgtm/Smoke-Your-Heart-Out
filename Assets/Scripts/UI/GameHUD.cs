@@ -348,7 +348,7 @@ namespace SmokeYourHeartOut
         {
             _hudRoot = CreateRoot("Gameplay HUD");
             var hud = _hudRoot.transform;
-            FieldIllustration.Add(hud, -1, Vector2.zero, new Vector2(1,.24f));
+            FieldIllustration.Add(hud, -11, Vector2.zero, new Vector2(1,.23f));
             FieldIllustration.Add(hud, -2, new Vector2(0,.79f), Vector2.one);
             _objectiveText = FieldText(hud, "Goal Value", 52, Palette.Cream, .024f,.916f,.5f,.985f);
             _resourcesText = FieldText(hud, "Resources", 25, Color.white, .025f,.864f,.54f,.91f);

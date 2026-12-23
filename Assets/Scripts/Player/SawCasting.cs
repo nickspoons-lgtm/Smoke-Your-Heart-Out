@@ -9,7 +9,7 @@ namespace SmokeYourHeartOut
     {
         readonly List<Mesh> owned=new();
         static readonly Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
-        static Material Finish(Color tint,int type)
+        internal static Material Finish(Color tint,int type)
         {
             var m=new Material(Resources.Load<Shader>("OrchardFinish")){color=tint};
             string map=type switch {1=>"SaddleLeather",2=>"OrchardSteel",3=>"RollerBrass",_=>"HarvestEnamel"};

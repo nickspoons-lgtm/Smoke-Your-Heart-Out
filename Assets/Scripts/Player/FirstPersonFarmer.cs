@@ -526,6 +526,7 @@ namespace SmokeYourHeartOut
             _harvestAnimation = _rollAnimation = _smokeAnimation = 0f;
         }
 
+        float carry;
         private void UpdateHandAnimation()
         {
             var gameState = GameManager.Instance;
@@ -535,9 +536,15 @@ namespace SmokeYourHeartOut
             _pocketPress.Root.gameObject.SetActive(holdingPress);
             if(holdingPress)_smokeAnimation=_rollAnimation=_dabAnimation=_harvestAnimation=0;
             int gear = gameState.Data.harvesting;
-            _shears.Root.gameObject.SetActive(_harvestAnimation > 0f && gear == 0);
             bool saw=gear>GameManager.ForkLimit;
-            _shears.Fork.gameObject.SetActive(_harvestAnimation > 0f && gear > 0 && !saw);
+            Vector3 feet=transform.position;
+            bool inRows=feet.z>=-1 && feet.z<FarmWorld.FieldDepth && Mathf.Abs(feet.x)<FarmWorld.FieldWidth*.5f && feet.y<2;
+            bool free=!holdingPress && _rollAnimation<=0 && _smokeAnimation<=0 && _dabAnimation<=0 &&
+                !(gameState.World.PressTable && gameState.World.PressTable.Busy);
+            carry=free && !saw?Mathf.MoveTowards(carry,inRows?1:0,Time.deltaTime*3.8f):0;
+            bool ready=carry>0 || _harvestAnimation>0;
+            _shears.Root.gameObject.SetActive(ready && gear==0);
+            _shears.Fork.gameObject.SetActive(ready && gear>0 && !saw);
             _saw.Root.gameObject.SetActive(_harvestAnimation>0 && saw);
             if (_harvestAnimation <= 0) _cutPending = false;
             _bongProp.gameObject.SetActive(_smokeAnimation > 0f && _usingBong);
@@ -586,25 +593,28 @@ namespace SmokeYourHeartOut
                 _leftArm.localPosition=_leftArmHome;
                 _leftArm.localRotation=_leftArmHomeRotation;
             }
-            else if (_harvestAnimation > 0f)
+            else if (ready)
             {
                 _harvestAnimation = Mathf.Max(0f, _harvestAnimation - Time.deltaTime / _cutDuration);
                 float p = 1f - _harvestAnimation;
                 float lift = ActionHold(p, .17f, .67f);
                 float grip = Mathf.SmoothStep(0,1,Mathf.Clamp01(lift*2f));
-                Vector3 palm = saw?_saw.Sweep(p,lift,gear-GameManager.ForkLimit):gear > 0 ? _shears.Sweep(p,lift,gear) : _shears.Animate(p,lift);
-                Quaternion wrist = Quaternion.Euler(-18,-71,-53-10*_shears.Closure);
+                float rest=Mathf.SmoothStep(0,1,carry)*(1-lift);
+                grip=Mathf.Max(grip,Mathf.SmoothStep(0,1,carry));
+                Vector3 palm = saw?_saw.Sweep(p,lift,gear-GameManager.ForkLimit):gear > 0 ? _shears.Sweep(p,lift,gear,rest) : _shears.Animate(p,lift,rest);
+                Quaternion wrist = Quaternion.Euler(-18,-71,-53-10*_shears.Closure-9*rest);
+                if(gear==0)palm+=rest*new Vector3(-.016f,-.012f,.016f);
                 if(gear>0)
                 {
                     // Grip the centre of the wrapped handle and roll the wrist through the sweep.
                     float progress=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.13f,.61f,p));
-                    wrist=Quaternion.Euler(-24,-64,38+24*progress);
+                    wrist=Quaternion.Euler(-24,-64,38+24*progress*(1-rest));
                     if(saw)wrist=Quaternion.Euler(-17,-33,19);
                     palm-=wrist*new Vector3(0,-.051f,.073f);
                 }
                 _rightArm.localPosition = Vector3.Lerp(_rightArmHome, palm-wrist*Vector3.forward*.58f,grip);
                 _rightArm.localRotation = Quaternion.Slerp(_rightArmHomeRotation,wrist,grip);
-                grasp=gear>0?grip:grip*Mathf.Lerp(.31f,.63f,_shears.Closure);
+                grasp=gear>0?grip:grip*Mathf.Lerp(.31f+.17f*rest,.63f,_shears.Closure);
                 Vector3 offHand=gear>0 ? new Vector3(-.04f,-.14f,-.03f) : new Vector3(.05f,.04f,-.05f);
                 _leftArm.localPosition = Vector3.Lerp(_leftArm.localPosition, _leftArmHome + offHand * lift, Time.deltaTime * 24f);
                 if(saw)

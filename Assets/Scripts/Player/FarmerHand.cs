@@ -7,7 +7,7 @@ namespace SmokeYourHeartOut
     // to fingertips and +Y is the back of the hand. Bend around the local X axis.
     internal sealed class FarmerHand
     {
-        const int Sides=16;
+        const int Sides=24;
         static readonly float[] Lengths={.578f,.639f,.591f,.465f};
         static readonly float[] Widths={.113f,.118f,.109f,.095f};
         static readonly float[] Stations={0,.08f,.18f,.33f,.406f,.45f,.48f,.52f,.61f,.68f,.72f,.75f,.79f,.86f,.91f,.949f,.981f,1};
@@ -126,24 +126,23 @@ namespace SmokeYourHeartOut
                 }
                 if(j>0) Stitch(Sides);
             }
-            // Follow the surface rings exactly to keep the nail on the moving fingertip.
+            // A rounded nail plate follows the surface as the fingertip curls.
             for(int j=0;j<6;j++)
             {
                 int dorsal=root+(j+11)*Sides+Sides/4;
-                Vector3 outward=(points[dorsal]-points[dorsal+8]).normalized;
-                for(int k=-2;k<=2;k++)
+                Vector3 outward=(points[dorsal]-points[dorsal+Sides/2]).normalized;
+                for(int k=-3;k<=3;k++)
                 {
-                    float end=j==0?.18f:j==5?.28f:.77f;
+                    float end=j==0?.08f:j==5?.27f:.88f;
                     int side=k<0 ? -1 : 1;
-                    int start=dorsal+side;
-                    float fraction=Mathf.Abs(k)==2 ? end : 0;
-                    var p=k==0 ? points[dorsal] : Vector3.Lerp(points[start],points[start+side],fraction);
-                    float bed=1-.25f*k*k;
+                    int start=dorsal+side*2;
+                    var p=Mathf.Abs(k)<3 ? points[dorsal+k] : Vector3.Lerp(points[start],points[start+side],end);
+                    float bed=1-k*k/9f;
                     float bevel=(j==0||j==5)?.003f:.006f;
                     var tone=Color.Lerp(nail,new Color(.735f,.498f,.416f,1),j==5?.83f:j*.032f);
                     Point(p+outward*(.005f+bevel*bed),Color.Lerp(new Color(.52f,.27f,.205f,1),tone,.43f+.57f*bed));
                 }
-                if(j>0) Stitch(5,false);
+                if(j>0) Stitch(7,false);
             }
         }
 

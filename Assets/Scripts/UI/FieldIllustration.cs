@@ -298,6 +298,28 @@ namespace SmokeYourHeartOut
                 }
                 return;
             }
+            if (_kind==-2 || _kind==-11)
+            {
+                // Keep contrast behind the readouts without tinting the centre of the sky.
+                bool top=_kind==-2;
+                const int cols=40;
+                for(int row=0;row<=12;row++)
+                for(int col=0;col<=cols;col++)
+                {
+                    float u=(float)col/cols,v=row/12f;
+                    float edge=Mathf.Min(u,1-u);
+                    float across=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(top?.15f:.145f,top?.39f:.33f,edge));
+                    float height=top?1-v:v;
+                    float alpha=(top?.72f:.84f)*across*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,1,height+.16f*(1-across))));
+                    int k=vh.currentVertCount;
+                    vh.AddVert(new(Mathf.Lerp(rect.xMin,rect.xMax,u),Mathf.Lerp(rect.yMin,rect.yMax,v)),
+                        new Color(.073f,.046f,.081f,alpha),Vector2.zero);
+                    if(row==0||col==0)continue;
+                    vh.AddTriangle(k-cols-2,k-1,k);
+                    vh.AddTriangle(k-cols-2,k,k-cols-1);
+                }
+                return;
+            }
             if (_kind < 0)
             {
                 Color shade = new Color(.065f,.038f,.092f,_kind == -1 ? .95f : .72f);

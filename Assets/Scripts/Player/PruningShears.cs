@@ -127,14 +127,14 @@ namespace SmokeYourHeartOut
                 },24);
             }
             steel=new Material(Resources.Load<Shader>("ForgedSteel")) {
-                mainTexture=Resources.Load<Texture2D>("Textures/Generated/CedarGrain")
+                mainTexture=Resources.Load<Texture2D>("Textures/Generated/OrchardSteel")
             };
             polish=FarmWorld.Mat(new Color(.96f,.98f,1f),.28f);
             polish.EnableKeyword("_EMISSION");
             polish.SetColor("_EmissionColor",new Color(.29f,.32f,.31f));
-            grip=FarmWorld.Mat(new Color(.91f,.122f,.036f),.1f);
-            iron=FarmWorld.Mat(new Color(.075f,.127f,.16f),.34f);
-            brass=FarmWorld.Mat(new Color(1,.62f,.13f),.45f);
+            grip=ChainSaw.Finish(new Color(.83f,.155f,.052f),1);
+            iron=ChainSaw.Finish(new Color(.16f,.21f,.235f),2);
+            brass=ChainSaw.Finish(new Color(1,.62f,.16f),3);
             Transform Jaw(Mesh mesh,float side,out Transform tang)
             {
                 Transform jaw=Group(Root,mesh.name+" joint");
@@ -171,7 +171,7 @@ namespace SmokeYourHeartOut
             Fork.gameObject.SetActive(false);
         }
 
-        public Vector3 Sweep(float p,float lift,int level)
+        public Vector3 Sweep(float p,float lift,int level,float rest)
         {
             float swing = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.13f,.61f,p));
             float pull = Mathf.Sin(swing*Mathf.PI);
@@ -179,11 +179,13 @@ namespace SmokeYourHeartOut
             Fork.localPosition = Vector3.Lerp(new(.38f,-.85f,.46f),
                 new(.29f-.13f*swing,-.24f-.035f*pull+.017f*kick,.49f+.12f*pull-.026f*kick),lift);
             Fork.localRotation = Quaternion.Euler(37+19*pull-4*kick, -12, -7+48*swing+3*kick);
+            Fork.localPosition+=rest*new Vector3(.014f,.455f+.006f*Mathf.Sin(Time.time*2.2f),.065f);
+            Fork.localRotation=Quaternion.Slerp(Fork.localRotation,Quaternion.Euler(43,-9,7),rest);
             forkModel.SetLevel(level);
             return Fork.localPosition;
         }
 
-        public Vector3 Animate(float p,float lift)
+        public Vector3 Animate(float p,float lift,float rest)
         {
             float bite=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,Contact,p)) *
                        (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.53f,.84f,p)));
@@ -197,8 +199,10 @@ namespace SmokeYourHeartOut
             Root.localPosition=Vector3.Lerp(new(.32f,-.69f,.62f),new(.151f,-.106f,.633f),lift)
                               +new Vector3(-.025f*bite,.018f*recoil,-.037f*recoil);
             Root.localRotation=Quaternion.Euler(9,-13,42+10*bite-4*recoil);
+            Root.localPosition+=rest*new Vector3(.008f,.469f+.006f*Mathf.Sin(Time.time*2.2f),-.036f);
+            Root.localRotation=Quaternion.Slerp(Root.localRotation,Quaternion.Euler(19,-8,24),rest);
             Vector3 seat=Vector3.Lerp(new(-.004f,-.157f,-.062f),new(.006f,-.168f,-.053f),bite);
-            return Root.localPosition + Root.localRotation*seat;
+            return Root.localPosition + Root.localRotation*(seat+rest*new Vector3(.009f,.022f,0));
         }
 
         public void Snip(bool golden,Vector3? saw=null,Vector3 along=default)
