@@ -22,7 +22,7 @@ namespace SmokeYourHeartOut
             while(late-early>1)
             {
                 int middle=early+(late-early)/2;
-                if(DayNightWeather.ClockMinutes(middle)<60)early=middle;else late=middle;
+                if(DayNightWeather.ClockMinutes(middle)<DayNightWeather.VisitMinute)early=middle;else late=middle;
             }
             Data.smoked=late;
             Data.coffeeVisit=(int)Visit.Expected;

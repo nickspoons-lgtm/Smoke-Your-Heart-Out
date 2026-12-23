@@ -31,15 +31,15 @@ foreach(int i in new[]{17,16})
 if(!d.eyeDrops || !d.carrotRow || d.vibes!=65000)throw new System.Exception("Payment");
 g.HUD.SetShop(false);g.SetPaused(true);
 int lo=0,hi=SmokeYourHeartOut.GameData.Goal;
-while(hi-lo>1){d.smoked=(lo+hi)/2;if(g.EveningMinute>=60)hi=d.smoked;else lo=d.smoked;}
+while(hi-lo>1){d.smoked=(lo+hi)/2;if(g.EveningMinute>=180)hi=d.smoked;else lo=d.smoked;}
 for(int i=0;i<4;i++)
 {
     d.smoked=lo;d.coffeeVisit=1;d.vibes=212;
     d.eyeDrops=(i&1)!=0;d.carrotRow=(i&2)!=0;
     tick();
-    if(d.vibes!=212 || g.EveningMinute!=59 || !g.CoffeePending)throw new System.Exception("Before 7");
+    if(d.vibes!=212 || g.EveningMinute!=179 || !g.CoffeePending)throw new System.Exception("Before 7");
     d.smoked=hi;tick();
-    if(g.EveningMinute!=60 || d.vibes!=(i==3?212:0) || d.coffeeVisit!=(i==3?2:3))throw new System.Exception("Visit "+i);
+    if(g.EveningMinute!=180 || d.vibes!=(i==3?212:0) || d.coffeeVisit!=(i==3?2:3))throw new System.Exception("Visit "+i);
     d.vibes=123;tick();
     if(d.vibes!=123)throw new System.Exception("Double charge");
     var copy=UnityEngine.JsonUtility.FromJson<SmokeYourHeartOut.GameData>(UnityEngine.JsonUtility.ToJson(d));

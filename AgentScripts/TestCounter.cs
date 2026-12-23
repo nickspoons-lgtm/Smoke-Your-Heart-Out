@@ -6,15 +6,18 @@ var buttons=(UnityEngine.UI.Button[])g.HUD.GetType().GetField("_upgradeButtons",
 var effects=(UnityEngine.UI.Text[])g.HUD.GetType().GetField("_benefits",flags).GetValue(g.HUD);
 var refresh=g.HUD.GetType().GetMethod("RefreshShop",flags);
 var data=g.Data;
-data.vibes=449;
+data.vibes=11;
+refresh.Invoke(g.HUD,new object[]{g});
+if(buttons[7].interactable)throw new System.Exception("Crate below price");
+data.vibes=12;
 refresh.Invoke(g.HUD,new object[]{g});
 if(buttons[5]!=null || buttons[6]!=null || !effects[7].text.Contains("3 \u2192 16"))
     throw new System.Exception("Opening prices or requirement");
 buttons[7].onClick.Invoke();
-if(data.vibes!=29 || data.harvestCrate!=1 || !effects[7].text.Contains("16 \u2192 36"))
+if(data.vibes!=0 || data.harvestCrate!=1 || !effects[7].text.Contains("16 \u2192 36"))
     throw new System.Exception("Crate comparison");
 g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Press);
-if(data.vibes!=29 || data.press!=0 || buttons[5]!=null)throw new System.Exception("Press price");
+if(data.vibes!=0 || data.press!=0 || buttons[5]!=null)throw new System.Exception("Press price");
 data.vibes=30000000;
 refresh.Invoke(g.HUD,new object[]{g});
 if(buttons[5]!=null)throw new System.Exception("Rig not unlocked");

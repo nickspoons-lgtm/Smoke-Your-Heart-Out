@@ -52,6 +52,11 @@ namespace SmokeYourHeartOut
             }
         }
         private GameObject _belt, _reticle;
+        FieldIllustration sights;
+        internal void ShowCutFocus(bool active)
+        {
+            if(sights)sights.Meter(0,1,active);
+        }
         private readonly FieldIllustration[] _cycles = new FieldIllustration[4];
         private readonly FieldIllustration[] _meters = new FieldIllustration[4];
         FieldIllustration sickFace;
@@ -357,7 +362,8 @@ namespace SmokeYourHeartOut
             _toastText = CreateText("Toast Text", toast.transform, "", 18, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold, Vector2.zero, Vector2.one);
             _toastGroup.alpha = 0f;
 
-            _reticle=FieldIllustration.Add(hud, 4, new(.47f,.45f), new(.53f,.55f)).gameObject;
+            sights=FieldIllustration.Add(hud, 4, new(.47f,.45f), new(.53f,.55f));
+            _reticle=sights.gameObject;
         }
 
         private Image _raidFade;

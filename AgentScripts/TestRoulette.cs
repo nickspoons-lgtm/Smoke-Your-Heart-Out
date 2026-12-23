@@ -27,6 +27,20 @@ foreach(int expected in new[]{32,16,8,4,2,1,1})
     GameObject.Find("Stake 3").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
     if((int)wager.GetValue(g.HUD)!=expected || d.vibes!=1000)throw new System.Exception("Half stake "+expected);
 }
+var button=GameObject.Find("Spin wheel").GetComponent<UnityEngine.UI.Button>();
+System.Action checkBlocked=()=>{
+    int balance=d.vibes;
+    if(button.interactable)throw new System.Exception("Spin enabled without color");
+    button.onClick.Invoke();
+    if(d.vibes!=balance || (bool)g.HUD.GetType().GetField("spinning",f).GetValue(g.HUD))throw new System.Exception("Unselected spin");
+};
+checkBlocked();
+GameObject.Find("Red").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+if(!button.interactable)throw new System.Exception("Selected color blocked");
+g.HUD.GetType().GetMethod("CloseRoulette",f).Invoke(g.HUD,new object[]{g});
+g.HUD.GetType().GetMethod("OpenRoulette",f).Invoke(g.HUD,new object[]{g});
+checkBlocked();
+GameObject.Find("Black").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 foreach(int invalid in new[]{0,-1,1001})
 {
     wager.SetValue(g.HUD,invalid);spin.Invoke(g.HUD,null);
@@ -39,4 +53,23 @@ int slot=(int)g.HUD.GetType().GetField("result",f).GetValue(g.HUD);
 int final=1000+RouletteTable.Net(slot,2,25);
 spin.Invoke(g.HUD,null);
 if(d.vibes!=final)throw new System.Exception("Double settlement");
-new {red=hits[0],black=hits[1],green=hits[2],slot,final}
+g.HUD.GetType().GetField("elapsed",f).SetValue(g.HUD,4f);
+g.HUD.GetType().GetMethod("UpdateRoulette",f).Invoke(g.HUD,new object[]{g});
+checkBlocked();
+var table=g.World.Roulette;
+var ball=(Transform)table.GetType().GetField("ball",f).GetValue(table);
+var wheel=(Transform)table.GetType().GetField("wheel",f).GetValue(table);
+for(int n=0;n<74;n++)
+{
+    int index=n/2;
+    var before=ball.position;
+    table.BeginSpin(index);
+    table.AnimateSpin(0);
+    if(Vector3.Distance(before,ball.position)>.002f)throw new System.Exception("Ball jumped");
+    table.AnimateSpin(1);
+    var local=wheel.InverseTransformPoint(ball.position);
+    float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
+    if(Mathf.Abs(Mathf.DeltaAngle(index*360f/37,angle))>.02f)throw new System.Exception("Wrong pocket "+index);
+    if(Vector3.Distance(before,ball.position)<.20f)throw new System.Exception("Same landing");
+}
+new {landings=74,red=hits[0],black=hits[1],green=hits[2],slot,final}

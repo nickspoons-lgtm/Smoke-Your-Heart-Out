@@ -38,7 +38,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
         float _SwayStrength;
         half _GoldMode, _FarmRain;
         half _PlantPart;
-        float4 _PickupFrame;
+        float4 _PickupFrame, _CutFocus;
 
         #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
         StructuredBuffer<float4> _VisiblePlantData;
@@ -64,6 +64,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
         {
             float2 uv_MainTex;
             half plantHeight;
+            half targeted;
             float3 worldPos;
         };
 
@@ -73,6 +74,8 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             float3 worldOrigin = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
             float height = saturate(vertex.vertex.y / 1.65);
             output.plantHeight = height;
+            float2 delta=worldOrigin.xz-_CutFocus.xz;
+            output.targeted=_CutFocus.w*(1-step(.01,dot(delta,delta)));
             float phase = _Time.y * 1.25 + worldOrigin.x * 0.19 + worldOrigin.z * 0.13;
             float sway = sin(phase) + sin(phase * 0.47 + 1.8) * 0.35;
             vertex.vertex.x += sway * _SwayStrength * height * height;
@@ -237,6 +240,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             half3 skyLight=input.worldPos.y>100 ? half3(1,1,1) : FieldLight(input.worldPos,_FarmRain);
             output.Albedo*=skyLight;
             output.Emission*=skyLight;
+            output.Emission+=input.targeted*half3(.14,.21,.018)*(.55+.45*input.plantHeight);
             output.Alpha = 1;
         }
         ENDCG

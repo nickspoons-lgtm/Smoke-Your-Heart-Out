@@ -111,7 +111,7 @@ namespace SmokeYourHeartOut
         private PruningShears _shears;
         private ChainSaw _saw;
         private float _cutDuration = .38f;
-        private bool _cutPending;
+        private bool _cutPending,_cutGold;
         private Vector3 _rowPosition = new(0,.12f,.45f);
         private Quaternion _rowRotation = Quaternion.identity;
         private float _rowPitch;
@@ -433,6 +433,11 @@ namespace SmokeYourHeartOut
 
         private void BeginHarvest(GameManager game)
         {
+            // Resolve the crosshair now. Aiming elsewhere during the swing
+            // must not move this cut onto a different plant.
+            int gold=game.Data.goldenBud;
+            if(!game.HarvestNearest()){_actionCooldown=.10f;return;}
+            _cutGold=game.Data.goldenBud>gold;
             _actionCooldown = GameManager.HarvestSeconds(game.Data.harvesting);
             PlayHarvestAnimation();
             _cutDuration = Mathf.Min(.38f,_actionCooldown/game.WorkRate);
@@ -531,14 +536,8 @@ namespace SmokeYourHeartOut
                 if (_cutPending && p >= PruningShears.Contact)
                 {
                     _cutPending = false;
-                    var game = GameManager.Instance;
-                    int gold = game.Data.goldenBud;
-                    if (game.HarvestNearest())
-                    {
-                        if(saw)_saw.Rev(gear-GameManager.ForkLimit);
-                        _shears.Snip(game.Data.goldenBud > gold,saw?_saw.Contact:(Vector3?)null);
-                    }
-                    else _actionCooldown = .16f;
+                    if(saw)_saw.Rev(gear-GameManager.ForkLimit);
+                    _shears.Snip(_cutGold,saw?_saw.Contact:(Vector3?)null);
                 }
             }
             else if (_dabAnimation > 0f)

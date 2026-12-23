@@ -11,7 +11,7 @@ namespace SmokeYourHeartOut
         readonly Button[] bets=new Button[3];
         readonly string[] colors={"Red","Black","Green"};
         readonly Color[] felt={new Color32(179,41,26,255),new Color32(31,24,31,255),new Color32(13,108,71,255)};
-        int choice,stake=1,result,lastBalance;
+        int choice=-1,stake=1,result,lastBalance;
         float elapsed,nextClick;
         bool spinning,typing;
         string settlement="";
@@ -82,7 +82,7 @@ namespace SmokeYourHeartOut
             view.position=game.World.Roulette.Center-view.forward*distance+view.right*(distance*.246f*cam.aspect);
             _hudRoot.SetActive(false);
             casino.SetActive(true);
-            typing=false;settlement="";
+            choice=-1;typing=false;settlement="";
             stake=Mathf.Clamp(stake,1,Mathf.Max(1,Limit(game.Data.vibes)));
             RefreshRoulette();
         }
@@ -100,7 +100,7 @@ namespace SmokeYourHeartOut
             game.SetPaused(false);
         }
 
-        int Limit(int balance)=>Mathf.Min(balance,(int.MaxValue-balance)/(RouletteTable.Multiplier(choice)-1));
+        int Limit(int balance)=>choice<0?balance:Mathf.Min(balance,(int.MaxValue-balance)/(RouletteTable.Multiplier(choice)-1));
         void RefreshRoulette()
         {
             lastBalance=GameManager.Instance.Data.vibes;
@@ -112,19 +112,19 @@ namespace SmokeYourHeartOut
                 label.color=i==choice?Ochre:Palette.Cream;
                 bets[i].transform.localScale=Vector3.one*(i==choice?1.025f:.91f);
             }
-            int multiplier=RouletteTable.Multiplier(choice);
-            odds.text=$"{colors[choice]}   /   {(choice==2?"Zero only":"18 pockets")}   /   Pays {multiplier-1} to 1";
+            int multiplier=choice<0?0:RouletteTable.Multiplier(choice);
+            odds.text=choice<0?"Choose red, black or green":$"{colors[choice]}   /   {(choice==2?"Zero only":"18 pockets")}   /   Pays {multiplier-1} to 1";
             wagerLabel.text=stake==1?"Bet   1 vibe":$"Bet   {stake:N0} vibes";
             leaveButton.interactable=!spinning;
-            spinButton.interactable=!spinning && stake>=1 && stake<=Limit(lastBalance);
+            spinButton.interactable=!spinning && choice>=0 && stake>=1 && stake<=Limit(lastBalance);
             spinButton.GetComponentInChildren<Text>().text=spinning?"Spinning…":"Spin";
             outcome.text=spinning?"Bets closed":settlement!=""?settlement:
-                lastBalance<1?"Earn some vibes on the farm first.":stake<1 || stake>Limit(lastBalance)?"Choose a valid stake.":$"Win returns {(long)stake*multiplier:N0} including your stake";
+                lastBalance<1?"Earn some vibes on the farm first.":choice<0?"":stake<1 || stake>Limit(lastBalance)?"Choose a valid stake.":$"Win returns {(long)stake*multiplier:N0} including your stake";
         }
 
         void SpinWheel()
         {
-            if(!PlayingRoulette || spinning)return;
+            if(!PlayingRoulette || spinning || choice<0)return;
             var game=GameManager.Instance;
             if(game.RaidActive || stake<1 || stake>Limit(game.Data.vibes))return;
             result=Random.Range(0,37);
@@ -154,6 +154,7 @@ namespace SmokeYourHeartOut
                 {
                     spinning=false;
                     if(RouletteTable.ColorIndex(result)==choice)JuiceSystem.Instance.Doorbell();
+                    choice=-1;
                     RefreshRoulette();
                 }
                 return;

@@ -10,14 +10,17 @@ namespace SmokeYourHeartOut
         static readonly int NightId=Shader.PropertyToID("_FarmNight");
         public static float Night {get; private set;}
         public static string Phase=>Night<.25f?"Sunset":Night<.76f?"Twilight":"Night";
-        // The sky and the 6–8 PM clock use shared smoke only. Keep the final 12% at night.
+        // The sky and the 4–8 PM clock use shared smoke only. Keep the final 12% at night.
+        public const int StartHour=4;
+        public const int VisitMinute=(7-StartHour)*60;
+        public const int NightMinute=(8-StartHour)*60;
         public const int FullNight=(int)((long)GameData.Goal*88/100);
         public static float Darkness(int total)
         {
             float progress=Mathf.Clamp01(total/(float)FullNight);
             return Mathf.SmoothStep(0,1,Mathf.Pow(progress,.7f));
         }
-        public static int ClockMinutes(int shared)=>shared>=FullNight ? 120 : Mathf.Min(119,Mathf.FloorToInt(120*Darkness(shared)));
+        public static int ClockMinutes(int shared)=>shared>=FullNight ? NightMinute : Mathf.Min(NightMinute-1,Mathf.FloorToInt(NightMinute*Darkness(shared)));
         private Light _sun;
         private WindZone _wind;
         private ParticleSystem _rain;

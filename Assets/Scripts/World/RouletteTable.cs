@@ -137,18 +137,29 @@ namespace SmokeYourHeartOut
             ReleaseBuffers();
         }
 
-        float start,travel;
+        float start,travel,ballStart,ballTravel,startRadius,startHeight;
         public void BeginSpin(int slot)
         {
+            var from=ball.position-Center;
+            startRadius=new Vector2(from.x,from.z).magnitude;
+            startHeight=from.y;
+            ballStart=Atan2(from.x,from.z)*Rad2Deg;
+            // The result determines the relative angle only. Change the table
+            // position independently so even a repeated number lands elsewhere.
+            float finish=ballStart+Random.Range(38f,322f);
             start=wheel.localEulerAngles.y;
-            travel=1080+DeltaAngle(start,-slot*Step);
+            travel=1080+DeltaAngle(start,finish-slot*Step);
+            ballTravel=-1800+DeltaAngle(ballStart,finish);
         }
         public void AnimateSpin(float t)
         {
+            float launch=SmoothStep(0,1,InverseLerp(0,.105f,t));
             float settle=SmoothStep(0,1,InverseLerp(.57f,.95f,t));
             wheel.localRotation=Quaternion.Euler(0,start+travel*(1-Pow(1-t,3)),0);
             float bounce=Abs(Sin(t*68))*.03f*4*settle*(1-settle);
-            ball.position=Center+Radial(-1800*(1-Pow(1-t,2.6f)))*Lerp(.643f,.434f,settle)+Y*(.039f+.047f*(1-settle)+bounce);
+            float radius=Lerp(Lerp(startRadius,.643f,launch),.434f,settle);
+            float height=Lerp(Lerp(startHeight,.086f,launch),.039f,settle);
+            ball.position=Center+Radial(ballStart+ballTravel*(1-Pow(1-t,2.6f)))*radius+Y*(height+bounce);
         }
         protected override void OnDestroy()
         {

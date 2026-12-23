@@ -158,7 +158,7 @@ namespace SmokeYourHeartOut
         internal static int HarvestBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>8, 4=>16, 5=>36, 6=>96, 7=>192, _=>384 };
         public static float ReachBonus(int level)=>level switch {0=>0,1=>1,2=>2.5f,3=>4.5f,4=>7,_=>10};
         public float HandReach=>HarvestRange(Data.harvesting)+ReachBonus(Data.reach);
-        internal static float HarvestRange(int level) => level >= 8 ? 16 : level == 7 ? 11 : 3.5f + level * .75f;
+        internal static float HarvestRange(int level) => level==0 ? 4f : level >= 8 ? 16 : level == 7 ? 11 : 3.5f + level * .75f;
         internal static float TractorRange(int level) => level>6 ? 14+3*(level-6) : level >= 6 ? 14 : level == 5 ? 10 : 4 + level;
         internal static int RollBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>10, 4=>24, 5=>64, 6=>256, 7=>1024, 8=>4200, 9=>8400, _=>16800 };
         internal static int LungBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>8, 4=>18, 5=>48, 6=>168, 7=>560, 8=>2100, 9=>6300, _=>16800 };
@@ -473,22 +473,22 @@ namespace SmokeYourHeartOut
         // One entry per purchasable rank. Rank zero buys the device or first upgrade.
         static readonly System.Collections.Generic.Dictionary<UpgradeType,int[]> Prices = new()
         {
-            [UpgradeType.Lungs] = new[] { 600, 2_200, 8_000, 30_000, 105_000, 340_000, 560_000, 910_000, 1_540_000, 2_590_000 },
-            [UpgradeType.Rolling] = new[] { 500, 1_800, 6_800, 25_000, 90_000, 300_000, 480_000, 780_000, 1_260_000, 2_100_000 },
+            [UpgradeType.Lungs] = new[] { 30, 180, 960, 5_400, 32_000, 340_000, 560_000, 910_000, 1_540_000, 2_590_000 },
+            [UpgradeType.Rolling] = new[] { 24, 150, 780, 4_500, 27_000, 300_000, 480_000, 780_000, 1_260_000, 2_100_000 },
             [UpgradeType.Harvesting] = new[] { 500, 3_600, 13_000, 46_000, 150_000, 480_000, 1_440_000, 4_320_000 },
             [UpgradeType.Bong] = new[] { 4_200, 12_500, 37_500, 95_000, 210_000, 420_000, 650_000, 1_000_000, 1_550_000, 2_400_000 },
             [UpgradeType.Press] = new[] { 18_000, 54_000, 162_000, 405_000, 630_000, 980_000, 1_540_000, 2_450_000 },
             [UpgradeType.Rig] = new[] { 24_000, 72_000, 180_000, 450_000, 720_000, 1_120_000, 1_750_000, 2_800_000 },
             [UpgradeType.Tractor] = new[] { 31_500_000, 240_000, 400_000, 640_000, 960_000, 1_500_000 },
-            [UpgradeType.HarvestCrate] = new[] { 420, 1_450, 5_000, 18_000, 60_000, 180_000, 540_000, 1_620_000 },
-            [UpgradeType.JointCase] = new[] { 360, 1_200, 4_200, 15_000, 50_000, 150_000, 450_000, 1_350_000 },
+            [UpgradeType.HarvestCrate] = new[] { 12, 90, 480, 2_700, 18_000, 180_000, 540_000, 1_620_000 },
+            [UpgradeType.JointCase] = new[] { 18, 105, 540, 3_000, 15_000, 150_000, 450_000, 1_350_000 },
             [UpgradeType.Tolerance] = new[] { 6_000, 60_000, 600_000 },
             [UpgradeType.Tobacco] = new[] { 3_600, 36_000, 300_000 },
             [UpgradeType.Truck] = new[] { 960_000, 1_650_000, 2_100_000, 3_100_000 },
             [UpgradeType.AutoRoller] = new[] { 8_400, 24_000, 72_000, 180_000, 360_000, 720_000, 1_440_000, 2_880_000 },
             [UpgradeType.Traction] = new[] { 18_000, 65_000, 240_000, 850_000 },
             [UpgradeType.PortablePress] = new[] { 720_000 },
-            [UpgradeType.Reach] = new[] { 540, 4_200, 27_000, 150_000, 630_000 },
+            [UpgradeType.Reach] = new[] { 36, 270, 2_700, 36_000, 390_000 },
             [UpgradeType.Combine] = new[] { 2_560_000, 850_000, 1_350_000, 2_200_000 },
             [UpgradeType.Fleet] = new[] { 210_000 },
             [UpgradeType.Silo] = new[] { 42_000, 84_000, 168_000, 336_000, 735_000, 1_470_000 },

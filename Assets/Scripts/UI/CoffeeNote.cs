@@ -56,7 +56,7 @@ namespace SmokeYourHeartOut
             {
                 shownMinute=minute;
                 clockFace.SetTime(minute);
-                eveningTime.text=$"{6+minute/60}:{minute%60:00} PM";
+                eveningTime.text=$"{DayNightWeather.StartHour+minute/60}:{minute%60:00} PM";
             }
             bool show=game.CoffeeState==GameManager.Visit.Expected || game.CoffeeMessage>0;
             if(memo.activeSelf!=show)memo.SetActive(show);

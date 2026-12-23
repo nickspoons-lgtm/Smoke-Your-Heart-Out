@@ -323,7 +323,7 @@ namespace SmokeYourHeartOut
                         float a=j*Mathf.PI/6;
                         Disc(50+34*Mathf.Sin(a),50+34*Mathf.Cos(a),j%3==0?3:1.6f,Ink);
                     }
-                    float hour=(_segments+360)*Mathf.PI/360,minute=_segments*Mathf.PI/30;
+                    float hour=(_segments+DayNightWeather.StartHour*60)*Mathf.PI/360,minute=_segments*Mathf.PI/30;
                     Stroke(50,50,50+20*Mathf.Sin(hour),50+20*Mathf.Cos(hour),6,Ink);
                     Stroke(50,50,50+30*Mathf.Sin(minute),50+30*Mathf.Cos(minute),4,Rust);
                     Disc(50,50,5,Ink);
@@ -445,7 +445,12 @@ namespace SmokeYourHeartOut
                     break;
                 case 4:
                     Disc(50,50,5.5f,Ink);
-                    Disc(50,50,3.6f,Palette.Cream);
+                    Disc(50,50,3.6f,_selected?Palette.Gold:Palette.Cream);
+                    if(_selected)
+                    {
+                        Tube(50,34,50,40,2,Palette.Gold);
+                        Tube(50,60,50,66,2,Palette.Gold);
+                    }
                     Tube(31,50,37,50,2,Palette.Cream);
                     Tube(63,50,69,50,2,Palette.Cream);
                     break;

@@ -8,14 +8,14 @@ namespace SmokeYourHeartOut
         public enum Visit { Unscheduled, Expected, Passed, Grounded, Past }
         public Visit CoffeeState => (Visit)Data.coffeeVisit;
         public int EveningMinute => DayNightWeather.ClockMinutes(Data.smoked);
-        public bool CoffeePending => CoffeeState==Visit.Expected && EveningMinute<60;
+        public bool CoffeePending => CoffeeState==Visit.Expected && EveningMinute<DayNightWeather.VisitMinute;
         public float CoffeeMessage { get; private set; }
         CarrotRow carrots;
 
         void BeginCoffeeVisit()
         {
             if(CoffeeState==Visit.Unscheduled)
-                Data.coffeeVisit=(int)(EveningMinute>=60?Visit.Past:Visit.Expected);
+                Data.coffeeVisit=(int)(EveningMinute>=DayNightWeather.VisitMinute?Visit.Past:Visit.Expected);
             if(Data.carrotRow)PlantCarrots();
         }
 
@@ -60,7 +60,7 @@ namespace SmokeYourHeartOut
         void CheckCoffeeVisit()
         {
             CoffeeMessage=Mathf.Max(0,CoffeeMessage-Time.deltaTime);
-            if(CoffeeState!=Visit.Expected || EveningMinute<60)return;
+            if(CoffeeState!=Visit.Expected || EveningMinute<DayNightWeather.VisitMinute)return;
             ResolveVisit(Data.eyeDrops && Data.carrotRow);
         }
         void ResolveVisit(bool fooled)

@@ -167,17 +167,17 @@ namespace SmokeYourHeartOut
                     best=hit.distance;
                     target=id;
                 }
-                // Small tolerance at the stalk for gaps between animated leaves.
+                // Catch gaps in the swaying canopy before a leaf in a farther row.
                 float t=-(local.origin.x*direction.x+local.origin.z*direction.z)/
                     Mathf.Max(.000001f,direction.x*direction.x+direction.z*direction.z);
                 var p=local.GetPoint(t);
-                if(t>.05f && t<closestStem && p.y>=0 && p.y<bounds.max.y && p.x*p.x+p.z*p.z<.0144f)
+                if(t>.05f && t<closestStem && p.y>=0 && p.y<bounds.max.y+.06f && p.x*p.x+p.z*p.z<.27f*.27f)
                 {
                     stem=id;
                     closestStem=t;
                 }
             }
-            return target>=0?target:stem;
+            return stem>=0 && closestStem<best?stem:target;
         }
 
         internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward)
@@ -249,11 +249,28 @@ namespace SmokeYourHeartOut
             _canopy.Remove(plant);
             _visibleSetDirty=true;
         }
+        static readonly int FocusRoot=Shader.PropertyToID("_CutFocus");
+        void PreviewCut()
+        {
+            var g=GameManager.Instance;
+            int id=-1;
+            if(g && g.Started && !g.Paused && !g.RaidActive && !g.World.Pickup.Driving &&
+                g.Data.bud+g.Data.goldenBud<g.HarvestCapacity && !g.AtPress && g.DisplaySide!=8)
+            {
+                var view=g.Player.View;
+                if(view.position.z+g.HandReach>FarmWorld.RowStart-1)
+                    id=AimPlant(view.position,view.forward,g.HandReach);
+            }
+            Shader.SetGlobalVector(FocusRoot,id<0?Vector4.zero:_plantData[id]);
+            if(g && g.HUD)g.HUD.ShowCutFocus(id>=0);
+        }
+
         private void LateUpdate()
         {
             if (_mesh == null || _visiblePlantBuffer == null) return;
             Camera camera = Camera.main;
             if (!camera) return;
+            PreviewCut();
             _canopy.Refresh(camera.transform.position,_mesh,_plantData,Columns,_startZ);
             Matrix4x4 viewProjection = camera.projectionMatrix * camera.worldToCameraMatrix;
             if (_visibleSetDirty || viewProjection != _lastViewProjection)
