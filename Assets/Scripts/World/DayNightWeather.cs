@@ -35,29 +35,6 @@ namespace SmokeYourHeartOut
             Shader.SetGlobalFloat("_FarmRain",0);
             Shader.SetGlobalVector("_DistantFlash",Vector4.zero);
         }
-        static AudioClip MakeThunder()
-        {
-            // Filtered noise with two rolling echoes, no sampled audio.
-            const int rate=24000;
-            float[] samples=new float[rate*6];
-            var rng=new System.Random(8201);
-            float low=0,rumble=0,air=0,peak=.001f;
-            for(int i=0;i<samples.Length;i++)
-            {
-                float t=(float)i/rate;
-                float noise=(float)rng.NextDouble()*2-1;
-                air+=.11f*(noise-air);
-                low+=.029f*(air-low);
-                rumble+=.008f*(low-rumble);
-                float env=Mathf.Min(1,t*6)*Mathf.Exp(-t*.76f)+.43f*Mathf.Exp(-Mathf.Abs(t-1.25f)*3)+.19f*Mathf.Exp(-Mathf.Abs(t-2.67f)*2);
-                samples[i]=(low-rumble+.06f*air)*env*Mathf.Clamp01(6-t)*Mathf.Min(1,t*20);
-                peak=Mathf.Max(peak,Mathf.Abs(samples[i]));
-            }
-            for(int i=0;i<samples.Length;i++)samples[i]/=peak;
-            var clip=AudioClip.Create("Valley thunder",samples.Length,1,rate,false);
-            clip.SetData(samples,0);
-            return clip;
-        }
         internal void PreviewThunder()
         {
             // The test bench pauses simulation. Play directly on the audio clock.
@@ -78,7 +55,7 @@ namespace SmokeYourHeartOut
                 strike=new(Mathf.Sin(angle),Mathf.Cos(angle),0,Random.value);
                 afterglow=1;
                 delay=Random.Range(2.8f,5.2f);
-                thunder.pitch=Random.Range(.86f,1.09f);
+                thunder.pitch=Random.Range(.93f,1.025f);
             }
             afterglow=Mathf.Max(0,afterglow-dt*1.38f);
             strike.z=afterglow*afterglow*rain;
@@ -93,7 +70,7 @@ namespace SmokeYourHeartOut
             _wind = wind.AddComponent<WindZone>(); _wind.mode = WindZoneMode.Directional; _wind.windMain = .28f; _wind.windTurbulence = .35f; _wind.windPulseMagnitude = .25f; _wind.windPulseFrequency = .18f;
             thunder=gameObject.AddComponent<AudioSource>();
             thunder.playOnAwake=false;
-            thunder.clip=MakeThunder();
+            thunder.clip=Resources.Load<AudioClip>("Audio/ValleyThunder");
             BuildRain();
         }
 
@@ -175,7 +152,6 @@ namespace SmokeYourHeartOut
 
         private void OnDestroy()
         {
-            if(thunder)Destroy(thunder.clip);
             if(_rain) Destroy(_rain.GetComponent<ParticleSystemRenderer>().sharedMaterial);
         }
     }
