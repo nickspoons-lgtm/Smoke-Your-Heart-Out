@@ -71,7 +71,7 @@ namespace SmokeYourHeartOut
             CreateText("Skip",bars.transform,"Space    Skip",23,Palette.Cream,TextAnchor.MiddleRight,FontStyle.Normal,new(.6f,0),new(.96f,1));
             var key=new GameObject("Porch bounce").AddComponent<Light>();
             key.transform.SetParent(set.transform,false);key.transform.localPosition=new(.12f,2.8f,2);
-            key.color=new(1,.79f,.55f);key.range=5;key.intensity=2.1f;
+            key.color=new(1,.79f,.55f);key.range=5;key.intensity=1.28f;
             int beat=0;
             try
             {

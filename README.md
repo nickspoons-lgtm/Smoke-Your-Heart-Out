@@ -2,11 +2,11 @@
 
 4,200,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
 
-[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.6/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.7/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.6/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.7/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to play solo, or use the co-op buttons. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -28,6 +28,8 @@ Work toward one goal of 4,200,000 plants. Either player can harvest a standing p
 This early two-player mode uses a direct LAN connection on UDP 27942. Only play with people you trust. The farm code is a room check. There is no Steam invite or internet matchmaking yet. Equipment and vehicles are simulated locally. Opening a menu pauses your own controls while your friend can keep playing.
 
 ## First trip to the barn
+
+Follow the woven runner to the ledger and press **F** to buy upgrades or order the goods displayed on the right. For pitchforks and chainsaws, face the field tools rack on the left and press **F**.
 
 A county patrol stops on the east lane at 5, 6, 7 and 8 PM on the shared clock. The sheriff issues a warning each time. The final raid is separate.
 
@@ -139,6 +141,7 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 ![Counter](screenshots/counter.png)
 
 ![Field tools](screenshots/tools.png)
+![Supplies](screenshots/supplies.png)
 
 ![Rolling bench](screenshots/autoroller.png)
 

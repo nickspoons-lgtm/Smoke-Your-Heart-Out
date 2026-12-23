@@ -383,6 +383,9 @@ namespace SmokeYourHeartOut
             var rollerTrack=CreateImage("Roller track",hud,Palette.Ink,new(.026f,.783f),new(.17f,.79f),default,default);
             _rollFill=CreateImage("Roller advance",rollerTrack.transform,Palette.Gold,Vector2.zero,Vector2.one,default,default);
             _driveHint=FieldText(hud,"Pickup controls",31,Palette.Gold,.168f,.175f,.832f,.233f,TextAnchor.MiddleCenter);
+            var promptOutline=_driveHint.GetComponent<Outline>();
+            promptOutline.effectColor=Palette.Ink;
+            promptOutline.effectDistance=new Vector2(1.9f,-1.9f);
             _moveKeys=FieldText(hud,"Movement",21,Palette.Cream,.81f,.1f,.978f,.14f, TextAnchor.MiddleRight);
             _moveKeys.text = "M  Map    Space  Jump    Shift  Run";
 
@@ -468,16 +471,19 @@ namespace SmokeYourHeartOut
             _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake    G Exit{cutter}" :
                 truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive your truck":"Buy at the tire stand by the barn") : game.Coop && game.Coop.NearPartnerTruck(game.Player.transform.position)?"Partner’s truck":"";
             bool atBarn=game.AtBarn;
-            if(!driving && game.InsideShop)
-                _driveHint.text=game.DisplaySide switch
-                {
-                    1=>"F    Inspect field tools",
-                    _=>game.AtCounter?"F    Open upgrade ledger":"Visit the counter or field tools rack"
-                };
-            _supplyLabel.transform.parent.gameObject.SetActive(!driving && (atBarn || game.Data.barnTickets>0));
-            _supplyLabel.text = trip > 0 ? $"{(game.AtBarn ? "Field" : "Barn")}    {trip:P0}"
+            bool inShop=!driving && game.InsideShop;
+            string shopAction=inShop ? game.World.Shop.DisplayInReach(game.Player.View) switch
+            {
+                1=>"F   Field tools",
+                -1=>"Order at counter",
+                _=>game.AtCounter?"F   Upgrades":"Farm Supply"
+            } : "";
+            _supplyLabel.transform.parent.gameObject.SetActive(!driving && (inShop || atBarn || game.Data.barnTickets>0));
+            _supplyLabel.text = trip > 0 ? $"{(atBarn ? "Field" : "Barn")}    {trip:P0}"
                 : game.AtPress && game.Data.press>0 ? "Hold E   Press bud"
-                : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : game.InsideShop ? "Farm Supply" : "Shop inside barn") : $"Hold B   Barn  ×{game.Data.barnTickets}";
+                : inShop ? shopAction
+                : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : "Shop inside barn") : $"Hold B   Barn  �{game.Data.barnTickets}";
+            if(inShop)_driveHint.text=game.Player.ReturnReady && trip<=0?"Hold B   Return":"";
             UpdateCoffeeNote(game);
             _dayText.text = $"Day {game.Data.day}  ·  {DayNightWeather.Phase}";
             var d = game.Data;
@@ -499,7 +505,7 @@ namespace SmokeYourHeartOut
             }
             else _rollerStatus.text=_reserveStatus.text="";
             int station=game.DisplaySide;
-            if(!driving && station>0)
+            if(!driving && !inShop && station>0)
             {
                 string action=station==8 && (d.silo>0 || d.fleet>0 || d.pipeline>0)?$"   E  Collect   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""):station==2 && d.autoRoller>0?"     X   Load     Z   Collect":
                     station==3 && d.press>0?"     E   Press bud":station==4 && d.truck>0 && truck.Near(game.Player.transform.position)?"     G   Drive":

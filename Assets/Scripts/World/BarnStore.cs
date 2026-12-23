@@ -4,7 +4,7 @@ using static UnityEngine.Mathf;
 
 namespace SmokeYourHeartOut
 {
-    public sealed class BarnStore : MonoBehaviour
+    public sealed partial class BarnStore : MonoBehaviour
     {
         readonly TimberBatch wood=new(),dark=new(),pine=new(),gold=new(),cream=new(),red=new(),page=new(),ink=new(),glow=new();
         readonly List<Object> owned=new();
@@ -75,6 +75,7 @@ namespace SmokeYourHeartOut
                 wood.Timber(new(i*.504f,.024f,0),new(.499f,.11f,12.15f));
             dark.Timber(new(0,4.96f,0),new(15.9f,.19f,12));
             dark.Timber(new(0,1.95f,-5.73f),new(15.74f,4.01f,.12f));
+            var fixtures=new Fixtures();
             for(int s=-1;s<=1;s+=2)
             {
                 wood.Timber(new(s*7.716f,2.5f,0),new(.14f,4.94f,11.9f));
@@ -86,7 +87,7 @@ namespace SmokeYourHeartOut
                     if(s==1)dark.Timber(new(0,4.73f,z),new(15.25f,.29f,.31f));
                 }
                 for(int j=0;j<3;j++) Rack(s*(j*2.44f+1.22f),-5.24f,j+s+2);
-                Display(s);
+                Display(s,fixtures);
                 for(int i=0;i<7;i++)
                 {
                     float x=s*(.54f+i*.996f);
@@ -96,19 +97,21 @@ namespace SmokeYourHeartOut
                     dark.Timber(new(x,y-.063f,1.32f),new(.069f,.153f,.073f));
                     glow.Timber(new(x,y-.17f,1.32f),new(.093f,.124f,.095f));
                 }
-                Lamp(s*3.42f,-1.12f,3.07f);
-                Lamp(s*3.8f,3.13f,3.55f);
+                Lamp(fixtures,s*3.42f,-1.12f,3.07f);
+                Lamp(fixtures,s*3.8f,3.13f,3.55f);
             }
-            Lamp(0,-.16f,3.26f);
+            Lamp(fixtures,0,-.16f,3.26f);
+            fixtures.Mount(this);
             dark.Timber(new(0,3.553f,1.32f),new(1.1f,.018f,.022f));
-            red.Timber(new(0,.087f,2.35f),new(3.45f,.013f,4.58f));
-            for(int s=-1;s<=1;s+=2)
-            {
-                cream.Timber(new(s*1.56f,.096f,2.35f),new(.076f,.005f,4.41f));
-                cream.Timber(new(0,.096f,2.35f+s*2.14f),new(3.14f,.005f,.073f));
-                for(int j=0;j<18;j++)
-                    gold.Timber(new(s*1.403f,.098f,.388f+j*.23f),new(.105f,.006f,.105f),0,0,45);
-            }
+            Runner();
+            var fill=new GameObject("Counter bounce").AddComponent<Light>();
+            fill.transform.SetParent(transform,false);
+            fill.transform.localPosition=new(-.84f,1.98f,-.94f);
+            fill.range=2.25f;
+            fill.color=new Color(1,.79f,.61f);
+            fill.renderMode=LightRenderMode.ForcePixel;
+            lamps.Add(fill);
+            counterFill=fill;
             Counter();
             EquipmentKiosk(TruckCounter,false);
             EquipmentKiosk(TractorCounter,true);
@@ -124,7 +127,23 @@ namespace SmokeYourHeartOut
             lit.EnableKeyword("_EMISSION");lit.SetColor("_EmissionColor",new Color(2,1,.35f));
             Bake(glow,"Opal lamp shades",lit);
         }
-        void Display(int side)
+        void Runner()
+        {
+            var cloth=new TimberBatch();
+            cloth.Timber(new(0,.087f,2.35f),new(3.45f,.013f,4.58f));
+            for(int end=-1;end<=1;end+=2)
+                for(int k=-49;k<=49;k++)
+                {
+                    float length=.081f+.024f*Sin(14.71f*k);
+                    cloth.Timber(new(k*.034f,.085f,2.35f+end*(2.286f+length*.5f)),
+                        new(.021f,.009f,length),0,0,9*Sin(k*2.73f));
+                }
+            var fabric=FarmWorld.Mat(Color.white,0,Resources.Load<Texture2D>("Textures/Generated/WorkDenim"));
+            Bake(cloth,"Woven aisle runner",fabric);
+            fabric.SetFloat("_Runner",1);
+        }
+
+        void Display(int side,Fixtures fixtures)
         {
             float x=side*5.268f;
             Solid(new(x,1.47f,-.516f),new(3.64f,2.93f,1.28f));
@@ -135,24 +154,7 @@ namespace SmokeYourHeartOut
             gold.Timber(new(x,.47f,-.54f),new(3.62f,.055f,1.09f));
             pine.Timber(new(x,2.672f,-.86f),new(3.59f,.464f,.14f));
             Label(side>0?"FIELD TOOLS":"SUPPLIES",new(x,2.674f,-.776f),side>0?2.71f:2f);
-            if(side<0)
-            {
-                for(int row=0;row<2;row++)
-                {
-                    float y=.52f+row*.91f;
-                    dark.Timber(new(x,y,-.49f),new(3.51f,.063f,.81f));
-                    for(int j=-1;j<=1;j++)
-                    {
-                        float u=x+j*1.1f;
-                        for(int k=0;k<4;k++)
-                            wood.Timber(new(u,y+.115f+k*.154f,-.49f),new(.984f,.137f,.694f));
-                        for(int sign=-1;sign<=1;sign+=2)
-                            dark.Timber(new(u+sign*.4f,y+.342f,-.125f),new(.088f,.636f,.047f));
-                        cream.Timber(new(u,y+.34f,-.125f),new(.36f,.208f,.027f));
-                        pine.Timber(new(u,y+.34f,-.099f),new(.109f,.109f,.028f),45);
-                    }
-                }
-            }
+            if(side<0)Stock(x,fixtures);
             else
             {
                 for(int i=0;i<4;i++)
@@ -370,22 +372,17 @@ namespace SmokeYourHeartOut
                 }
             }
         }
-        void Lamp(float x,float z,float y)
+        void Lamp(Fixtures fixtures,float x,float z,float y)
         {
             dark.Timber(new(x,(y+4.92f)*.5f,z),new(.038f,4.92f-y,.038f));
-            for(int j=0;j<5;j++)
-            {
-                float w=.72f-j*.124f;
-                pine.Timber(new(x,y+.049f*j,z),new(w,.054f,w));
-            }
-            gold.Timber(new(x,y-.026f,z),new(.758f,.037f,.758f));
-            glow.Timber(new(x,y-.094f,z),new(.426f,.124f,.426f));
+            fixtures.Pendant(new(x,y,z));
             var point=new GameObject("Shop pendant").AddComponent<Light>();
             point.transform.SetParent(transform,false);
             point.transform.localPosition=new(x,y-.298f,z);
             point.type=LightType.Point;point.range=5;point.intensity=1.1f;
             point.color=new Color(1,.704f,.407f);lamps.Add(point);
         }
+        Light counterFill;
         Transform attendantHead;
         bool wasInside;
         void CheckEntry(GameManager game)
@@ -413,6 +410,7 @@ namespace SmokeYourHeartOut
             if(!g || !g.Player)return;
             CheckEntry(g);
             bool near=(g.Player.transform.position-transform.position).sqrMagnitude<625;
+            if(near)counterFill.intensity=.09f+.84f*DayNightWeather.Night;
             foreach(var lamp in lamps)if(lamp.enabled!=near)lamp.enabled=near;
         }
         void OnDestroy()
