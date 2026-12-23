@@ -203,12 +203,9 @@ namespace SmokeYourHeartOut
             if(pipeLine.gameObject.activeSelf!=(d.pipeline>=1))pipeLine.gameObject.SetActive(d.pipeline>=1);
             if(inlinePress.gameObject.activeSelf!=(d.pipeline>=2))inlinePress.gameObject.SetActive(d.pipeline>=2);
             bypass.gameObject.SetActive(d.pipeline==1);
-            if(d.pipeline!=2)return;
-            if(pressMotion>0)
-            {
-                pressMotion=Mathf.Max(0,pressMotion-dt/(passingBud?1.85f:3.25f));
-                if(pressMotion==0)NextLoad();
-            }
+            if(d.pipeline!=2 || pressMotion<=0)return;
+            pressMotion=Mathf.Max(0,pressMotion-dt/(passingBud?1.85f:3.25f));
+            if(pressMotion==0)NextLoad();
             AnimatePress(1-pressMotion);
         }
 
@@ -327,7 +324,11 @@ namespace SmokeYourHeartOut
                     RoundedPart(housing,"Vent",new(side*1.05f,1.5f+i*.086f,0),new(.028f,.045f,.72f),iron);
             }
             DressCabinet(housing,iron,brass,green,enamel);
-            RoundedPart(housing,"Lower jaw",new(-.18f,1.115f,.29f),new(.82f,.21f,.55f),brass);
+            copper=Keep(new Material(Resources.Load<Shader>("MillCopper")){
+                mainTexture=Resources.Load<Texture2D>("Textures/Generated/RollerBrass")
+            });
+            RoundedPart(housing,"Lower jaw",new(-.18f,1.108f,.29f),new(.82f,.195f,.55f),iron);
+            RoundedPart(housing,"Copper die",new(-.18f,1.206f,.29f),new(.82f,.028f,.573f),copper);
             BuildFeed(housing,iron,brass);
             BatchDisplay(housing);
             RoundedPart(inlinePress,"Die",new(0,.815f,0),new(1.48f,.18f,1.19f),brass);
@@ -341,8 +342,14 @@ namespace SmokeYourHeartOut
             }
             platen=Group(inlinePress,"Hydraulic ram");
             RoundedPart(platen,"Heated platen",default,new(1.42f,.19f,1.12f),iron);
-            RoundedPart(platen,"Heated edge",new(0,-.044f,.568f),new(1.1f,.077f,.024f),enamel);
+            RoundedPart(platen,"Thermal jacket",new(0,-.025f,.561f),new(1.1f,.129f,.039f),copper);
+            RoundedPart(platen,"Heated edge",new(0,-.067f,.584f),new(1.1f,.019f,.014f),enamel);
+            for(int j=-4;j<=4;j++)
+                PrimitivePart(platen,PrimitiveType.Cylinder,"Countersunk bolt",new(j*.087f,-.007f,.582f),
+                    new(.025f,.005f,.025f),iron).localRotation=Quaternion.Euler(90,0,0);
             PrimitivePart(platen,PrimitiveType.Cylinder,"Piston",new(0,.47f,0),new(.43f,.49f,.43f),brass);
+            foreach(float y in new[]{.111f,.145f,.179f})
+                PrimitivePart(platen,PrimitiveType.Cylinder,"Piston packing",new(0,y,0),new(.48f,.011f,.48f),iron);
             AnimatePress(1);
         }
 
