@@ -4,22 +4,22 @@ using static UnityEngine.Mathf;
 namespace SmokeYourHeartOut
 {
     // Fixed bench, moving parts and purchased fittings share one vertex-painted finish.
-    public sealed class RollingBench : YardMesh
+    public sealed partial class RollingBench : YardMesh
     {
         static readonly Color Jade=new(.035f,.365f,.294f), Dark=new(.022f,.063f,.061f),
-            Brass=new(.93f,.48f,.085f), Ivory=new(.94f,.81f,.56f), Red=new(.75f,.078f,.027f),
-            Nickel=new(.47f,.55f,.56f), Rubber=new(.038f,.035f,.041f,.7f),
+            Brass=new(.95f,.59f,.17f,.92f), Ivory=new(.94f,.81f,.56f), Red=new(.75f,.078f,.027f),
+            Nickel=new(.47f,.55f,.56f,.82f), Rubber=new(.038f,.035f,.041f,.7f),
             Cedar=new(.98f,.69f,.37f,.4f), Paper=new(.98f,.97f,.92f,0);
         Transform bench, drive, spool, feed, dial, output, reserve, reel, gauge, selector, switchArm;
-        Material ink;
+        Material ink,glass,flowerSurface;
         TextMesh plate;
         int previous=-1;
         string message;
         int displayed=-1;
         readonly Transform[] rolls=new Transform[12];
-        static Vector3 RestingPlace(int i)=>new(.083f+(i%2==0?-.012f:.012f),1.095f+.051f*(i/4),.407f-.055f*(i%4));
+        static Vector3 RestingPlace(int i)=>new(.083f+(i%2==0?-.012f:.012f),1.095f+.051f*(i/4),.483f-.053f*(i%4));
 
-        Transform hopperFill,hopperTop;
+        Transform hopperFill;
         int shownSupply=-1,shownCapacity;
 
         void BuildHopper()
@@ -44,25 +44,29 @@ namespace SmokeYourHeartOut
                 Beam(new(-.154f+w*.5f,.021f+i*.047f,.132f),new(w,.009f,.014f),Ivory);
             }
             Flush();
-            hopperFill=Fitting("Hopper contents",bottom+Y*.018f);
-            Beam(Y*.5f,new(.276f,1,.182f),new Color(.179f,.425f,.036f));
-            var rng=new System.Random(712);
-            float Rand()=>(float)rng.NextDouble();
-            Color Leaf()=>Color.Lerp(new Color(.043f,.235f,.035f),new Color(.56f,.744f,.063f),Rand());
-            for(int i=0;i<110;i++)
+            var pane=new FarmCraft();
+            pane.Skin(18,4,(u,v)=>new Vector3((u-.5f)*.302f,.017f+.39f*v,.109f+.024f*Sin(u*PI)));
+            var window=pane.Bake("Bowed sight glass");
+            meshes.Add(window);
+            glass=new Material(Resources.Load<Shader>("PreserveGlass"));
+            FarmCraft.Mount(bench,window,glass,bottom);
+
+            flowerSurface=new Material(Resources.Load<Shader>("PressFlower"));
+            flowerSurface.mainTexture=Resources.Load<Texture2D>("Textures/Generated/Calyx");
+            var heads=new FlowerHeads();
+            for(int row=0;row<4;row++)
+            for(int col=0;col<3;col++)
             {
-                var p=new Vector3((Rand()-.5f)*.24f,Rand()*.9f+.05f,.096f);
-                Axis(p-X*.014f,p+X*.014f,.013f,Leaf(),6,.008f);
+                float spin=row*2.4f+col*5.9f;
+                heads.Pack(new((col-1)*.086f+.009f*Cos(2*spin),.043f+row*.091f+.009f*Sin(spin),.031f+.01f*Cos(spin)),
+                    Quaternion.Euler(43*Cos(spin),spin*Rad2Deg,83*Sin(spin)),.078f+.005f*Sin(spin));
+                if(col<2)
+                    heads.Pack(new((col-.5f)*.108f,.053f+row*.09f+.009f*Cos(spin),-.033f),
+                        Quaternion.Euler(spin*65,spin*33,56),.089f);
             }
-            Flush();
-            hopperTop=Fitting("Loose buds",bottom);
-            for(int j=0;j<4;j++)
-            for(int i=0;i<6;i++)
-            {
-                var p=new Vector3((i-2.5f)*.045f,0,(j-1.5f)*.046f);
-                Axis(p-Y*.009f,p+Y*(.018f+.023f*Rand()),.027f,Leaf(),7,.009f);
-            }
-            Flush();
+            var flowers=heads.BakeOnTray(0);
+            meshes.Add(flowers);
+            hopperFill=FarmCraft.Mount(bench,flowers,flowerSurface,bottom+Y*.018f);
         }
 
         void ShowHopper(GameManager game)
@@ -72,11 +76,9 @@ namespace SmokeYourHeartOut
             shownSupply=supply;shownCapacity=capacity;
             bool loaded=supply>0 && capacity>0;
             hopperFill.gameObject.SetActive(loaded);
-            hopperTop.gameObject.SetActive(loaded);
             if(!loaded)return;
-            float height=.379f*Clamp01(supply/(float)capacity);
+            float height=Clamp(supply/(float)capacity,.025f,1);
             hopperFill.localScale=new(1,height,1);
-            hopperTop.localPosition=hopperFill.localPosition+Y*height;
         }
 
         void BuildTray()
@@ -89,6 +91,8 @@ namespace SmokeYourHeartOut
             Axis(X*.207f,X*.22f,.006f,Ivory,10,.003f);
             Flush();
             rolls[0]=first;
+            output=Instantiate(first,bench,false);
+            output.name="Fresh roll";
             for(int i=1;i<rolls.Length;i++)
             {
                 var roll=Instantiate(first,bench,false);
@@ -110,9 +114,18 @@ namespace SmokeYourHeartOut
                 Point(a+radius*radial,tint,u,0);Point(b+end*radial,tint,u,1);
                 int j=first+2*i;
                 if(i>0)Quad(j-2,j-1,j+1,j);
-                if(i<2)continue;
-                indices.Add(first);indices.Add(j-2);indices.Add(j);
-                indices.Add(first+1);indices.Add(j+1);indices.Add(j-1);
+            }
+            // Keep end face normals independent of the curved sides.
+            for(int cap=0;cap<2;cap++)
+            {
+                int start=vertices.Count;
+                for(int i=0;i<sides;i++)
+                {
+                    float angle=i*2*PI/sides;
+                    Point(vertices[first+2*i+cap],tint,.5f+.5f*Cos(angle),.5f+.5f*Sin(angle));
+                    if(i<2)continue;
+                    indices.Add(start);indices.Add(start+i-1+cap);indices.Add(start+i-cap);
+                }
             }
         }
         void Wheel(Vector3 c,float r,float width,Color tint)=>Axis(c-Z*width/2,c+Z*width/2,r,tint,48);
@@ -124,9 +137,11 @@ namespace SmokeYourHeartOut
         }
         internal void Build(Vector3 origin)
         {
-            finish=new Material(Resources.Load<Shader>("WagonFinish"));
+            finish=new Material(Resources.Load<Shader>("RollerFinish"));
             finish.mainTexture=Resources.Load<Texture2D>("Textures/Generated/LedgerPaper");
             finish.SetTexture("_Wood",Resources.Load<Texture2D>("Textures/Generated/CedarGrain"));
+            finish.SetTexture("_Brass",Resources.Load<Texture2D>("Textures/Generated/RollerBrass"));
+            finish.SetTexture("_Enamel",Resources.Load<Texture2D>("Textures/Generated/HarvestEnamel"));
             StartBatch("Rolling station",origin,0);
             bench=root.transform;
             var box=root.AddComponent<BoxCollider>();
@@ -138,17 +153,7 @@ namespace SmokeYourHeartOut
             Flush();
 
             drive=Fitting("Brass flywheel",new(-.515f,1.25f,.301f));
-            Wheel(Vector3.zero,.221f,.068f,Brass);
-            Wheel(.038f*Z,.194f,.026f,Dark);
-            for(int i=0;i<6;i++)
-            {
-                var q=Quaternion.Euler(0,0,60*i);
-                Beam(q*Y*.103f+.058f*Z,new(.032f,.189f,.024f),Brass,q);
-                Wheel(q*Y*.208f+.033f*Z,.009f,.02f,Nickel);
-            }
-            Wheel(.067f*Z,.068f,.04f,Red);
-            Wheel(.092f*Z,.033f,.03f,Brass);
-            Wheel(new(0,.153f,.103f),.024f,.098f,Rubber);
+            Flywheel();
             Flush();
 
             spool=Fitting("Cotton paper roll",new(.061f,1.65f,-.142f));
@@ -158,7 +163,11 @@ namespace SmokeYourHeartOut
                 Axis(.35f*s*X,.378f*s*X,.132f,Brass,48);
                 Axis(.38f*s*X,.449f*s*X,.048f,Dark);
             }
-            Beam(new(0,.12f,0),new(.68f,.003f,.012f),Ivory);
+            for(int s=-1;s<=1;s+=2)
+            {
+                Axis(s*.317f*X,s*.332f*X,.121f,Ivory,48);
+                Axis(s*.366f*X,s*.373f*X,.134f,Jade,48);
+            }
             Flush();
 
             feed=Fitting("Fluted feed drum",new(.083f,1.343f,.226f));
@@ -168,11 +177,6 @@ namespace SmokeYourHeartOut
                 var q=Quaternion.Euler(i*30,0,0);
                 Beam(q*Z*.059f,new(.617f,.009f,.006f),Nickel,q);
             }
-            Flush();
-
-            output=Fitting("Fresh roll",Vector3.zero);
-            Axis(-X*.2f,X*.2f,.011f,Paper,32,.029f);
-            Axis(-X*.222f,-X*.165f,.014f,Brass);
             Flush();
 
             BuildTray();
@@ -264,13 +268,21 @@ namespace SmokeYourHeartOut
                 Axis(new(x,1.18f,-.144f),new(x,1.65f,-.144f),.03f,Dark);
                 Beam(new(x,1.206f,.186f),new(.05f,.315f,.229f),Jade);
                 Wheel(new(x,1.33f,.31f),.022f,.023f,Brass);
-                Beam(new(x,1.085f,.334f),new(.032f,.111f,.216f),Brass);
+                Beam(new(x,1.085f,.37f),new(.032f,.111f,.302f),Brass);
             }
-            Beam(new(.083f,1.053f,.319f),new(.659f,.032f,.266f),Dark);
-            Beam(new(.083f,1.073f,.448f),new(.659f,.051f,.023f),Brass);
+            Beam(new(.083f,1.053f,.355f),new(.659f,.032f,.343f),Dark);
+            Beam(new(.083f,1.073f,.524f),new(.659f,.051f,.023f),Brass);
             Axis(new(-.228f,1.209f,.233f),new(.394f,1.209f,.233f),.059f,Brass);
-            Beam(new(.061f,1.504f,.063f),new(.59f,.014f,.377f),Paper,Quaternion.Euler(48,0,0));
-            Axis(new(-.517f,1.253f,-.179f),new(-.517f,1.253f,.253f),.203f,Jade,48);
+            ThreadPaper();
+            Axis(new(-.517f,1.253f,-.179f),new(-.517f,1.253f,.196f),.185f,Jade,48);
+            Wheel(new(-.515f,1.25f,.197f),.174f,.014f,Dark);
+            Wheel(new(-.515f,1.25f,.225f),.055f,.075f,Nickel);
+            for(int j=0;j<16;j++)
+            {
+                var q=Quaternion.Euler(0,0,22.5f*j);
+                Beam(new Vector3(-.515f,1.25f,.205f)+q*Y*.115f,new(.013f,.098f,.017f),Jade,q);
+            }
+            Trim();
             Axis(new(.613f,1.323f,-.133f),new(.613f,1.39f,-.133f),.082f,Dark);
             Axis(new(.572f,1.245f,-.179f),new(.572f,1.245f,.272f),.151f,Red,40);
             // A brass take-up bar and printed edge marks break up the broad paper feed.
@@ -279,7 +291,7 @@ namespace SmokeYourHeartOut
             {
                 Axis(new(.061f+s*.34f,1.344f,.182f),new(.061f+s*.34f,1.486f,.123f),.014f,Dark);
                 Wheel(new(.061f+s*.34f,1.486f,.126f),.022f,.03f,Brass);
-                Beam(new(.061f+s*.26f,1.515f,.075f),new(.008f,.004f,.36f),Ivory,Quaternion.Euler(48,0,0));
+
             }
             for(int i=-2;i<=2;i++)
                 Beam(new(.574f,1.247f+i*.035f,.275f),new(.163f,.013f,.013f),Dark);
@@ -319,20 +331,30 @@ namespace SmokeYourHeartOut
             }
             switchArm.localPosition=selector.localPosition+Y*(-.11f+.044f*Clamp(g.Data.rollerReserve,0,5));
             float phase=g.AutoProgress;
-            drive.localRotation=Quaternion.Euler(0,0,360*phase);
-            spool.localRotation=Quaternion.Euler(360*phase,0,0);
-            feed.localRotation=Quaternion.Euler(720*phase,0,0);
+            if(g.RollerRunning && !g.Paused)
+                crank=Repeat(crank+Time.deltaTime*Min(.64f,1/GameManager.AutoInterval(rank)),1);
+            if(g.RollerRunning)finish.SetFloat("_Advance",phase);
+            drive.localRotation=Quaternion.Euler(0,0,360*crank);
+            spool.localRotation=Quaternion.Euler(360*crank,0,0);
+            feed.localRotation=Quaternion.Euler(720*crank,0,0);
             dial.localRotation=Quaternion.Euler(0,0,-116+232f*g.ReservedBud/g.HarvestCapacity);
             bool rolling=g.RollerRunning && phase>.43f;
             if(output.gameObject.activeSelf!=rolling) output.gameObject.SetActive(rolling);
             float t=SmoothStep(0,1,InverseLerp(.43f,.86f,phase));
             var landing=RestingPlace(Min(ready,rolls.Length-1));
-            output.localPosition=new(landing.x,Lerp(1.275f,landing.y,t*t),Lerp(.247f,landing.z,t));
-            output.localRotation=Quaternion.Euler(540*t,0,0);
+            // Open the cone only after the tip has cleared the nip.
+            float emerge=SmoothStep(0,1,InverseLerp(.235f,.313f,.235f+.14f*t));
+            output.localScale=new(1,.25f+.75f*emerge,1);
+            float drop=InverseLerp(.52f,1,t);
+            float depth=t<.52f?Lerp(.235f,.327f,t/.52f):Lerp(.327f,landing.z,drop);
+            output.localPosition=new(landing.x,Lerp(1.275f,landing.y,drop*drop),depth);
+            output.localRotation=Quaternion.Euler(360*drop,ready%2==0?0:180,0);
         }
         protected override void OnDestroy()
         {
             if(ink)Destroy(ink);
+            if(glass)Destroy(glass);
+            if(flowerSurface)Destroy(flowerSurface);
             base.OnDestroy();
         }
     }

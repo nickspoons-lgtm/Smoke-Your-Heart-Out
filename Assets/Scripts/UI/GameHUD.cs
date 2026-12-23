@@ -43,8 +43,9 @@ namespace SmokeYourHeartOut
         private Text _jointWidget, _bongWidget, _pressWidget, _rigWidget;
         private readonly FieldIllustration[] _icons = new FieldIllustration[4];
         private bool _goldenPaper;
-        private Text _rollerStatus, _reserveStatus;
+        private Text _rollerStatus, _reserveStatus, _rollerKeys;
         private Image _rollFill;
+        FieldIllustration _rollerShade,_hopperMeter;
         private Text _supplyLabel, _driveHint, _moveKeys, _workKeys;
         FieldIllustration beltBacking;
         readonly RectTransform[] slots=new RectTransform[4];
@@ -378,8 +379,12 @@ namespace SmokeYourHeartOut
             _bongWidget = CreateEquipmentWidget(belt.transform, 1, "2   Bong", Palette.Sky);
             _pressWidget = CreateEquipmentWidget(belt.transform, 2, "4   Pocket", Palette.Orange);
             _rigWidget = CreateEquipmentWidget(belt.transform, 3, "3   Dab rig", Palette.Purple);
+            _rollerShade=FieldIllustration.Add(hud,-10,new(0,.621f),new(.4f,.881f));
+            _hopperMeter=FieldIllustration.Add(hud,-6,new(.026f,.731f),new(.17f,.738f));
+            _hopperMeter.color=Palette.LeafLight;
             _rollerStatus=FieldText(hud,"Auto roller",24,Palette.Cream,.025f,.79f,.34f,.843f);
             _reserveStatus=FieldText(hud,"Bud reserve",24,Palette.Cream,.025f,.738f,.375f,.78f);
+            _rollerKeys=FieldText(hud,"Roller controls",25,Palette.Gold,.025f,.678f,.375f,.724f);
             var rollerTrack=CreateImage("Roller track",hud,Palette.Ink,new(.026f,.783f),new(.17f,.79f),default,default);
             _rollFill=CreateImage("Roller advance",rollerTrack.transform,Palette.Gold,Vector2.zero,Vector2.one,default,default);
             _driveHint=FieldText(hud,"Pickup controls",31,Palette.Gold,.168f,.175f,.832f,.233f,TextAnchor.MiddleCenter);
@@ -494,8 +499,11 @@ namespace SmokeYourHeartOut
             int load=d.bud+d.goldenBud;
             bool full=load>=game.HarvestCapacity;
             _rollFill.transform.parent.gameObject.SetActive(d.autoRoller>0);
+            _rollerShade.gameObject.SetActive(d.autoRoller>0);
+            _hopperMeter.gameObject.SetActive(d.autoRoller>0);
             if(d.autoRoller>0)
             {
+                _hopperMeter.Meter(game.RollerSupply,game.RollerCapacity,game.RollerSupply==game.RollerCapacity);
                 string status=d.rollerOff?"Paused":game.TrayLoad>=game.RollerCapacity?"Tray full":
                     game.RollerSupply==0?"Empty":$"{GameManager.AutoBatch(d.autoRoller):N0} per cycle";
                 _rollerStatus.text=$"V   Roller   {status}    /    {game.TrayLoad:N0} joints ready";
@@ -505,9 +513,20 @@ namespace SmokeYourHeartOut
             }
             else _rollerStatus.text=_reserveStatus.text="";
             int station=game.DisplaySide;
-            if(!driving && !inShop && station>0)
+            bool atRoller=!driving && !inShop && station==2;
+            _rollerKeys.text=atRoller && d.autoRoller>0?"X   Load bud      Z   Collect joints":"";
+            if(atRoller && d.autoRoller>0)
+                _rollerShade.rectTransform.anchorMin=new(0,.621f);
+            else _rollerShade.rectTransform.anchorMin=new(0,.678f);
+            if(atRoller && trip<=0)
             {
-                string action=station==8 && (d.silo>0 || d.fleet>0 || d.pipeline>0)?$"   E  Collect   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""):station==2 && d.autoRoller>0?"     X   Load     Z   Collect":
+                _supplyLabel.transform.parent.gameObject.SetActive(true);
+                _supplyLabel.text="F   Auto roller";
+                _driveHint.text=game.Player.ReturnReady?"Hold B   Return":"";
+            }
+            else if(!driving && !inShop && station>0)
+            {
+                string action=station==8 && (d.silo>0 || d.fleet>0 || d.pipeline>0)?$"   E  Collect   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""):
                     station==4 && d.truck>0 && truck.Near(game.Player.transform.position)?"     G   Drive":
                     "";
                 _driveHint.text="F    "+StationNames[station]+" catalog"+action;

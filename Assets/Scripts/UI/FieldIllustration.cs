@@ -258,6 +258,24 @@ namespace SmokeYourHeartOut
         {
             vh.Clear();
             Rect rect = rectTransform.rect;
+            if (_kind==-10)
+            {
+                // Fade into the scene on the three exposed sides of the roller readout.
+                for(int i=0;i<=12;i++)
+                for(int j=0;j<=10;j++)
+                {
+                    float u=i/12f,v=j/10f;
+                    float fade=(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.47f,1,u)))*
+                        Mathf.SmoothStep(0,1,Mathf.Min(v,1-v)*4);
+                    vh.AddVert(new Vector3(Mathf.Lerp(rect.xMin,rect.xMax,u),Mathf.Lerp(rect.yMin,rect.yMax,v)),
+                        new Color(.056f,.032f,.071f,.69f*fade),Vector2.zero);
+                    if(i==0||j==0)continue;
+                    int k=i*11+j;
+                    vh.AddTriangle(k-12,k-11,k);
+                    vh.AddTriangle(k-12,k,k-1);
+                }
+                return;
+            }
             if (_kind==-9) { KeyPlate(vh,rect); return; }
             if (_kind==-8) { Grain(vh,rect); return; }
             if (_kind==-7) { Timing(vh,rect); return; }
