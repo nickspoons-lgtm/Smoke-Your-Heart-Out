@@ -84,19 +84,7 @@ namespace SmokeYourHeartOut
             var grip=new FarmCraft();
             grip.Tube(28,u=>new Vector3(.821f,1.44f-.186f*Mathf.Cos(Mathf.PI*u),.767f+.118f*Mathf.Sin(Mathf.PI*u)),.028f,Vector3.right,12);
             FarmCraft.Mount(body,Remember(grip.Bake("Bow handle")),brass,default);
-            Face("Gauge bezel",-.697f,1.692f,.75f,.171f,brass);
-            Face("Gauge shadow",-.697f,1.692f,.765f,.155f,iron);
-            Face("Porcelain dial",-.697f,1.692f,.78f,.144f,ivory);
-            for(int i=-6;i<=6;i++)
-            {
-                var q=Quaternion.Euler(0,0,i*20);
-                RoundedPart(body,"Pressure mark",new Vector3(-.697f,1.692f,.789f)+q*Vector3.up*.117f,
-                    new(.008f,i%2==0?.034f:.017f,.005f),i<-3?brass:iron).localRotation=q;
-            }
-            needle=Group(inlinePress,"Pressure");
-            needle.localPosition=new(-.697f,1.692f,.8f);
-            RoundedPart(needle,"Needle",new(0,.041f,0),new(.012f,.143f,.006f),iron);
-            Face("Needle hub",-.697f,1.692f,.808f,.024f,brass);
+            BuildDial(body,iron,ivory,brass);
             Face("Lamp socket",.715f,1.818f,.749f,.096f,iron);
             Face("Lamp ring",.715f,1.818f,.765f,.073f,brass);
             Face("Unlit lens",.715f,1.818f,.777f,.058f,green);
@@ -203,7 +191,7 @@ namespace SmokeYourHeartOut
                 drainRing.gameObject.SetActive(false);
                 foreach(var bubble in beads)bubble.gameObject.SetActive(false);
                 foreach(var thread in strands)thread.gameObject.SetActive(false);
-                needle.localRotation=Quaternion.Euler(0,0,120);
+                SetPressure(0,0,0);
                 pilot.gameObject.SetActive(t<.985f);
                 drop.gameObject.SetActive(false);stream.gameObject.SetActive(false);puddle.gameObject.SetActive(false);
                 platen.localPosition=Vector3.up*1.69f;
@@ -225,7 +213,7 @@ namespace SmokeYourHeartOut
             float stroke=.64f*Ease(.38f,.5f)+.36f*Ease(.49f,.645f)-Ease(.76f,.985f);
             float load=Ease(.47f,.655f)-Ease(.745f,.895f);
             copper.SetFloat("_Heat",load);
-            needle.localRotation=Quaternion.Euler(0,0,120-load*(222+3*Mathf.Sin(t*107)));
+            SetPressure(stroke,load,t);
             platen.localPosition=Vector3.up*(1.69f-.36f*stroke);
             nozzle.localPosition=new(-.82f+.57f*(Ease(0,.085f)-Ease(.296f,.38f)),1.455f,.478f);
             pilot.gameObject.SetActive(t<.985f);

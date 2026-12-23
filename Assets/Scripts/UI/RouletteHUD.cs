@@ -113,8 +113,18 @@ namespace SmokeYourHeartOut
             game.Player.ShowHands(false);
             cam.fieldOfView=61;
             float distance=Mathf.Max(1.65f,3f/cam.aspect);
-            view.rotation=Quaternion.Euler(74,180,0);
-            view.position=(blackjack?Farmhouse.CardTable:game.World.Roulette.Center)-view.forward*distance+view.right*(distance*.246f*cam.aspect);
+            if(blackjack)
+            {
+                cardDealer=UnityEngine.Object.FindAnyObjectByType<Farmhouse>()?.CardDealer;
+                if(cardDealer)cardDealer.AtCardTable=true;
+                view.rotation=Quaternion.Euler(31,270,0);
+                view.position=Farmhouse.CardTable+new Vector3(1.52f,1.14f,Mathf.Min(1.33f,.51f*cam.aspect));
+            }
+            else
+            {
+                view.rotation=Quaternion.Euler(74,180,0);
+                view.position=game.World.Roulette.Center-view.forward*distance+view.right*(distance*.246f*cam.aspect);
+            }
             _hudRoot.SetActive(false);
             casino.SetActive(true);
             choice=-1;typing=halfStarted=false;settlement="";
@@ -130,6 +140,8 @@ namespace SmokeYourHeartOut
             var view=game.Player.View;
             view.localPosition=savedPosition;view.localRotation=savedRotation;
             view.GetComponent<Camera>().fieldOfView=savedFov;
+            if(cardDealer)cardDealer.AtCardTable=false;
+            cardDealer=null;
             game.Player.ShowHands(true);
             casino.SetActive(false);
             _hudRoot.SetActive(true);

@@ -5,39 +5,64 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class Farmhouse
     {
-        public static Vector3 CardTable=>Site+new Vector3(-1.2f,5.02f,-.38f);
+        public static Vector3 CardTable=>Site+new Vector3(-2.21f,5.02f,-.48f);
         public static bool NearCards(Vector3 feet)=>feet.y>3.75f && (feet+Vector3.up-CardTable).sqrMagnitude<6.76f;
 
         void CardRoom()
         {
             void Floor(Vector3 p,Vector3 size){deck.Timber(p,size);Solid(p,size);}
-            Floor(new(-.94f,3.95f,0),new(7.52f,.18f,7));
-            Floor(new(3.76f,3.95f,-2.43f),new(1.88f,.18f,2.14f));
-            Floor(new(3.76f,3.95f,3.08f),new(1.88f,.18f,.84f));
-            for(int i=-4;i<=2;i++)deck.Timber(new(i,3.79f,0),new(.12f,.18f,7));
-            // Seventeen oak treads over a continuous walking surface.
-            const float run=4.02f,rise=3.28f;
-            float angle=Mathf.Atan2(rise,run)*Mathf.Rad2Deg;
-            for(int i=0;i<17;i++)
+            // Cut an L out of the loft. The last flight faces the room, away from the eaves.
+            Floor(new(-2.01f,3.95f,0),new(5.38f,.18f,7));
+            Floor(new(1.75f,3.95f,1.325f),new(2.14f,.18f,4.35f));
+            Floor(new(2.69f,3.95f,-2.975f),new(4.02f,.18f,1.05f));
+            Floor(new(3.76f,3.95f,2.875f),new(1.88f,.18f,1.25f));
+            Floor(new(3.71f,2.67f,-1.65f),new(1.78f,.18f,1.6f));
+            for(int i=-4;i<=0;i++)deck.Timber(new(i,3.79f,0),new(.12f,.18f,7));
+            void Flight(Vector3 foot,float yaw,float run,float rise,int count)
             {
-                float h=.76f+rise*(i+1)/17,z=2.66f-run*(i+.5f)/17;
-                deck.Timber(new(3.72f,h-.106f,z),new(1.74f,.212f,.243f));
-                trim.Timber(new(3.72f,h-.018f,z+.122f),new(1.74f,.036f,.025f));
-                if(i%2==0)teal.Timber(new(2.9f,h+.39f,z),new(.089f,.92f,.089f));
+                var turn=Quaternion.Euler(0,yaw,0);
+                float step=run/count,h=rise/count;
+                for(int i=0;i<count;i++)
+                {
+                    Vector3 p=foot+turn*new Vector3(0,(i+.5f)*h,-(i+.5f)*step);
+                    deck.Timber(p,new(1.61f,h+.008f,step+.006f),0,0,yaw);
+                    trim.Timber(p+turn*new Vector3(0,h*.5f-.015f,step*.5f),new(1.61f,.03f,.025f),0,0,yaw);
+                    if(i%2==0)teal.Timber(p+turn*new Vector3(-.775f,.485f,0),new(.07f,1,.07f));
+                }
+                float angle=Mathf.Atan2(rise,run)*Mathf.Rad2Deg;
+                float length=Mathf.Sqrt(run*run+rise*rise);
+                Vector3 mid=foot+turn*new Vector3(0,rise*.5f,-run*.5f);
+                var ramp=new GameObject("Oak staircase").transform;
+                ramp.SetParent(transform,false);
+                ramp.localRotation=Quaternion.Euler(angle,yaw,0);
+                ramp.localPosition=mid;
+                var walk=ramp.gameObject.AddComponent<BoxCollider>();
+                walk.center=new(0,-.081f,0);
+                walk.size=new(1.74f,.21f,length+.08f);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    deck.Timber(mid+turn*new Vector3(side*.731f,-.137f,0),new(.115f,.236f,length),0,angle,yaw);
+                    deck.Timber(mid+turn*new Vector3(side*.775f,.945f,0),new(.114f,.102f,length),0,angle,yaw);
+                }
+                var guard=ramp.gameObject.AddComponent<BoxCollider>();
+                guard.center=Quaternion.Inverse(Quaternion.Euler(angle,0,0))*new Vector3(-.775f,.48f,0);
+                guard.size=new(.1f,.87f,length-.42f);
             }
-            Solid(new(2.815f,4.43f,.26f),new(.092f,.83f,3.21f));
-            deck.Timber(new(2.815f,4.85f,.26f),new(.135f,.11f,3.21f));
-            for(int j=0;j<11;j++)trim.Timber(new(2.815f,4.42f,-1.31f+j*.313f),new(.062f,.844f,.062f));
-            float span=Mathf.Sqrt(run*run+rise*rise);
-            var stairs=new GameObject("Oak staircase").transform;
-            stairs.SetParent(transform,false);
-            stairs.localRotation=Quaternion.Euler(angle,0,0);
-            stairs.localPosition=new(3.72f,2.4f,.65f);
-            var ramp=stairs.gameObject.AddComponent<BoxCollider>();
-            ramp.center=new(0,-.05f,0);ramp.size=new(1.76f,.245f,span+.12f);
-            deck.Timber(new(2.9f,3.33f,.65f),new(.143f,.12f,span+.09f),0,angle);
-            var rail=stairs.gameObject.AddComponent<BoxCollider>();
-            rail.center=new(-.82f,.38f,-.32f);rail.size=new(.105f,.72f,span);
+            Flight(new(3.68f,.76f,2.25f),0,3.1f,2,11);
+            Flight(new(2.82f,2.76f,-1.65f),90,2.14f,1.28f,7);
+            void Rail(Vector3 start,Vector3 end)
+            {
+                Vector3 span=end-start,mid=(start+end)*.5f;
+                Vector3 width=new(Mathf.Abs(span.x)+.095f,0,Mathf.Abs(span.z)+.095f);
+                Solid(mid+Vector3.up*.44f,width+Vector3.up*.88f);
+                deck.Timber(mid+Vector3.up*.9f,width+Vector3.up*.09f);
+                int count=Mathf.CeilToInt(span.magnitude/.26f);
+                for(int j=0;j<=count;j++)
+                    trim.Timber(Vector3.Lerp(start,end,(float)j/count)+Vector3.up*.45f,new(.058f,.9f,.058f));
+            }
+            Rail(new(.68f,4.04f,-.82f),new(2.8f,4.04f,-.82f));
+            Rail(new(2.8f,4.04f,-.82f),new(2.8f,4.04f,1.61f));
+            Rail(new(2.86f,2.76f,-2.46f),new(4.49f,2.76f,-2.46f));
             for(int sign=-1;sign<=1;sign+=2)
             {
                 // Knee walls keep the roof and dormers clear of the player.
@@ -48,34 +73,21 @@ namespace SmokeYourHeartOut
                 Vector3 knee=new(sign>0?-.94f:0,4.87f,z);
                 Vector3 size=new(sign>0?7.52f:9.4f,1.66f,.14f);
                 teal.Timber(knee,size);Solid(knee,size);
+                for(float x=-4.49f;x<size.x*.5f+knee.x;x+=.48f)
+                    deck.Timber(new(x,4.865f,z-sign*.089f),new(.047f,1.59f,.038f));
+                deck.Timber(knee+new Vector3(0,-.737f,-sign*.09f),new(size.x,.18f,.08f));
                 trim.Timber(knee+Vector3.up*.825f,new(size.x,.1f,.2f));
                 for(int i=-4;i<=(sign>0?2:4);i++)
                     deck.Timber(new(i,6.07f,sign*2.32f),new(.12f,.135f,5.83f),0,sign*37.23f);
             }
             var lamp=new GameObject("Card room pendant").AddComponent<Light>();
             lamp.transform.SetParent(transform,false);
-            lamp.transform.localPosition=new(-1.2f,6.48f,-.38f);
-            lamp.color=new(1,.77f,.51f);lamp.range=6;lamp.intensity=4;
-            slate.Timber(new(-1.2f,7.29f,-.38f),new(.039f,1.1f,.039f));
-            teal.Timber(new(-1.2f,6.75f,-.38f),new(1.72f,.19f,.57f));
-            panes.Timber(new(-1.2f,6.62f,-.38f),new(1.54f,.102f,.44f));
-            var center=CardTable-Site;
-            Solid(center-Vector3.up*.49f,new(3.18f,.99f,1.56f));
-            var walnut=FarmWorld.PbrMat(new(.61f,.35f,.22f),"farm_wood",.2f,0,Vector2.one);
-            var baize=FarmWorld.Mat(new(.026f,.246f,.152f));
-            var red=FarmWorld.Mat(Palette.BarnDark);
-            var ivory=FarmWorld.Mat(Palette.Cream);
-            assets.AddRange(new Object[]{walnut,baize,red,ivory});
-            RoundedPart(transform,"Walnut rail",center-Vector3.up*.083f,new(3.41f,.19f,1.75f),walnut);
-            RoundedPart(transform,"Green baize",center,new(3.19f,.045f,1.55f),baize);
-            for(int s=-1;s<=1;s+=2)
-            {
-                Vector3 p=center+Vector3.right*s*1.08f;
-                PrimitivePart(transform,PrimitiveType.Cylinder,"Turned pedestal",p-Vector3.up*.55f,new(.32f,.41f,.32f),walnut);
-                deck.Timber(p-Vector3.up*.9f,new(.47f,.15f,1.25f));
-                for(int j=0;j<4;j++)for(int i=0;i<3+j;i++)
-                    PrimitivePart(transform,PrimitiveType.Cylinder,"Chip",p+new Vector3(s*.14f*j,.038f+.026f*i,-.39f),new(.127f,.013f,.127f),i%3==1?ivory:red);
-            }
+            lamp.transform.localPosition=new(-2.21f,6.48f,-.38f);
+            lamp.color=new(1,.77f,.51f);lamp.range=6;lamp.intensity=1.94f;
+            slate.Timber(new(-2.21f,7.29f,-.38f),new(.039f,1.1f,.039f));
+            teal.Timber(new(-2.21f,6.75f,-.38f),new(.57f,.19f,1.72f));
+            panes.Timber(new(-2.21f,6.62f,-.38f),new(.44f,.102f,1.54f));
+            BuildBlackjack();
             void Sign(string words,Vector3 p,float width)
             {
                 deck.Timber(p,new(width+.32f,.58f,.11f));
@@ -88,8 +100,8 @@ namespace SmokeYourHeartOut
                 assets.Add(ink);r.sharedMaterial=ink;
                 label.characterSize=width/r.localBounds.size.x;
             }
-            Sign("BLACKJACK",new(-1.2f,5.32f,-2.66f),2.38f);
-            Sign("BLACKJACK UPSTAIRS",new(3.57f,3.43f,2.63f),1.67f);
+            Sign("BLACKJACK",new(-1.58f,5.24f,-2.59f),2.28f);
+            Sign("BLACKJACK UPSTAIRS",new(3.57f,3.45f,2.23f),1.67f);
         }
     }
 }

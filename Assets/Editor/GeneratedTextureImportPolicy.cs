@@ -9,7 +9,7 @@ public sealed class GeneratedTextureImportPolicy : AssetPostprocessor
         if (!assetPath.StartsWith("Assets/Resources/Textures/Generated/") || !assetPath.EndsWith(".png")) return;
         var importer = (TextureImporter)assetImporter;
         bool normal = assetPath.EndsWith("_normal.png");
-        bool data = normal || assetPath.EndsWith("_roughness.png") || assetPath.EndsWith("_ao.png") || assetPath.EndsWith("_height.png");
+        bool data = normal || assetPath.EndsWith("_relief.png") || assetPath.EndsWith("_roughness.png") || assetPath.EndsWith("_ao.png") || assetPath.EndsWith("_height.png");
         importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
         importer.sRGBTexture = !data;
         // Unity treats this as a ceiling, not a target. Keep larger originals intact.

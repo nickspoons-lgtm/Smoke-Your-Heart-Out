@@ -337,10 +337,11 @@ namespace SmokeYourHeartOut
                 for(int i=0;i<5;i++)
                     RoundedPart(housing,"Vent",new(side*1.05f,1.5f+i*.086f,0),new(.028f,.045f,.72f),iron);
             }
-            DressCabinet(housing,iron,brass,green,enamel);
             copper=Keep(new Material(Resources.Load<Shader>("MillCopper")){
                 mainTexture=Resources.Load<Texture2D>("Textures/Generated/RollerBrass")
             });
+            copper.SetTexture("_Relief",Resources.Load<Texture2D>("Textures/Generated/Mill_relief"));
+            DressCabinet(housing,iron,brass,green,enamel);
             RoundedPart(housing,"Lower jaw",new(-.18f,1.108f,.29f),new(.82f,.195f,.55f),iron);
             RoundedPart(housing,"Copper die",new(-.18f,1.206f,.29f),new(.82f,.028f,.573f),copper);
             BuildFeed(housing,iron,brass);
@@ -364,6 +365,7 @@ namespace SmokeYourHeartOut
             PrimitivePart(platen,PrimitiveType.Cylinder,"Piston",new(0,.47f,0),new(.43f,.49f,.43f),brass);
             foreach(float y in new[]{.111f,.145f,.179f})
                 PrimitivePart(platen,PrimitiveType.Cylinder,"Piston packing",new(0,y,0),new(.48f,.011f,.48f),iron);
+            BuildReturns(iron);
             BuildSight(run,iron,brass);
             AnimatePress(1);
         }

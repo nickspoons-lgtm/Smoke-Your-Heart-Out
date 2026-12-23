@@ -12,6 +12,24 @@ namespace SmokeYourHeartOut
         Button borrowButton,hit,stand;
         Text casinoTitle,instruction,stakeHelp,houseScore,playerScore;
         GameObject cardArea;
+        GameObject dealerPlaque,playerPlaque;
+        Farmhand cardDealer;
+        int shownPlayer,shownHouse;
+        System.Collections.IEnumerator SlideCard(RectTransform face,float delay)
+        {
+            var origin=face.anchoredPosition;
+            float start=Time.unscaledTime+delay;
+            while(face && face.gameObject.activeInHierarchy)
+            {
+                float u=Mathf.Clamp01((Time.unscaledTime-start)/.255f);
+                float remain=(1-u)*(1-u);
+                face.anchoredPosition=origin+new Vector2(147,128)*remain;
+                face.localRotation=Quaternion.Euler(0,0,-19*remain);
+                face.localScale=Vector3.one*Mathf.SmoothStep(0,1,Mathf.Clamp01(u*3));
+                if(u>=1)break;
+                yield return null;
+            }
+        }
         readonly List<int> playerCards=new(),dealerCards=new();
         readonly List<GameObject> faces=new();
         readonly int[] shoe=new int[52];
@@ -38,9 +56,18 @@ namespace SmokeYourHeartOut
                 else RefreshCards();
             });
             stand.onClick.AddListener(Stand);
-            cardArea=CreatePanel("Card felt",casino.transform,new(.026f,.139f,.113f,.94f),new(.038f,.155f),new(.54f,.844f),default,default);
-            houseScore=FieldText(cardArea.transform,"Dealer",34,Ochre,.05f,.864f,.95f,.975f,TextAnchor.MiddleCenter);
-            playerScore=FieldText(cardArea.transform,"Player",34,Ochre,.05f,.377f,.95f,.491f,TextAnchor.MiddleCenter);
+            cardArea=CreatePanel("Card felt",casino.transform,Color.clear,new(.038f,.042f),new(.54f,.571f),default,default);
+            GameObject Plaque(float y)
+            {
+                var strip=CreateImage("Hand value",cardArea.transform,new(.022f,.089f,.075f,.96f),
+                    new(.325f,y),new(.675f,y+.105f),default,default);
+                CreateImage("Gilt edge",strip.transform,Ochre,new(0,0),new(1,.04f),default,default);
+                return strip.gameObject;
+            }
+            dealerPlaque=Plaque(.875f);
+            playerPlaque=Plaque(.403f);
+            houseScore=FieldText(dealerPlaque.transform,"Dealer",33,Palette.Cream,0,0,1,1,TextAnchor.MiddleCenter);
+            playerScore=FieldText(playerPlaque.transform,"Player",33,Palette.Cream,0,0,1,1,TextAnchor.MiddleCenter);
         }
 
         void StartWager()
@@ -80,6 +107,7 @@ namespace SmokeYourHeartOut
             var g=GameManager.Instance;
             if(!usingFriend)g.Data.vibes-=stake;
             g.Notify();g.SaveNow();
+            shownPlayer=shownHouse=0;
             handLive=true;typing=halfStarted=false;settlement="";
             for(int i=0;i<52;i++)
             {
@@ -126,32 +154,46 @@ namespace SmokeYourHeartOut
             outcome.text=handLive?"Hit for a card or stand to finish":settlement!=""?settlement:"Set a bet, then deal";
             foreach(var face in faces)Destroy(face);
             faces.Clear();
-            houseScore.text=dealerCards.Count==0?"Dealer":handLive?"Dealer   /   ?":"Dealer   /   "+Total(dealerCards);
-            playerScore.text=playerCards.Count==0?"Place your bet":"Your hand   /   "+Total(playerCards);
+            bool initial=shownHouse==0 && shownPlayer==0;
+            if(cardDealer && (dealerCards.Count>shownHouse || playerCards.Count>shownPlayer))
+                cardDealer.DealStarted=Time.unscaledTime;
+            dealerPlaque.SetActive(dealerCards.Count>0);
+            playerPlaque.SetActive(playerCards.Count>0);
+            houseScore.text=dealerCards.Count==0?"":handLive?"Dealer   /   ?":"Dealer   /   "+Total(dealerCards);
+            playerScore.text=playerCards.Count==0?"":"Your hand   /   "+Total(playerCards);
             void Show(List<int> cards,float y,bool hide)
             {
-                float gap=Mathf.Min(.178f,.77f/Mathf.Max(1,cards.Count-1));
+                float gap=Mathf.Min(.147f,.77f/Mathf.Max(1,cards.Count-1));
                 for(int i=0;i<cards.Count;i++)
                 {
                     int c=cards[i],suit=c/13;
                     bool covered=hide && i==1;
                     float x=.5f+gap*(i-(cards.Count-1)*.5f);
-                    var face=CreatePanel("Playing card",cardArea.transform,Palette.Cream,new(x-.079f,y),new(x+.079f,y+.295f),default,default);
+                    var face=CreatePanel("Playing card",cardArea.transform,Palette.Cream,new(x-.062f,y),new(x+.062f,y+.302f),default,default);
                     faces.Add(face);
+                    bool house=cards==dealerCards;
+                    if(i>=(house?shownHouse:shownPlayer))
+                        StartCoroutine(SlideCard((RectTransform)face.transform,initial?(i*2+(house?1:0))*.087f:0));
+                    Color ink=suit<2?Palette.BarnDark:Palette.Ink;
+                    Transform paper=face.transform;
+                    if(covered)paper=CreateImage("Back",paper,Palette.BarnDark,new(.055f,.04f),new(.945f,.96f),default,default).transform;
+                    var symbol=new GameObject("Suit",typeof(RectTransform),typeof(CanvasRenderer),typeof(PlayingCardArt)).GetComponent<PlayingCardArt>();
+                    symbol.transform.SetParent(paper,false);
+                    SetRect(symbol.rectTransform,Vector2.zero,Vector2.one,default,default);
+                    symbol.raycastTarget=false;symbol.suit=covered?-1:suit;symbol.color=ink;
                     if(covered)
                     {
-                        var back=CreatePanel("Card back",face.transform,Palette.BarnDark,new(.05f,.04f),new(.95f,.96f),default,default);
-                        FieldText(back.transform,"Seal",42,Ochre,.1f,.2f,.9f,.8f,TextAnchor.MiddleCenter).text="21";
+                        FieldText(paper,"Seal",37,Ochre,.12f,.28f,.88f,.72f,TextAnchor.MiddleCenter).text="21";
                         continue;
                     }
-                    Color ink=suit<2?Palette.BarnDark:Palette.Ink;
                     string rank="A23456789TJQK"[c%13].ToString().Replace("T","10");
-                    string name=suit==0?"Hearts":suit==1?"Diamonds":suit==2?"Spades":"Clubs";
-                    FieldText(face.transform,"Rank",60,ink,.02f,.31f,.98f,.96f,TextAnchor.MiddleCenter).text=rank;
-                    FieldText(face.transform,"Suit",22,ink,.035f,.06f,.965f,.31f,TextAnchor.MiddleCenter).text=name;
+                    FieldText(paper,"Rank",rank=="10"?29:35,ink,0,.69f,.41f,.99f,TextAnchor.MiddleCenter).text=rank;
+                    var lower=FieldText(paper,"Rank",rank=="10"?29:35,ink,.59f,.01f,1,.31f,TextAnchor.MiddleCenter);
+                    lower.text=rank;lower.transform.localRotation=Quaternion.Euler(0,0,180);
                 }
             }
             Show(dealerCards,.555f,handLive);Show(playerCards,.062f,false);
+            shownPlayer=playerCards.Count;shownHouse=dealerCards.Count;
         }
     }
 }

@@ -253,9 +253,11 @@ namespace SmokeYourHeartOut
             }
         }
 
+        internal bool AtCardTable;
+        internal float DealStarted=-10;
         void LateUpdate()
         {
-            float dt=Time.deltaTime;
+            float dt=AtCardTable?Time.unscaledDeltaTime:Time.deltaTime;
             if(dt<=0)return;
             float travel=Vector3.Distance(last,transform.position);
             last=transform.position;
@@ -293,6 +295,13 @@ namespace SmokeYourHeartOut
                     shoulders[i].localRotation=Quaternion.Euler(-24,0,(i*2-1)*13);
                     elbows[i].localRotation=Quaternion.Euler(-65+2*Sin(clock*2+i),0,0);
                 }
+            }
+            if(AtCardTable)
+            {
+                float reach=Sin(PI*Clamp01((Time.unscaledTime-DealStarted)/.49f));
+                head.localRotation=Quaternion.Euler(5+2*Sin(clock*2)+reach*14,6*Sin(clock)+reach*13,1);
+                shoulders[1].localRotation=Quaternion.Euler(-24-reach*25,reach*21,13-reach*11);
+                elbows[1].localRotation=Quaternion.Euler(-65+reach*29,0,0);
             }
             Grip.rotation=transform.rotation*Quaternion.Euler(7*motion*Sin(step-.55f),0,-3);
         }
