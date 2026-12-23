@@ -122,7 +122,9 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                     vertex.vertex.y-=.135*press;
                 }
             }
-            float t = -_VisiblePlantData[unity_InstanceID+(uint)_StartRoot].w-1;
+            float state=_VisiblePlantData[unity_InstanceID+(uint)_StartRoot].w;
+            output.targeted=max(output.targeted,.39*step(1.5,state));
+            float t = -state-1;
             UNITY_BRANCH if (t>=0)
             {
                 // Pop free, hinge about the severed stem and fold into the pickup.
@@ -313,8 +315,8 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 float edge = smoothstep(.31,.5,abs(uv.x-.5));
                 float tissue = smoothstep(.03,.42,albedo.g);
                 // Catch the serrations of the selected leaf in warm light.
-                output.Emission += input.targeted * edge * (.18+.82*canopy)
-                    * float3(.39,.31,.055) * (1-smoothstep(1.3,3.2,dist));
+                output.Emission += input.targeted * edge * (.41+.59*canopy)
+                    * float3(.51,.35,.083);
                 float backlight = (.13+.87*sunlight) * canopy * (.28+.72*tissue);
                 output.Emission += float3(.52,.258,.009)*backlight*(.07+.91*edge);
                 // Warm transmitted light along the blade, cool bounce in the lower whorls.
@@ -343,7 +345,12 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             half3 skyLight=FieldLight(input.worldPos,_FarmRain);
             output.Albedo=lerp(output.Albedo*skyLight,dryPigment,smoothstep(121,729,distance2));
             output.Emission*=skyLight;
-            output.Emission+=input.targeted*half3(.26,.34,.035)*(.72+.28*input.plantHeight);
+            // Tint the crown and leaf edges, keeping veins and strain colour visible.
+            half crownLight=smoothstep(.16,.95,input.plantHeight);
+            half accent=.055+.119*crownLight+.085*step(1.5,_PlantPart);
+            // Compensate for the main target's fine leaf edges shrinking to pixels.
+            accent+=.11*step(.9,input.targeted)*smoothstep(2.4,5.4,dist)*crownLight;
+            output.Emission+=input.targeted*half3(1,.83,.18)*accent;
             output.Alpha = 1;
         }
         ENDCG

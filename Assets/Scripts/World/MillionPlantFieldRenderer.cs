@@ -245,12 +245,10 @@ namespace SmokeYourHeartOut
             return PatchGrade(index%Columns/DistantRows.Scale,index/Columns/DistantRows.Scale,season);
         }
 
-        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward,int tool=0,int sector=0)
+        // Preview and harvest use the same ranked roots. Never consume inventory
+        // or change the harvest bits until a swing is actually requested.
+        int SelectBatch(Vector3 position,float range,int limit,Vector3 forward,int tool,int sector)
         {
-            first = default;
-            gold = 0;
-            HarvestBonus=0;
-            int season=StrainSeason(GameManager.Instance.Data.smoked);
             if (_plantData == null || _world == null || limit <= 0) return 0;
             _nearby.Clear();
             bool manual=forward!=Vector3.zero;
@@ -300,8 +298,6 @@ namespace SmokeYourHeartOut
                     distance=delta.sqrMagnitude;
                     float along=Vector3.Dot(delta,axis);
                     if(distance>radiusSquared || !InSweep(along,distance,cosine,halfWidth))continue;
-                    if(Physics.Linecast(position,plantPosition+Vector3.up*.86f,
-                        Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     // With limited storage take the aimed plant, then favor
                     // nearer plants along the center of the swing.
                     distance+=2*(distance-along*along);
@@ -313,6 +309,28 @@ namespace SmokeYourHeartOut
             int count = Mathf.Min(limit, _nearby.Count);
             if (count == 0) return 0;
             _nearby.Sort();
+            if(!sweep)return count;
+            // Test sight lines in rank order, stopping at the storage limit.
+            // CenteredPlant already checked the leading plant.
+            int kept=0;
+            for(int i=0;i<_nearby.Count && kept<count;i++)
+            {
+                var candidate=_nearby[i];
+                if(candidate.index!=target && Physics.Linecast(position,(Vector3)_plantData[candidate.index]+Vector3.up*.86f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                _nearby[kept++]=candidate;
+            }
+            return kept;
+        }
+
+        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward,int tool=0,int sector=0)
+        {
+            first=default;
+            gold=0;
+            HarvestBonus=0;
+            int count=SelectBatch(position,range,limit,forward,tool,sector);
+            if(count==0)return 0;
+            int season=StrainSeason(GameManager.Instance.Data.smoked);
             for (int i = 0; i < count; i++)
             {
                 int index = _nearby[i].index;
@@ -347,19 +365,30 @@ namespace SmokeYourHeartOut
             _visibleSetDirty=true;
         }
         static readonly int FocusRoot=Shader.PropertyToID("_CutFocus");
+        readonly System.Collections.Generic.HashSet<int> sweepPreview=new(32);
         void PreviewCut()
         {
             var g=GameManager.Instance;
-            int id=-1;
+            int count=0;
             if(g && g.Started && !g.Paused && !g.RaidActive && !g.World.Pickup.Driving &&
                 g.Data.bud+g.Data.goldenBud<g.HarvestCapacity && !g.AtPress && g.DisplaySide!=8)
             {
                 var view=g.Player.View;
                 if(view.position.z+g.HandReach>FarmWorld.RowStart-1)
-                    id=CenteredPlant(view.position,view.forward,g.HandReach,g.Data.harvesting);
+                    count=SelectBatch(view.position,g.HandReach,g.HarvestCapacity-g.Data.bud-g.Data.goldenBud,
+                        view.forward,g.Data.harvesting,0);
+            }
+            int id=count>0?_nearby[0].index:-1;
+            bool changed=sweepPreview.Count!=Mathf.Max(0,count-1);
+            for(int i=1;!changed && i<count;i++)changed=!sweepPreview.Contains(_nearby[i].index);
+            if(changed)
+            {
+                sweepPreview.Clear();
+                for(int i=1;i<count;i++)sweepPreview.Add(_nearby[i].index);
+                _visibleSetDirty=true;
             }
             Shader.SetGlobalVector(FocusRoot,id<0?Vector4.zero:_plantData[id]);
-            if(g && g.HUD)g.HUD.ShowCutFocus(id>=0,Strain(id,StrainSeason(g.Data.smoked)));
+            if(g && g.HUD)g.HUD.ShowCutFocus(count,Strain(id,StrainSeason(g.Data.smoked)));
         }
 
         private void LateUpdate()
@@ -430,6 +459,9 @@ namespace SmokeYourHeartOut
                 if (visibleCount >= MaxVisiblePlants) break;
                 float dy=focus.y-1.55f;
                 bool close=dx*dx+dz*dz+dy*dy<25f;
+                // Positive W is a standing instance, negative W animates a cut.
+                // Only mark this camera's copy, never the save or distant rows.
+                if(sweepPreview.Count>0 && dx*dx+dz*dz<144f && sweepPreview.Contains(index))plant.w=2;
                 if(IsGoldenIndex(index))InsertRoot(_visibleGoldenPlants,ref goldenCount,ref _headCount[1],plant,close);
                 else InsertRoot(_visiblePlants,ref visibleCount,ref _headCount[0],plant,close);
             }

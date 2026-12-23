@@ -80,14 +80,19 @@ namespace SmokeYourHeartOut
         private GameObject _belt, _reticle;
         private CanvasGroup sightOpacity;
         FieldIllustration sights;
-        internal void ShowCutFocus(bool active,int strain=0)
+        int lastCutCount=-1,lastCutStrain=-1;
+        internal void ShowCutFocus(int count,int strain=0)
         {
-            if(sights)sights.Meter(0,1,active);
-            if(_workKeys)_workKeys.text=strain switch {
-                1=>"E   Tangelo    +1 vibe per cut",
-                2=>"E   Red Velvet    +2 vibes per cut",
-                3=>"E   Violet Haze    +3 vibes per cut",
-                _=>"E  Cut     Wheel  Tool     RMB  Use"
+            if(!sights || !_workKeys || (count==lastCutCount && strain==lastCutStrain))return;
+            lastCutCount=count;
+            lastCutStrain=strain;
+            sights.Meter(0,1,count>0);
+            string cut=count>1?$"E  Cut {count}":"E  Cut";
+            _workKeys.text=strain switch {
+                1=>$"{cut}   Tangelo    +1 vibe per cut",
+                2=>$"{cut}   Red Velvet    +2 vibes per cut",
+                3=>$"{cut}   Violet Haze    +3 vibes per cut",
+                _=>$"{cut}     Wheel  Tool     RMB  Use"
             };
         }
         private readonly FieldIllustration[] _cycles = new FieldIllustration[4];
