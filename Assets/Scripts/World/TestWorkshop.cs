@@ -39,7 +39,7 @@ namespace SmokeYourHeartOut
             screen.EnableKeyword("_EMISSION");screen.SetColor("_EmissionColor",new Color(.015f,.183f,.136f));
             void Bake(TimberBatch batch,string title,Material m)
             {
-                var mesh=Keep(batch.Bake(title));
+                var mesh=Keep(batch.Bake(title,forCollision: batch==roof));
                 var part=FarmCraft.Mount(transform,mesh,m,default);
                 if(batch==roof)part.gameObject.AddComponent<MeshCollider>().sharedMesh=mesh;
             }

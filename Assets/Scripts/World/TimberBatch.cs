@@ -40,11 +40,13 @@ namespace SmokeYourHeartOut
             Timber((a+b)*.5f,new(span.magnitude+.045f,width,thickness),Mathf.Atan2(span.y,span.x)*Mathf.Rad2Deg);
         }
 
-        public Mesh Bake(string label)
+        public Mesh Bake(string label, bool forCollision=false)
         {
             Mesh m=new(){name=label};
             m.SetVertices(points);m.SetUVs(0,uv);m.SetTriangles(faces,0);
-            m.RecalculateNormals();m.RecalculateTangents();m.UploadMeshData(true);
+            m.RecalculateNormals();m.RecalculateTangents();
+            // Runtime MeshColliders still need vertices when PhysX cooks the shape.
+            m.UploadMeshData(!forCollision);
             return m;
         }
     }

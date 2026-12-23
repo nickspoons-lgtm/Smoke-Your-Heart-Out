@@ -106,7 +106,10 @@ namespace SmokeYourHeartOut
                     float t = (float)j / Rows - .5f;
                     float angle = t*arc + rock*.14f*(1-fold);
                     float s = Mathf.Sin(angle), c = Mathf.Cos(angle);
-                    float crease = (.0016f - .0013f*fold)*Mathf.Sin(i*3.2f+j*.23f);
+                    // Fine diagonal pressure folds follow each thumb as the paper closes.
+                    float tuck = Mathf.Sin(51*x+3*t+rock*.74f);
+                    float crease = (.0016f - .0013f*fold)*Mathf.Sin(i*3.2f+j*.23f)
+                                 + .0013f*tuck*Mathf.Abs(t)*(1-fold);
                     float r = radius + crease + .001f*t;
                     vertices[index] = vertices[index+Face] = new Vector3((x-.5f)*.253f, radius-r*c, r*s);
                     normals[index] = new Vector3(0,c,-s);

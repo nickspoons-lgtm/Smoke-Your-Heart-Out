@@ -22,7 +22,7 @@ namespace SmokeYourHeartOut
         {
             var part=new GameObject(label,typeof(MeshFilter),typeof(MeshRenderer));
             part.transform.SetParent(transform,false);
-            var mesh=batch.Bake(label);
+            var mesh=batch.Bake(label,forCollision: batch==tin);
             meshes.Add(mesh); finishes.Add(material);
             part.GetComponent<MeshFilter>().sharedMesh=mesh;
             part.GetComponent<MeshRenderer>().sharedMaterial=material;

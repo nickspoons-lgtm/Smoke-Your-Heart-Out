@@ -60,6 +60,8 @@ namespace SmokeYourHeartOut
         private Transform _handsRoot;
         private RollingSheet _roll;
         private LineRenderer _tipSmoke;
+        private Vector3 _plumeMiddle, _plumeTail;
+        private bool _plumeActive;
         private Transform _bowlTip;
         private PocketPress _pocketPress;
         private Material _seaGlass, _violetGlass;
@@ -396,7 +398,7 @@ namespace SmokeYourHeartOut
             _leftArmHomeRotation = _leftArm.localRotation; _rightArmHomeRotation = _rightArm.localRotation;
             GameObject joint = new("Hand Rolled Joint", typeof(MeshFilter), typeof(MeshRenderer)); joint.transform.SetParent(rightHand);
             // +Y runs from the mouthpiece out to the coal. Keep the grip fixed as the paper recedes.
-            joint.transform.localRotation = Quaternion.Euler(0,0,-92f);
+            joint.transform.localRotation = Quaternion.Euler(12f,0,-19f);
             joint.transform.localScale = new Vector3(1.35f, 1.55f, 1.35f);
             _joint = joint.transform;
             var wrapper=new GameObject("Rolled paper",typeof(MeshFilter),typeof(MeshRenderer));
@@ -430,7 +432,7 @@ namespace SmokeYourHeartOut
                     return new Vector3(xy.x,-.073f,xy.y);
                 },.00155f,Vector3.up,8);
             }
-            _filter=MeshProp(_joint,fold.Bake("Folded paper spiral"),"Mouthpiece",new(0,-.449f,0),Vector3.one,
+            _filter=MeshProp(_joint,fold.Bake("Folded paper spiral"),"Mouthpiece",new(0,-.444f,0),Vector3.one,
                 FarmWorld.Mat(new Color(.97f,.913f,.759f),0,Resources.Load<Texture2D>("Textures/Generated/LedgerPaper")));
             _tipSmoke = new GameObject("Ember wisp").AddComponent<LineRenderer>();
             _tipSmoke.transform.SetParent(_handsRoot, false);
@@ -438,9 +440,9 @@ namespace SmokeYourHeartOut
             _tipSmoke.sharedMaterial = new Material(Resources.Load<Shader>("SunsetVapour"));
             _tipSmoke.sharedMaterial.SetFloat("_Shape",2);
             _tipSmoke.textureMode=LineTextureMode.Stretch;
-            _tipSmoke.positionCount = 32;
-            _tipSmoke.startWidth = .012f;
-            _tipSmoke.endWidth = .069f;
+            _tipSmoke.positionCount = 44;
+            _tipSmoke.startWidth = .014f;
+            _tipSmoke.endWidth = .133f;
             _tipSmoke.endColor = new Color(.8f,.87f,1,0);
             _tipSmoke.enabled = false;
             _roll = new RollingSheet(_handsRoot, paper);
@@ -492,17 +494,18 @@ namespace SmokeYourHeartOut
             _tobaccoDraw=tobacco;
             _wrapper.sharedMesh=tobacco?_blunt:ProceduralArt.JointMesh;
             _filter.gameObject.SetActive(!tobacco);
+            _char.gameObject.SetActive(tobacco||goldenJoint);
             _joint.localScale=tobacco?new Vector3(1.65f,1.32f,1.65f):new Vector3(1.35f,1.55f,1.35f);
-            // Locate the mouthpiece in the pinch, independently of wrapper length.
-            Vector3 pinch = new(-.224f,-.034f,.837f);
-            _joint.localPosition=tobacco ? new Vector3(-.103f,.048f,.566f) :
-                pinch - _joint.localRotation * Vector3.Scale(_filter.localPosition,_joint.localScale);
+            // Seat the paper across the space between the two distal finger pads.
+            Vector3 pinch = tobacco ? new(-.255f,-.132f,.84f) : new(-.26f,-.132f,.72f);
+            _joint.localPosition=pinch+_joint.localRotation*Vector3.up*(_joint.localScale.y*.348f);
             _ember.localScale=tobacco?new Vector3(.141f,.065f,.141f):new Vector3(.124f,.068f,.124f);
             _char.localScale=tobacco?new Vector3(.145f,.024f,.145f):new Vector3(.126f,.019f,.126f);
             var data=GameManager.Instance.Data;
             _smokeAnimationTotal=tobacco?1.52f:usingBong?GameManager.BongSeconds(data.bong):GameManager.JointSeconds(data.lungs);
             _drawPower=power;
             _exhaled=false;
+            _plumeActive=false;
             _smokeAnimation = _smokeAnimationTotal;
             _harvestAnimation = _rollAnimation = _dabAnimation = 0f;
             _usingBong = usingBong;
@@ -514,6 +517,7 @@ namespace SmokeYourHeartOut
             _dabAnimation = _dabTotal = GameManager.RigSeconds(GameManager.Instance.Data.rig);
             _drawPower = 10+GameManager.Instance.Data.rig*2;
             _exhaled=false;
+            _plumeActive=false;
             _harvestAnimation = _rollAnimation = _smokeAnimation = 0f;
         }
 
@@ -532,7 +536,7 @@ namespace SmokeYourHeartOut
             _saw.Root.gameObject.SetActive(_harvestAnimation>0 && saw);
             if (_harvestAnimation <= 0) _cutPending = false;
             _bongProp.gameObject.SetActive(_smokeAnimation > 0f && _usingBong);
-            float grasp=0, support=0, pinch=0, guide=0, cradle=0;
+            float grasp=0, support=0, pinch=0, guide=0, cradle=0, spread=0, folding=0;
             _rigProp.gameObject.SetActive(_dabAnimation > 0f);
             _roll.Root.gameObject.SetActive(_rollAnimation > 0f);
             _joint.gameObject.SetActive(_smokeAnimation > 0f && !_usingBong);
@@ -635,10 +639,11 @@ namespace SmokeYourHeartOut
                 float finish = Mathf.Exp(-Mathf.Pow((p - .78f)*14f, 2f));
                 float wrap = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.24f, .74f, p));
                 float rise = finish * .038f;
+                folding=envelope;
                 pinch=.83f*envelope+.16f*work;
                 guide=.83f*envelope-.16f*work;
-                Brace(new Vector3(-.186f,-.255f+rise+work*.009f,.625f), envelope);
-                ReachFor(new Vector3(.186f,-.255f+rise-work*.009f,.625f), envelope);
+                Brace(new Vector3(-.186f,-.249f+rise+work*.004f,.625f), envelope);
+                ReachFor(new Vector3(.186f,-.249f+rise+work*.003f,.625f), envelope);
                 _roll.Root.localPosition = new Vector3(0f, -.19f + rise + work*.005f - (1f-envelope)*.36f, .656f);
                 _roll.Root.localRotation = Quaternion.Euler(-29f + work*13f + wrap*80f, work*5f, -work*4f);
                 _roll.Bend(wrap, work, _jointRenderer.sharedMaterial);
@@ -649,18 +654,25 @@ namespace SmokeYourHeartOut
                 float p = 1f - _smokeAnimation / _smokeAnimationTotal;
                 Exhale(p,false);
                 float lift = ActionHold(p, .28f, .76f);
-                _leftArm.localPosition = Vector3.Lerp(_leftArm.localPosition, _leftArmHome + new Vector3(.08f, -.04f, 0), Time.deltaTime * 14f);
-                if (!_usingBong) pinch=1f;
+                // Relax the free hand as the paper rises, even on a rapid follow-up draw.
+                _leftArm.localPosition = Vector3.Lerp(_leftArm.localPosition, _leftArmHome + new Vector3(.08f, -.04f, 0), Mathf.Max(lift,1-Mathf.Exp(-14f*Time.deltaTime)));
+                _leftArm.localRotation = Quaternion.Slerp(_leftArm.localRotation,_leftArmHomeRotation,lift);
+                if (!_usingBong) {pinch=1f;spread=_tobaccoDraw?1f:.25f;}
                 if (!_usingBong)
                 {
                     float draw=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,.60f,p));
                     float inhale=ActionHold(p,.48f,.55f);
-                    ReachFor(new Vector3(.11f,-.143f,.53f)+new Vector3(-.017f,.012f,-.154f)*inhale, lift);
+                    var wrist=Quaternion.Euler(-23f+6*inhale,-50f+5*inhale,-8f-6*inhale);
+                    var palm=new Vector3(.136f,-.147f,.53f)+new Vector3(-.023f,.025f,-.154f)*inhale;
+                    _rightArm.localRotation=Quaternion.Slerp(_rightArmHomeRotation,wrist,lift);
+                    _rightArm.localPosition=Vector3.Lerp(_rightArmHome,palm-wrist*Vector3.forward*.58f,lift);
                     float spent=.35f*draw;
                     _jointRenderer.transform.localScale=new(1,1-spent,1);
-                    _jointRenderer.transform.localPosition=Vector3.down*(spent*.5f);
-                    _ember.localPosition=Vector3.up*(.497f-spent);
-                    _char.localPosition=Vector3.up*(.456f-spent);
+                    // Scale around the open end so the folded lip never separates.
+                    float retreat=spent*(_tobaccoDraw?.51f:.52f);
+                    _jointRenderer.transform.localPosition=Vector3.down*retreat;
+                    _ember.localPosition=Vector3.up*(.491f*(1-spent)-retreat);
+                    _char.localPosition=Vector3.up*(.456f*(1-spent)-retreat);
                 }
                 float emberPulse = (.45f+.55f*ActionHold(p,.32f,.51f)) * lift;
                 _emberHeat.SetColor("_EmissionColor", (_usingGoldenJoint ? new Color(1,.53f,.02f) :
@@ -688,21 +700,39 @@ namespace SmokeYourHeartOut
                 _rightArm.localRotation = Quaternion.Slerp(_rightArm.localRotation, _rightArmHomeRotation, Time.deltaTime * 14f);
 
             }
-            _rightHand.Pose(grasp,pinch,cradle,_usingBong && _smokeAnimation>0?cradle:0);
-            _leftHand.Pose(support,guide);
+            _rightHand.Pose(grasp,pinch,cradle,_usingBong && _smokeAnimation>0?cradle:0,spread,folding);
+            _leftHand.Pose(support,guide,folding:folding);
         }
 
         void Wisp(Vector3 source, float weight, float height)
         {
+            // Two world-space samples lag behind the hand. Limit their offset when
+            // turning quickly so the ribbon cannot stretch across the whole screen.
+            if(!_plumeActive || weight<.06f) _plumeMiddle=_plumeTail=source;
+            _plumeActive=true;
+            float dt=Time.deltaTime;
+            _plumeMiddle=Vector3.Lerp(_plumeMiddle,source,1-Mathf.Exp(-dt*11));
+            _plumeTail=Vector3.Lerp(_plumeTail,_plumeMiddle,1-Mathf.Exp(-dt*5));
+            Vector3 Trail(Vector3 sample)
+            {
+                var offset=sample-source;
+                offset.y*=.26f;
+                return _handsRoot.InverseTransformVector(Vector3.ClampMagnitude(offset,height*.37f));
+            }
             Vector3 tip=_handsRoot.InverseTransformPoint(source);
-            Vector3 rise=_handsRoot.InverseTransformDirection(Vector3.up)*height;
-            _tipSmoke.startColor=new Color(1f,.95f,.84f,weight*.94f);
+            Vector3 mid=Trail(_plumeMiddle),tail=Trail(_plumeTail);
+            Vector3 rise=_handsRoot.InverseTransformDirection(Vector3.up);
+            _tipSmoke.startColor=new Color(1f,.95f,.84f,weight*.97f);
             for(int i=0;i<_tipSmoke.positionCount;i++)
             {
                 float t=i/(float)(_tipSmoke.positionCount-1);
-                float phase=t*11f-Time.time*7f;
-                float drift=Mathf.Sin(phase)*.032f-.059f*t;
-                _tipSmoke.SetPosition(i,tip+(drift*Vector3.right+rise+Vector3.forward*Mathf.Cos(phase)*.025f)*t);
+                // Keep the centre line broad. Tight curls belong inside the ribbon,
+                // where they cannot fold wide camera-facing segments over each other.
+                float phase=t*3.2f-Time.time*2.2f;
+                float drift=.076f*Mathf.Sin(phase)-.22f*t;
+                var lag=2*(1-t)*mid+t*tail;
+                var current=drift*Vector3.right+rise+Vector3.forward*Mathf.Cos(phase)*.039f;
+                _tipSmoke.SetPosition(i,tip+(lag+current*height)*t);
             }
         }
 

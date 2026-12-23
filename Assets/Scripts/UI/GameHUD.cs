@@ -63,9 +63,10 @@ namespace SmokeYourHeartOut
                 if(owned)count++;
             }
             var panel=(RectTransform)_belt.transform;
-            float center=count==4?.5265f:.5f;
-            panel.anchorMin=new(center-.0705f*count,0);
-            panel.anchorMax=new(center+.0705f*count,.136f);
+            float center=count==4?.522f:.5f;
+            float halfSlot=count==4?.068f:.0705f;
+            panel.anchorMin=new(center-halfSlot*count,0);
+            panel.anchorMax=new(center+halfSlot*count,.136f);
             beltBacking.SetSlots(count);
             int index=0;
             foreach(int i in BeltOrder)
@@ -372,6 +373,7 @@ namespace SmokeYourHeartOut
             _belt=belt.gameObject;
             belt.raycastTarget = false;
             beltBacking=FieldIllustration.Add(belt.transform,-4,Vector2.zero,Vector2.one);
+            FieldIllustration.Add(belt.transform,-8,Vector2.zero,Vector2.one).name="Saddle leather";
             _jointWidget = CreateEquipmentWidget(belt.transform, 0, "1   Joint", Palette.Gold);
             _bongWidget = CreateEquipmentWidget(belt.transform, 1, "2   Bong", Palette.Sky);
             _pressWidget = CreateEquipmentWidget(belt.transform, 2, "4   Pocket", Palette.Orange);
@@ -381,8 +383,8 @@ namespace SmokeYourHeartOut
             var rollerTrack=CreateImage("Roller track",hud,Palette.Ink,new(.026f,.783f),new(.17f,.79f),default,default);
             _rollFill=CreateImage("Roller advance",rollerTrack.transform,Palette.Gold,Vector2.zero,Vector2.one,default,default);
             _driveHint=FieldText(hud,"Pickup controls",31,Palette.Gold,.168f,.175f,.832f,.233f,TextAnchor.MiddleCenter);
-            _moveKeys=FieldText(hud,"Movement",21,Palette.Cream,.79f,.1f,.975f,.14f, TextAnchor.MiddleRight);
-            _moveKeys.text = "M   Map      Space   Jump      Shift   Run";
+            _moveKeys=FieldText(hud,"Movement",21,Palette.Cream,.81f,.1f,.978f,.14f, TextAnchor.MiddleRight);
+            _moveKeys.text = "M  Map    Space  Jump    Shift  Run";
 
             GameObject adrenaline = CreatePanel("Adrenaline", _hudRoot.transform, Palette.WithAlpha(Palette.Orange, .94f), new Vector2(.38f, .89f), new Vector2(.62f, .94f), Vector2.zero, Vector2.zero);
             _adrenalineText = CreateText("Adrenaline Text", adrenaline.transform, "ADRENALINE  15.0s", 26, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0, 0), new Vector2(1, 1));
@@ -445,7 +447,7 @@ namespace SmokeYourHeartOut
             float trip = game.Player.TripProgress;
             var truck=game.World.Pickup;
             bool driving=truck && truck.Driving;
-            _moveKeys.text=driving?"":game.Data.jetpack==0?"M   Map      Space   Jump      Shift   Run":
+            _moveKeys.text=driving?"":game.Data.jetpack==0?"M  Map    Space  Jump    Shift  Run":
                 game.Player.PackCooldown>0?$"Jetpack   Recharge   {game.Player.PackCooldown:0.0}s":game.Data.jetpack==1?"Space x2   Double jump":$"Hold Space   Boost   {game.Player.Fuel:0.0}s";
             FitBelt(game.Data);
             _belt.SetActive(!driving);
@@ -524,10 +526,10 @@ namespace SmokeYourHeartOut
             int pressCost = Mathf.Max(1,GameManager.PressBatch(Mathf.Max(1,d.press)));
             _pressWidget.text=$"{Mathf.Min(d.bud,pressCost)} / {pressCost} bud";
             _rigWidget.text = d.rig > 0 ? $"{d.concentrate:N0} pressed" : "";
-            SetTool(0, game.SelectedSmokeTool == SmokeTool.Joint, true, d.joints+d.goldenJoints, capacity);
-            SetTool(1, game.SelectedSmokeTool == SmokeTool.Bong, d.bong>0, d.bud, bowl);
+            SetTool(0, game.PortablePhase<0 && game.SelectedSmokeTool == SmokeTool.Joint, true, d.joints+d.goldenJoints, capacity);
+            SetTool(1, game.PortablePhase<0 && game.SelectedSmokeTool == SmokeTool.Bong, d.bong>0, d.bud, bowl);
             SetTool(2, game.PortablePhase>=0, d.portablePress, d.bud, pressCost);
-            SetTool(3, game.SelectedSmokeTool==SmokeTool.Rig, d.rig>0, d.concentrate, Mathf.Max(1,GameManager.DabBatch(d.rig)));
+            SetTool(3, game.PortablePhase<0 && game.SelectedSmokeTool==SmokeTool.Rig, d.rig>0, d.concentrate, Mathf.Max(1,GameManager.DabBatch(d.rig)));
             GameObject adrenaline = _adrenalineText.transform.parent.gameObject;
             bool rush=game.AdrenalineSeconds>0;
             bool warning=d.tobaccoStreak>=game.Tolerance;
@@ -683,7 +685,7 @@ namespace SmokeYourHeartOut
 
         private Text _pocket;
         private readonly Text[] _headings = new Text[4];
-        private readonly Image[] _keys = new Image[4];
+        private readonly FieldIllustration[] _keys = new FieldIllustration[4];
         private readonly CanvasGroup[] _iconGroups = new CanvasGroup[4];
         private readonly FieldIllustration[] _selection = new FieldIllustration[4];
         private readonly Text[] _keyLabels = new Text[4], _amounts = new Text[4];
@@ -720,26 +722,28 @@ namespace SmokeYourHeartOut
             slots[slot]=root;
             if(slot==0)
             {
-                var tab=CreateImage("Rolling tab",root,Pine,new(.207f,.962f),new(.793f,1.224f),default,default);
+                var tab=FieldIllustration.Add(root,-9,new(.164f,.942f),new(.825f,1.249f));
+                tab.name="Rolling tab";
+                tab.color=Pine;
                 tab.raycastTarget=false;
-                var roll=FieldText(tab.transform,"Roll hint",24,Palette.Cream,.025f,.02f,.975f,.98f,TextAnchor.MiddleCenter);
+                var roll=FieldText(tab.transform,"Roll hint",23,Palette.Cream,.065f,.085f,.935f,.975f,TextAnchor.MiddleCenter);
                 roll.text="R to roll";
             }
-            float left = slot == 0 ? .072f : .016f;
-            _cycles[slot] = FieldIllustration.Add(root,-7,new(left+.035f,.841f),new(.93f,.965f));
+            _cycles[slot] = FieldIllustration.Add(root,-7,new(.122f,.813f),new(.894f,.954f));
             _cycles[slot].name = "Action timing";
             _cycles[slot].color = accent;
-            _selection[slot] = FieldIllustration.Add(root,-5,new(slot==0?.055f:.023f,.05f),new(.99f,.842f));
+            _selection[slot] = FieldIllustration.Add(root,-5,new(.026f,.048f),new(.979f,.81f));
             _selection[slot].name = "Equipped brass plate";
-            _icons[slot] = FieldIllustration.Add(root,slot,new(left,.102f),new(.37f,.79f));
+            _icons[slot] = FieldIllustration.Add(root,slot,new(.066f,.106f),new(.36f,.778f));
             _iconGroups[slot] = _icons[slot].gameObject.AddComponent<CanvasGroup>();
-            _keys[slot] = CreateImage("Keycap",root,Palette.Cream,new(.38f,.49f),new(.5f,.75f),default,default);
+            _keys[slot] = FieldIllustration.Add(root,-9,new(.365f,.438f),new(.518f,.792f));
+            _keys[slot].name="Enamel key";
             var key = FieldText(_keys[slot].transform,"Key",24,Palette.Ink,0,0,1,1,TextAnchor.MiddleCenter);
             _keyLabels[slot]=key;
             key.text = label.Substring(0,1);
             _headings[slot] = FieldText(root,"Tool",26,Palette.Ink,.54f,.457f,.992f,.80f);
             _headings[slot].text = label.Substring(1).Trim();
-            _meters[slot]=FieldIllustration.Add(root,-6,new(.38f,.14f),new(.93f,.2f));
+            _meters[slot]=FieldIllustration.Add(root,-6,new(.377f,.129f),new(.927f,.202f));
             _meters[slot].color = accent;
             _meters[slot].name = "Next batch";
             _amounts[slot]=FieldText(root,"Inventory",23,Palette.Ink,.38f,.209f,.957f,.48f);

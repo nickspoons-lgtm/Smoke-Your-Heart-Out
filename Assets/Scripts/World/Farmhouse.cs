@@ -24,7 +24,7 @@ namespace SmokeYourHeartOut
         {
             var go=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
             go.transform.SetParent(transform,false);
-            var mesh=batch.Bake(name);
+            var mesh=batch.Bake(name,forCollision: batch==tile);
             go.GetComponent<MeshFilter>().sharedMesh=mesh;
             go.GetComponent<MeshRenderer>().sharedMaterial=finish;
             if(batch==tile)go.AddComponent<MeshCollider>().sharedMesh=mesh;

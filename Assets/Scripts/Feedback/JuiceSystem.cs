@@ -230,14 +230,14 @@ namespace SmokeYourHeartOut
             float strength=Mathf.Clamp01(power/16f);
             Color cool=golden ? new Color(1,.57f,.1f) : rig ? new Color(.72f,.72f,.94f) : new Color(.69f,.81f,.88f);
             Color lit=golden ? new Color(1,.94f,.49f) : new Color(1,.95f,.88f);
-            int count=5+Mathf.RoundToInt(strength*5);
+            int count=7+Mathf.RoundToInt(strength*5);
             for(int i=0;i<count;i++)
             {
                 float t=(i+.5f)/count;
                 float angle=i*2.39996f;
                 Vector3 drift=right*Mathf.Cos(angle)+up*Mathf.Sin(angle);
                 Color tint=Color.Lerp(cool,lit,Random.Range(.1f,.92f));
-                tint.a=golden?.34f:glass?.21f:.3f;
+                tint.a=golden?.29f:glass?.19f:.255f;
                 _smokeSystem.Emit(new ParticleSystem.EmitParams
                 {
                     position=origin+forward*(.145f*t)+drift*.024f,
@@ -254,7 +254,7 @@ namespace SmokeYourHeartOut
                 for(int i=0;i<rings;i++)
                 {
                     Color tint=Color.Lerp(lit,cool,.23f*i);
-                    tint.a=.99f-.085f*i;
+                    tint.a=.88f-.085f*i;
                     _smokeCoreSystem.Emit(new ParticleSystem.EmitParams
                     {
                         position=origin+forward*(.045f+.065f*i)-right*(.044f+.035f*i)+up*.084f,
@@ -374,6 +374,11 @@ namespace SmokeYourHeartOut
             renderer.renderMode=ParticleSystemRenderMode.Billboard;
             if(smoke)
             {
+                // Pack age after the billboard UV for breakup independent of frame rate.
+                renderer.SetActiveVertexStreams(new System.Collections.Generic.List<ParticleSystemVertexStream>{
+                    ParticleSystemVertexStream.Position,ParticleSystemVertexStream.Color,
+                    ParticleSystemVertexStream.UV,ParticleSystemVertexStream.AgePercent
+                });
                 var mat=new Material(Resources.Load<Shader>("SunsetVapour"));
                 mat.SetFloat("_Shape",smokeCore?1:0);
                 renderer.sharedMaterial=mat;

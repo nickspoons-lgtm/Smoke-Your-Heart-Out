@@ -7,6 +7,8 @@ namespace SmokeYourHeartOut
     public sealed class FieldIllustration : MaskableGraphic
     {
         int _kind;
+        Texture2D leather;
+        public override Texture mainTexture => leather ? leather : base.mainTexture;
         float _pulse;
         bool _golden;
         int _segments;
@@ -66,6 +68,7 @@ namespace SmokeYourHeartOut
             go.transform.SetParent(parent, false);
             var image = go.AddComponent<FieldIllustration>();
             image._kind = kind;
+            if(kind==-8)image.leather=Resources.Load<Texture2D>("Textures/Generated/SaddleLeather");
             image.raycastTarget = false;
             var rt = image.rectTransform;
             rt.anchorMin = min;
@@ -126,8 +129,9 @@ namespace SmokeYourHeartOut
                 Quad(new(r.xMin,y-size),new(r.xMin,y+size),new(end,y+size),new(end,y-size),tint);
             void Stud(float size,Color tint) =>
                 Quad(new(x-size,y),new(x,y+size),new(x+size,y),new(x,y-size),tint);
-            Rail(r.xMax,h*.52f,Ink);
-            Rail(x,h*.30f,color);
+            Rail(r.xMax,h*.62f,Ink);
+            Rail(r.xMax,h*.32f,new Color32(102,67,52,255));
+            Rail(x,h*.36f,color);
             Stud(h*1.2f,Ink); Stud(h,Honey); Stud(h*.55f,Palette.Cream);
         }
 
@@ -148,15 +152,33 @@ namespace SmokeYourHeartOut
             }
             Color welt = new Color32(109,61,41,255), thread = new Color32(202,140,82,220);
             Color low = new Color32(35,23,32,248), high = new Color32(67,39,35,245);
-            Quad(0,0,w,h,Ink,Ink,.16f*h);
-            Quad(.04f*h,0,w-.04f*h,.975f*h,welt,welt,.15f*h);
-            Quad(.075f*h,0,w-.075f*h,.925f*h,low,high,.14f*h);
+            Quad(-.074f*h,0,w+.074f*h,h,Ink,Ink,.067f*h);
+            Quad(-.043f*h,0,w+.043f*h,.975f*h,welt,welt,.066f*h);
+            Quad(-.011f*h,0,w+.011f*h,.925f*h,low,high,.055f*h);
             int stitches=Mathf.Max(1,Mathf.RoundToInt((w-.6f*h)/(.126f*h)));
             float step=(w-.6f*h)/stitches;
             for (int i=0;i<stitches;i++)
             {
                 float x=.3f*h+i*step;
                 Quad(x,h*.863f,x+step*.59f,h*.881f,thread,thread);
+            }
+            // Burnished rivets finish the ends of the stitched welt.
+            for(int side=0;side<2;side++)
+            {
+                float x=side==0?.154f*h:w-.154f*h;
+                void Rivet(float radius,Color tint,float offset=0)
+                {
+                    float y=.874f*h+offset*h;
+                    int k=vh.currentVertCount;
+                    vh.AddVert(new(r.xMin+x,r.yMin+y),tint,Vector2.zero);
+                    for(int j=0;j<=12;j++)
+                    {
+                        float a=j*Mathf.PI/6;
+                        vh.AddVert(new(r.xMin+x+h*radius*Mathf.Sin(a),r.yMin+y+h*radius*Mathf.Cos(a)),tint,Vector2.zero);
+                        if(j>0)vh.AddTriangle(k,k+j,k+j+1);
+                    }
+                }
+                Rivet(.057f,Ink);Rivet(.041f,Honey);Rivet(.023f,Palette.Cream,.015f);
             }
             for (int i=1;i<beltSlots;i++)
             {
@@ -190,10 +212,54 @@ namespace SmokeYourHeartOut
             Band(r.height*.06f,new Color32(39,19,25,255),new Color32(107,54,29,255));
         }
 
+        void Grain(VertexHelper vh,Rect r)
+        {
+            if(!leather || r.width<=0 || r.height<=0)return;
+            // A single cut of hide between the piping and the upper stitching.
+            float h=r.height;
+            void Corner(float x,float y,float alpha)
+            {
+                vh.AddVert(new Vector3(r.xMin+x,r.yMin+y),new Color(1,.93f,.84f,alpha),
+                    new Vector2(x/r.width,.19f+y/r.width));
+            }
+            Corner(0,0,.26f);
+            Corner(.055f*h,h*.846f,.48f);
+            Corner(r.width-.055f*h,h*.846f,.48f);
+            Corner(r.width,0,.26f);
+            vh.AddTriangle(0,1,2); vh.AddTriangle(0,2,3);
+        }
+
+        void KeyPlate(VertexHelper vh,Rect rect)
+        {
+            float h=Mathf.Min(rect.width,rect.height);
+            void Face(float inset,float drop,Color lower,Color upper)
+            {
+                float l=rect.xMin+inset*h,r=rect.xMax-inset*h;
+                float b=rect.yMin+(inset+drop)*h,t=rect.yMax-inset*h;
+                float bevel=h*.135f;
+                int first=vh.currentVertCount;
+                void Pair(float x,float cut)
+                {
+                    int k=vh.currentVertCount;
+                    vh.AddVert(new(x,b+cut),lower,Vector2.zero);
+                    vh.AddVert(new(x,t-cut),upper,Vector2.zero);
+                    if(k==first)return;
+                    vh.AddTriangle(k-2,k-1,k);
+                    vh.AddTriangle(k,k-1,k+1);
+                }
+                Pair(l,bevel);Pair(l+bevel,0);Pair(r-bevel,0);Pair(r,bevel);
+            }
+            Face(0,0,Ink,Ink);
+            Face(.048f,0,new Color32(131,66,32,255),new Color32(245,187,89,255));
+            Face(.091f,.053f,Color.Lerp(color,Ink,.13f),Color.Lerp(color,Color.white,.12f));
+        }
+
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
             Rect rect = rectTransform.rect;
+            if (_kind==-9) { KeyPlate(vh,rect); return; }
+            if (_kind==-8) { Grain(vh,rect); return; }
             if (_kind==-7) { Timing(vh,rect); return; }
             if (_kind==-6) { DrawMeter(vh,rect); return; }
             if (_kind==-5) { Equipped(vh,rect); return; }

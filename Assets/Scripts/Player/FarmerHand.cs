@@ -18,6 +18,7 @@ namespace SmokeYourHeartOut
         readonly Mesh mesh;
         readonly float mirror;
         bool built;
+        float lastSpread,lastFold;
         float lastCurl=-1,lastPinch=-1,lastCradle=-1,lastNeck=-1;
         static readonly Color skin=new(.53f,.307f,.223f,0);
         static readonly Color warm=new(.545f,.268f,.204f,0);
@@ -89,10 +90,16 @@ namespace SmokeYourHeartOut
                 new Vector3(x*mirror,.015f-.067f*x*x,.272f-.069f*x);
             float angle=thumb ? Mathf.Lerp(-28,8,curl)+pinch*9 : 5+hook*53;
             float yaw=thumb ? Mathf.Lerp(-33,-23,curl)+pinch*37 : x*(11-28*lastCradle)*(1-hook);
+            // Keep the wider leaf wrap clear of the middle finger.
+            if(index==0) yaw-=lastSpread*7;
+            if(index==1) yaw+=lastSpread*4;
             if(thumb)
             {
                 angle=Mathf.Lerp(angle,54,lastCradle);
                 yaw=Mathf.Lerp(yaw,8,lastCradle);
+                yaw=Mathf.Lerp(yaw,-16+14*pinch,lastFold);
+                angle=Mathf.Lerp(angle,-31+10*pinch,lastFold);
+                length+=.091f*lastFold;
             }
             Quaternion spread=Quaternion.Euler(0,yaw*mirror,thumb?mirror*35*(1-lastCradle):0);
             float previous=0;
@@ -112,7 +119,7 @@ namespace SmokeYourHeartOut
                 for(int k=0;k<Sides;k++)
                 {
                     float a=k*2*Mathf.PI/Sides, y=Mathf.Sin(a);
-                    float crease=(j==5 || j==11) ? .21f*Mathf.Abs(y) : 0;
+                    float crease=(j==5 || j==11) ? .11f*Mathf.Abs(y) : 0;
                     float shade=Mathf.Lerp(.71f,1,Mathf.Clamp01(t*3))*(.96f+.067f*y-crease);
                     var tint=Color.Lerp(skin,warm,Mathf.Clamp01(t*.73f+crease*2));
                     Point(center+rot*new Vector3(radius*Mathf.Cos(a),radius*y*1.05f,0),tint*shade);
@@ -126,21 +133,24 @@ namespace SmokeYourHeartOut
                 Vector3 outward=(points[dorsal]-points[dorsal+8]).normalized;
                 for(int k=-2;k<=2;k++)
                 {
-                    float end=(j==0 || j==5) ? .64f : .93f;
+                    float end=j==0?.18f:j==5?.28f:.77f;
                     int side=k<0 ? -1 : 1;
-                    int start=dorsal+side*(Mathf.Abs(k)/2);
-                    float fraction=k==0 ? 0 : Mathf.Abs(k)==1 ? end : end*.79f;
-                    var p=Vector3.Lerp(points[start],points[start+side],fraction);
-                    Point(p+outward*.009f,Color.Lerp(nail,new Color(.735f,.498f,.416f,1),j==5?.8f:j*.05f));
+                    int start=dorsal+side;
+                    float fraction=Mathf.Abs(k)==2 ? end : 0;
+                    var p=k==0 ? points[dorsal] : Vector3.Lerp(points[start],points[start+side],fraction);
+                    float bed=1-.25f*k*k;
+                    float bevel=(j==0||j==5)?.003f:.006f;
+                    var tone=Color.Lerp(nail,new Color(.735f,.498f,.416f,1),j==5?.83f:j*.032f);
+                    Point(p+outward*(.005f+bevel*bed),Color.Lerp(new Color(.52f,.27f,.205f,1),tone,.43f+.57f*bed));
                 }
                 if(j>0) Stitch(5,false);
             }
         }
 
-        public void Pose(float curl,float pinch,float cradle=0,float neck=0)
+        public void Pose(float curl,float pinch,float cradle=0,float neck=0,float spread=0,float folding=0)
         {
-            if(Mathf.Abs(lastNeck-neck)<.002f && Mathf.Abs(lastCurl-curl)<.002f && Mathf.Abs(lastPinch-pinch)<.002f && Mathf.Abs(lastCradle-cradle)<.002f) return;
-            lastCurl=curl;lastPinch=pinch;lastCradle=cradle;lastNeck=neck;
+            if(Mathf.Abs(lastSpread-spread)<.002f && Mathf.Abs(lastFold-folding)<.002f && Mathf.Abs(lastNeck-neck)<.002f && Mathf.Abs(lastCurl-curl)<.002f && Mathf.Abs(lastPinch-pinch)<.002f && Mathf.Abs(lastCradle-cradle)<.002f) return;
+            lastSpread=spread;lastFold=folding;lastCurl=curl;lastPinch=pinch;lastCradle=cradle;lastNeck=neck;
             points.Clear();
             Palm(-.56f,.375f,.32f,0,.54f);
             Palm(-.34f,.372f,.31f,0,.75f);
