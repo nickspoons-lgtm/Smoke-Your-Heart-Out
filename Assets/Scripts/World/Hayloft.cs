@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SmokeYourHeartOut
 {
     // Local +Z faces the crops. Batch each finish separately, leaving the center aisle open.
-    public sealed class Hayloft : MonoBehaviour
+    public sealed partial class Hayloft : MonoBehaviour
     {
         readonly TimberBatch siding=new(), battens=new(), ivory=new(), iron=new(), tin=new(), honey=new(), glass=new(){PaneUV=true};
         readonly List<Mesh> meshes=new();
@@ -224,13 +224,7 @@ namespace SmokeYourHeartOut
             }
             for(int j=0;j<10;j++)
                 siding.Timber(new(0,11.81f+j*.079f,0),new(2.51f-j*.25f,.089f,2.25f));
-            iron.Timber(new(0,13.26f,0),new(.067f,1.56f,.067f));
-            iron.Timber(new(0,13.69f,0),new(2,.08f,.08f));
-            for(int side=-1;side<=1;side+=2)
-            {
-                iron.Beam(new(-1,13.69f,0),new(-.61f,13.69f+.19f*side,0),.066f,.065f);
-                iron.Beam(new(.5f,13.69f,0),new(.84f,13.69f+.21f*side,0),.17f,.066f);
-            }
+            BuildVane();
         }
 
         void OnDestroy()

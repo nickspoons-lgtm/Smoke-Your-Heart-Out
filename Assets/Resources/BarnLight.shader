@@ -88,11 +88,19 @@ Shader "SmokeYourHeartOut/BarnLight"
             float2 footprint=max(abs(p.xz-float2(0,-.91))-float2(2.75,.74),0);
             ao*=1-.37*(1-smoothstep(0,.7,length(footprint)))*(1-smoothstep(.1,.48,p.y));
             float3 grain=tex2D(_MainTex,i.uv).rgb;
+            if(abs(p.y-1.138)<.002 && n.y>.9)
+            {
+                // Contact shadows from the register, open ledger and stack of books.
+                float till=length(max(abs(p.xz-float2(-1.75,-.96))-float2(.39,.38),0));
+                float ledger=length(max(abs(p.xz-float2(0,-.728))-float2(.5,.33),0));
+                float books=length(max(abs(p.xz-float2(1.68,-.872))-float2(.28,.2),0));
+                ao*=.39+.61*smoothstep(0,.126,min(till,min(ledger,books)));
+            }
             if(_Runner>.5)grain=weave(p.xz,grain.g);
             float3 sheen=0;
             if(_Stock>.5){
                 // Preserve the enamel's fine wear without tinting the painted surfaces twice.
-                grain=.67+.46*dot(grain,float3(.299,.587,.114));
+                if(_Stock<1.5)grain=.67+.46*dot(grain,float3(.299,.587,.114));
                 float3 key=normalize(float3(.58,.43,.7));
                 light*=.65+.42*saturate(dot(n,key));
                 float gleam=pow(saturate(dot(n,normalize(key+v))),36);

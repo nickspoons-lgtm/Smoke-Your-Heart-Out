@@ -46,7 +46,7 @@ namespace SmokeYourHeartOut
             obj.GetComponent<MeshRenderer>().sharedMaterial=finish;
             owned.Add(mesh);owned.Add(finish);
         }
-        void Label(string text,Vector3 position,float width)
+        TextMesh Label(string text,Vector3 position,float width)
         {
             var label=new GameObject(text).AddComponent<TextMesh>();
             label.transform.SetParent(transform,false);
@@ -65,6 +65,7 @@ namespace SmokeYourHeartOut
             }
             renderer.sharedMaterial=lettering;
             label.characterSize=width/Max(.01f,renderer.localBounds.size.x);
+            return label;
         }
         internal void Build(Transform parent,Vector3 origin)
         {
@@ -86,7 +87,7 @@ namespace SmokeYourHeartOut
                     dark.Beam(new(s*7.4f,3.18f,z),new(s*5.96f,4.72f,z),.218f,.279f);
                     if(s==1)dark.Timber(new(0,4.73f,z),new(15.25f,.29f,.31f));
                 }
-                for(int j=0;j<3;j++) Rack(s*(j*2.44f+1.22f),-5.24f,j+s+2);
+                for(int j=0;j<3;j++) Rack(s*(j*2.44f+1.22f),-5.24f,j+s+2,fixtures);
                 Display(s,fixtures);
                 for(int i=0;i<7;i++)
                 {
@@ -363,16 +364,30 @@ namespace SmokeYourHeartOut
         {
             Solid(new(0,.582f,-.97f),new(5.6f,1.15f,1.17f));
             pine.Timber(new(0,.565f,-.97f),new(5.37f,.976f,1.04f));
-            dark.Timber(new(0,1.065f,-.97f),new(5.64f,.146f,1.21f));
-            gold.Timber(new(0,1.06f,-.353f),new(5.58f,.031f,.021f));
+            var oak=new TimberBatch();
+            oak.Timber(new(0,1.065f,-.99f),new(5.64f,.146f,1.17f));
+            Bake(oak,"Oiled oak slab",FarmWorld.PbrMat(new(.85f,.63f,.46f),"farm_wood",.12f,0,new(1.62f,1.62f)));
+            gold.Timber(new(0,1.056f,-.351f),new(5.58f,.012f,.01f));
+            var doors=new TimberBatch{PaneUV=true};
+            var rails=new TimberBatch();
             dark.Timber(new(0,.168f,-.434f),new(5.45f,.162f,.143f));
             for(int i=-3;i<=3;i++)
             {
                 float x=i*.758f;
                 dark.Timber(new(x,.61f,-.435f),new(.69f,.658f,.061f));
-                pine.Timber(new(x,.61f,-.396f),new(.621f,.59f,.025f));
-                gold.Timber(new(x,.61f,-.371f),new(.132f,.132f,.026f),45);
+                doors.Timber(new(x,.61f,-.396f),new(.631f,.593f,.025f));
+                for(int s=-1;s<=1;s+=2)
+                {
+                    rails.Timber(new(x+s*.291f,.61f,-.373f),new(.048f,.591f,.024f));
+                    rails.Timber(new(x,.61f+s*.272f,-.373f),new(.534f,.047f,.024f));
+                    dark.Timber(new(x+s*.263f,.61f,-.379f),new(.009f,.497f,.013f));
+                    dark.Timber(new(x,.61f+s*.245f,-.379f),new(.52f,.008f,.013f));
+                }
             }
+            var finish=FarmWorld.Mat(new(.052f,.285f,.23f),.11f,Resources.Load<Texture2D>("Textures/Generated/CedarGrain"),null,Vector2.one);
+            Bake(doors,"Painted cedar panels",finish);
+            finish.SetFloat("_Stock",1);
+            Bake(rails,"Raised cabinet rails",FarmWorld.Mat(new(.075f,.337f,.269f),.12f));
             gold.Timber(new(0,.62f,-.342f),new(2.31f,.499f,.044f));
             ink.Timber(new(0,.62f,-.311f),new(2.244f,.438f,.034f));
             Label("UPGRADES",new(0,.62f,-.284f),1.827f);
@@ -392,20 +407,7 @@ namespace SmokeYourHeartOut
             gold.Timber(new(0,3.24f,-4.56f),new(5.91f,.756f,.134f));
             pine.Timber(new(0,3.24f,-4.48f),new(5.8f,.63f,.062f));
             Label("FARM SUPPLY",new(0,3.24f,-4.441f),4.66f);
-            // Brass register, key banks, display and stacked account books.
-            gold.Timber(new(-1.75f,1.25f,-.94f),new(.826f,.19f,.74f));
-            pine.Timber(new(-1.75f,1.459f,-.812f),new(.734f,.417f,.458f));
-            ink.Timber(new(-1.75f,1.431f,-1.166f),new(.683f,.08f,.36f),0,-24);
-            for(int i=0;i<8;i++)
-                for(int j=0;j<3;j++)
-                    cream.Timber(new(-2.038f+i*.08f,1.435f+j*.043f,-1.261f+j*.09f),new(.054f,.045f,.054f));
-            gold.Timber(new(-1.75f,1.736f,-.75f),new(.625f,.228f,.155f));
-            ink.Timber(new(-1.75f,1.736f,-.664f),new(.564f,.181f,.042f));
-            Label("VIBES",new(-1.75f,1.736f,-.634f),.458f);
-            ink.Timber(new(-1.75f,1.736f,-.836f),new(.564f,.181f,.042f));
-            for(int vent=0;vent<9;vent++)
-                ink.Timber(new(-1.99f+vent*.06f,1.49f,-.581f),new(.024f,.137f,.009f));
-            gold.Timber(new(-1.75f,1.377f,-.58f),new(.63f,.019f,.016f));
+            BuildRegister();
             var staff=Farmhand.Create(transform,false,true);
             staff.name="Farm Supply attendant";
             attendantHead=staff.Find("Head");
@@ -413,14 +415,8 @@ namespace SmokeYourHeartOut
             staff.localRotation=Quaternion.Euler(0,13,0);
             staff.localScale=Vector3.one*1.075f;
             staff.gameObject.SetActive(true);
-            for(int i=0;i<4;i++)
-            {
-                float y=1.154f+i*.108f;
-                (i%2==0?red:pine).Timber(new(1.68f,y,-.872f),new(.59f,.031f,.408f),0,0,i*7);
-                page.Timber(new(1.68f,y+.051f,-.872f),new(.544f,.076f,.39f),0,0,i*7);
-            }
         }
-        void Rack(float x,float z,int style)
+        void Rack(float x,float z,int style,Fixtures fixtures)
         {
             Solid(new(x,1.408f,z),new(2.37f,2.74f,.75f));
             dark.Timber(new(x,1.398f,z-.322f),new(2.36f,2.642f,.105f));
@@ -444,12 +440,17 @@ namespace SmokeYourHeartOut
                         for(int i=0;i<3;i++)wood.Timber(new(u,y+.118f+i*.132f,z),new(w,.113f,.549f));
                         for(int s=-1;s<=1;s+=2)dark.Timber(new(u+s*w*.396f,y+.248f,z+.284f),new(.052f,.392f,.033f));
                     }
+                    else if(n==5 || (n==4 && row%2==0))
+                    {
+                        fixtures.Canister(new(u,y+.055f,z+.042f),h,(style+row)%2==0);
+                    }
                     else
                     {
                         color.Timber(new(u,y+.058f+h*.5f,z+.036f),new(w,h,.363f));
                         gold.Timber(new(u,y+h+.054f,z+.036f),new(w*.96f,.031f,.371f));
                         page.Timber(new(u,y+.093f+h*.41f,z+.226f),new(w*.65f,.118f,.021f));
-                        ink.Timber(new(u,y+.093f+h*.41f,z+.24f),new(w*.24f,.064f,.012f),45);
+                        for(int line=0;line<3;line++)
+                            ink.Timber(new(u,y+.118f+h*.41f-.026f*line,z+.24f),new(w*(line==2?.24f:.45f),.009f,.006f));
                     }
                 }
             }
@@ -491,6 +492,7 @@ namespace SmokeYourHeartOut
             var g=GameManager.Instance;
             if(!g || !g.Player)return;
             CheckEntry(g);
+            AdvanceRegister(g);
             bool near=(g.Player.transform.position-transform.position).sqrMagnitude<625;
             if(near)counterFill.intensity=.09f+.84f*DayNightWeather.Night;
             foreach(var lamp in lamps)if(lamp.enabled!=near)lamp.enabled=near;

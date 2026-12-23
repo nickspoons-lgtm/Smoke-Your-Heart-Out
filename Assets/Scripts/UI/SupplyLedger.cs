@@ -293,6 +293,8 @@ namespace SmokeYourHeartOut
             if(cost>0)
             {
                 _costNote.text=$"Paid {cost:N0} vibes";
+                if(game.World.Shop && game.World.Shop.Contains(game.Player.transform.position))
+                    game.World.Shop.RingSale(cost);
                 _receiptUntil=Time.unscaledTime+1.8f;
             }
             RefreshShop(game);

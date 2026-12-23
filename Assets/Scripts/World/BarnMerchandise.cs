@@ -54,6 +54,23 @@ namespace SmokeYourHeartOut
                 Spin(brass,c,new(0,.146f),new(.004f,.153f),new(.015f,.153f),new(.017f,.147f));
             }
 
+            public void Canister(Vector3 c,float h,bool teal)
+            {
+                Spin(teal?enamel:lacquer,c,new(0,.137f),new(.018f,.151f),new(h-.076f,.151f),
+                    new(h-.052f,.145f),new(h-.033f,.113f),new(h-.02f,.109f));
+                Spin(brass,c,new(h-.039f,.109f),new(h-.034f,.121f),new(h,.121f),new(h+.008f,.113f),new(h+.009f,0));
+                Spin(brass,c,new(.008f,.148f),new(.012f,.155f),new(.023f,.155f),new(.027f,.15f));
+                porcelain.Skin(10,1,(u,v)=>{
+                    float a=(u-.5f)*1.32f;
+                    return c+new Vector3(.153f*Sin(a),.45f*h+(v-.5f)*.112f,.153f*Cos(a));
+                });
+                for(int i=-1;i<=1;i++)
+                    lining.Skin(8,1,(u,v)=>{
+                        float a=(u-.5f)*(i==0?.92f:.57f);
+                        return c+new Vector3(.155f*Sin(a),.45f*h+i*.026f+(v-.5f)*.011f,.155f*Cos(a));
+                    });
+            }
+
             public void Drops(Vector3 c)
             {
                 Spin(porcelain,c,new(0,.096f),new(.022f,.115f),new(.257f,.115f),new(.3f,.108f),

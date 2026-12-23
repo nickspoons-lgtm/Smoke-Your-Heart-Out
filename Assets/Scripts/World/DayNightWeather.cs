@@ -23,6 +23,7 @@ namespace SmokeYourHeartOut
         public static int ClockMinutes(int shared)=>shared>=FullNight ? NightMinute : Mathf.Min(NightMinute-1,Mathf.FloorToInt(NightMinute*Darkness(shared)));
         private Light _sun;
         private WindZone _wind;
+        internal static float WindHeading {get;private set;}=72;
         private ParticleSystem _rain;
         float rainHeight;
         private float _weatherTimer = 35f;
@@ -122,6 +123,9 @@ namespace SmokeYourHeartOut
             Shader.SetGlobalFloat("_FarmRain",_wetness);
             gust=Mathf.MoveTowards(gust,WeatherName=="BREEZY"?1f:WeatherName=="DRIZZLE"?.52f:0,Time.deltaTime*.42f);
             Shader.SetGlobalFloat(GustId,gust);
+            float time=Time.time;
+            WindHeading=74+(12+16*gust)*Mathf.Sin(time*.22f)+6*Mathf.Sin(time*.73f);
+            _wind.transform.localRotation=Quaternion.Euler(0,WindHeading,0);
             Night=Mathf.MoveTowards(Night,Darkness(game.Data.smoked),Time.unscaledDeltaTime*.115f);
             Shader.SetGlobalFloat(NightId,Night);
             _sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(12,29,Night),Mathf.Lerp(193,163,Night),0);
