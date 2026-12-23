@@ -12,8 +12,15 @@ var phase=ticks[0].GetType().GetField("_phase",flags);
 var late=hud.GetType().GetMethod("LateUpdate",flags);
 int checks=0;
 int previous=g.Data.lungs;
+var old=(g.Data.bong,g.Data.rig,g.Data.portablePress);
+var layout=hud.GetType().GetMethod("FitBelt",flags);
 try
 {
+    // Hidden unowned slots do not have a canvas mesh on a new farm.
+    g.Data.bong=g.Data.rig=1;
+    g.Data.portablePress=true;
+    layout.Invoke(hud,new object[]{g.Data});
+    UnityEngine.Canvas.ForceUpdateCanvases();
     foreach(int level in new[]{0,6})
     foreach(int tool in new[]{4,0,1,3,2})
     {
@@ -48,6 +55,8 @@ try
 finally
 {
     g.Data.lungs=previous;
+    (g.Data.bong,g.Data.rig,g.Data.portablePress)=old;
+    layout.Invoke(hud,new object[]{g.Data});
     elapsed.SetValue(press,SmokeYourHeartOut.BarnPress.Duration);
 }
 checks

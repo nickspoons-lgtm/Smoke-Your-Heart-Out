@@ -28,6 +28,40 @@ namespace SmokeYourHeartOut
         private float _wetness;
 
         private AudioSource thunder;
+        readonly AudioClip[] rolls=new AudioClip[25];
+        readonly System.Random stormRandom=new();
+        int rollIndex;
+
+        void LoadRolls()
+        {
+            for(int i=0;i<rolls.Length;i++)
+            {
+                string name=i==0?"ValleyThunder":$"ValleyThunder{i+1:00}";
+                var clip=Resources.Load<AudioClip>("Audio/"+name);
+                if(!clip)Debug.LogError($"Missing thunder clip {name}");
+                rolls[i]=clip;
+            }
+            rollIndex=rolls.Length;
+        }
+
+        void PlayRoll()
+        {
+            if(rollIndex==rolls.Length)
+            {
+                // In the first five draws, exclude the preceding cycle's final five.
+                // The remaining twenty positions are shuffled without restrictions.
+                int gap=thunder.clip ? 5 : 0;
+                for(int i=0;i<rolls.Length;i++)
+                {
+                    int j=stormRandom.Next(i,i<gap?rolls.Length-gap:rolls.Length);
+                    (rolls[i],rolls[j])=(rolls[j],rolls[i]);
+                }
+                rollIndex=0;
+            }
+            thunder.Stop();
+            thunder.clip=rolls[rollIndex++];
+            thunder.Play();
+        }
         private float nextStrike=7, afterglow, delay;
         private Vector4 strike;
         private void OnDisable()
@@ -39,14 +73,14 @@ namespace SmokeYourHeartOut
         {
             // The test bench pauses simulation. Play directly on the audio clock.
             thunder.volume=JuiceSystem.Instance ? JuiceSystem.Instance.SfxVolume*.38f : 0;
-            thunder.Stop();
-            thunder.Play();
+            thunder.pitch=1;
+            PlayRoll();
         }
         void Storm(GameManager game,float rain)
         {
             thunder.volume=JuiceSystem.Instance ? JuiceSystem.Instance.SfxVolume*.38f : 0;
             float dt=Time.deltaTime;
-            if(delay>0 && (delay-=dt)<=0)thunder.Play();
+            if(delay>0 && (delay-=dt)<=0)PlayRoll();
             if(WeatherName!="DRIZZLE")nextStrike=7;
             else if(rain>.65f && (nextStrike-=dt)<=0)
             {
@@ -70,7 +104,7 @@ namespace SmokeYourHeartOut
             _wind = wind.AddComponent<WindZone>(); _wind.mode = WindZoneMode.Directional; _wind.windMain = .28f; _wind.windTurbulence = .35f; _wind.windPulseMagnitude = .25f; _wind.windPulseFrequency = .18f;
             thunder=gameObject.AddComponent<AudioSource>();
             thunder.playOnAwake=false;
-            thunder.clip=Resources.Load<AudioClip>("Audio/ValleyThunder");
+            LoadRolls();
             BuildRain();
         }
 
