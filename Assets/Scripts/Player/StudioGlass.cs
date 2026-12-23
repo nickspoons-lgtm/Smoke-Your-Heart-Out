@@ -41,7 +41,10 @@ namespace SmokeYourHeartOut
             new(.077f,.084f),new(.063f,.084f),new(.058f,-.065f),new(.055f,-.076f),new(0,-.076f));
         public static Mesh Reservoir => reservoir ? reservoir : reservoir = Spin("Globe water",
             new(0,-.018f),new(.08f,.008f),new(.133f,.04f),new(.154f,.076f),new(.16f,.109f),
-            new(.155f,.135f),new(.145f,.126f),new(.11f,.124f),new(0,.124f));
+            new(.155f,.135f),new(.145f,.126f),new(.134f,.124f),new(.123f,.124f),
+            new(.112f,.124f),new(.101f,.124f),new(.09f,.124f),new(.079f,.124f),
+            new(.068f,.124f),new(.057f,.124f),new(.046f,.124f),new(.035f,.124f),
+            new(.024f,.124f),new(.013f,.124f),new(0,.124f));
 
         public static Mesh Rim => rim ? rim : rim = ProceduralArt.BuildLatheMesh("Rolled edge", new Vector2[]
         {
@@ -64,7 +67,9 @@ namespace SmokeYourHeartOut
         public static Mesh Liquid => water ? water : water = ProceduralArt.BuildLatheMesh("Water with meniscus", new Vector2[]
         {
             new(0,-.062f),new(.154f,-.062f),new(.178f,-.05f),new(.165f,-.002f),
-            new(.131f,.111f),new(.122f,.131f),new(.113f,.124f),new(.092f,.124f),new(0,.124f)
+            new(.131f,.111f),new(.122f,.131f),new(.113f,.124f),new(.102f,.124f),
+            new(.091f,.124f),new(.08f,.124f),new(.069f,.124f),new(.058f,.124f),
+            new(.047f,.124f),new(.036f,.124f),new(.025f,.124f),new(.014f,.124f),new(0,.124f)
         }, 48);
 
         public static Mesh Chamber => core ? core : core = ProceduralArt.BuildLatheMesh("Vapor bell", new Vector2[]
@@ -93,7 +98,7 @@ namespace SmokeYourHeartOut
             get
             {
                 if(bubbles)return bubbles;
-                const int count=16;
+                const int count=23;
                 var batch=new FarmCraft();
                 for(int i=0;i<count;i++)
                     batch.Skin(12,8,(u,v)=>{

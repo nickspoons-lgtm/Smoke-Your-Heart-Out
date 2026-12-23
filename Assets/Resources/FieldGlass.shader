@@ -8,6 +8,7 @@ Shader "SmokeYourHeartOut/Field Glass"
         _Draw ("Inhale", Float) = 0
         _Outlet ("Air outlet", Vector) = (0,0,0,0)
         _Slope ("Surface tilt", Vector) = (0,0,0,0)
+        _Caustics ("Focused light",2D)="black"{}
     }
     SubShader
     {
@@ -21,12 +22,17 @@ Shader "SmokeYourHeartOut/Field Glass"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma target 3.0
             #include "UnityCG.cginc"
             fixed4 _Color;
             half _Liquid;
             float _Style, _Draw, _FarmNight;
-            sampler2D _GlassBackdrop;
+            sampler2D _GlassBackdrop, _Caustics;
             float4 _Slope, _Outlet;
+            float2 RippleCenter()
+            {
+                return _Outlet.xz-.085*_Slope.xy-float2(.044*step(.04,_Outlet.y),0);
+            }
             struct Varyings
             {
                 float4 pos : SV_POSITION;
@@ -39,37 +45,44 @@ Shader "SmokeYourHeartOut/Field Glass"
             Varyings vert(appdata_full input)
             {
                 Varyings o;
-                if (_Liquid > 1.5)
+                // The five pearls in the front return follow a spline on the CPU.
+                if (_Liquid > 1.5 && _Liquid < 2.5)
                 {
                     float k=input.texcoord1.x, seed=input.texcoord1.y;
-                    float t=frac(_Slope.z*(3.35+seed*1.75)+k*.4142);
-                    float strength=smoothstep(.13,.31,_Slope.z)*(1-smoothstep(.55,.72,_Slope.z));
+                    float t=frac(_Slope.z*(2.41+seed*1.53)+k*.4142);
+                    float strength=smoothstep(.13,.31,_Slope.z)*(1-smoothstep(.59,.77,_Slope.z));
                     float a=k*2.4+t*(1.4+seed);
                     float2 spread=float2(cos(a),sin(a));
-                    float2 drift=spread*(.008+t*(.013+.019*seed))-_Slope.xy*t*.085;
+                    float2 drift=spread*(.009+t*(.021+.027*seed))-_Slope.xy*t*.085;
                     // The rig vents sideways around its flared diffuser, clear of the feed pipe.
                     float rigVent=step(.04,_Outlet.y);
                     drift.x-=rigVent*(.029+.025*t);
                     drift.y+=rigVent*.017*cos(k);
                     float2 center=_Outlet.xz+drift;
-                    center*=min(1,.098/max(.0001,length(center)));
+                    center*=min(1,lerp(.098,.124,rigVent)/max(.0001,length(center)));
                     float waterline=.124+dot(center,_Slope.xy);
                     float rise=t*(.64+.36*t);
-                    float radius=(.005+.012*seed*seed)*strength*smoothstep(0,.11,t)*(1-smoothstep(.89,1,t));
+                    float radius=(.004+.011*seed*seed)*strength*smoothstep(0,.12,t)*(1-smoothstep(.91,1,t));
                     float3 pos=float3(center.x,lerp(_Outlet.y,waterline-radius,rise),center.y);
                     input.vertex.xyz=pos+radius*input.vertex.xyz*float3(1,.88+.14*sin(19*t+k),1);
                     input.normal=normalize(input.vertex.xyz-pos+float3(0,.000001,0));
                 }
-                else if (_Liquid > .5)
+                else if (_Liquid > .5 && _Liquid < 1.5)
                 {
+                    float2 d=input.vertex.xz-RippleCenter();
+                    float dist=length(d);
+                    float motion=smoothstep(.14,.32,_Slope.z)*(1-smoothstep(.59,.79,_Slope.z));
+                    float wave=motion*smoothstep(.73,.99,input.normal.y)*(1-smoothstep(.015,.115,dist));
+                    float phase=dist*146-_Slope.z*61;
                     float surface = smoothstep(-.015,.124,input.vertex.y);
                     float offset = dot(input.vertex.xz,_Slope.xy);
-                    input.vertex.y += surface*offset;
+                    input.vertex.y += surface*offset+.0034*wave*sin(phase);
                     input.vertex.xz *= 1-smoothstep(.135,.24,input.vertex.y)*.15;
                     input.normal.xz -= _Slope.xy * max(0,input.normal.y);
+                    input.normal.xz -= .49*wave*cos(phase)*d/max(dist,.0001);
                 }
                 o.local = input.vertex.xyz;
-                o.height = input.texcoord.y;
+                o.height = saturate((input.vertex.y-dot(input.vertex.xz,_Slope.xy)+.062)*5.2);
                 o.pos = UnityObjectToClipPos(input.vertex);
                 o.screen = ComputeGrabScreenPos(o.pos);
                 o.normal = UnityObjectToWorldNormal(input.normal);
@@ -104,26 +117,33 @@ Shader "SmokeYourHeartOut/Field Glass"
                 }
                 if (_Liquid > .5)
                 {
-                    half meniscus = 1-smoothstep(.02,.09,abs(i.height-.625));
+                    float levelY=i.local.y-dot(i.local.xz,_Slope.xy);
+                    half meniscus = 1-smoothstep(.001,.009,abs(levelY-.132));
                     half thickness = saturate(dot(n,v));
                     half top = smoothstep(.15,.94,n.y);
                     half focus = pow(saturate(.5-.5*eyeNormal.x),5)*(1-smoothstep(.12,.64,i.height));
-                    glass = lerp(_Color.rgb*half3(.25,.43,.65),_Color.rgb,i.height);
+                    glass = lerp(_Color.rgb*half3(.16,.37,.61),_Color.rgb,smoothstep(-.055,.144,levelY));
                     glass += (rim*.25 + meniscus*.46 + glint*.45 + sun*.6 + focus*.51)*half3(.82,1,1);
                     glass = lerp(glass, _Color.rgb*.84+half3(.23,.17,.11),top*.68);
                     float active=smoothstep(.14,.32,_Slope.z)*(1-smoothstep(.59,.79,_Slope.z));
-                    float2 delta=i.local.xz-_Outlet.xz+.085*_Slope.xy;
-                    delta.x+=step(.04,_Outlet.y)*.044;
+                    float2 delta=i.local.xz-RippleCenter();
                     float radial=length(delta);
                     float crossWave=length(delta+float2(.026,-.018));
                     float ripple=sin(176*radial-_Slope.z*71+sin(i.local.x*73));
                     float echo=sin(142*crossWave-_Slope.z*61+sin(i.local.z*92));
                     float band=pow(saturate(.61*ripple+.39*echo),3)*active*(1-smoothstep(.018,.144,radial));
-                    float levelY=i.local.y-dot(i.local.xz,_Slope.xy);
-                    float lip=1-smoothstep(.001,.007,abs(levelY-.128));
-                    glass+=half3(.58,.82,.95)*(band*top*.59+lip*.56);
-                    glass*=.89+.11*sin(i.local.x*76+sin(i.local.y*71+_Slope.z*14));
-                    opacity *= .54 + thickness*.32 + meniscus*.48+lip*.21;
+                    float lip=1-smoothstep(.0005,.0025,abs(levelY-.129));
+                    glass+=half3(.58,.82,.95)*(band*top*.43+lip*.46);
+                    float2 causticUV=.5+i.local.xy*1.84+i.local.z*float2(.34,.61);
+                    float clock=_Time.y*.7+_Slope.z*2.5;
+                    float2 flow=float2(sin(clock+levelY*31),cos(clock*.79+i.local.x*18));
+                    float2 agitation=(.009+.018*active)*flow+_Slope.xy*.11;
+                    half lightA=tex2D(_Caustics,causticUV+agitation).r;
+                    half lightB=tex2D(_Caustics,causticUV.yx-agitation*.71).r;
+                    half web=smoothstep(.26,.91,lightA*.63+lightB*.53);
+                    glass+=half3(.36,.79,.89)*web*(.61-.42*top);
+                    glass*=1-.31*_FarmNight;
+                    opacity *= .78 + thickness*.18 + meniscus*.38+lip*.13;
                 }
                 if (_Liquid < .5 && _Color.a < .2)
                 {
@@ -163,12 +183,19 @@ Shader "SmokeYourHeartOut/Field Glass"
                         float flow=y+turbulence;
                         float fill=smoothstep(.18,.54,_Draw)*(1-smoothstep(.56,.78,_Draw));
                         float cloud=fill*smoothstep(.07,.18,flow)*(1-smoothstep(_Draw*1.53-.15,_Draw*1.53+.12,flow));
-                        glass=lerp(glass,skyTint*.82,cloud*(.62+.15*wave));
+                        float eddy=sin(6*angle+23*y-_Draw*30+sin(13*y+angle*3-_Draw*21));
+                        float veil=.52+.24*eddy+.11*wave;
+                        glass=lerp(glass,skyTint*.93,cloud*veil);
                         glass=lerp(glass,glaze*(.38+.75*sky)+.12*skyTint*edge,enamel);
                         glass=lerp(glass,float3(.96,.53,.132),thread);
                         glass+=(.55*glint+.19*streak+.19*fresnel)*skyTint+sun*float3(.97,.66,.41);
                         glass*=1-.22*_FarmNight;
                         opacity=lerp(.36+.27*cloud,.97,saturate(enamel+thread+border));
+                        // The backdrop was captured before filling the vessel. Below the
+                        // tilted waterline let the actual liquid show through the wall.
+                        float height=y-dot(i.local.xz,_Slope.xy);
+                        float submerged=(1-smoothstep(.118,.135,height))*smoothstep(-.071,-.035,y);
+                        opacity*=1-.82*submerged*(1-enamel)*(1-border);
                     }
                 }
                 if(_Liquid<.5 && _Color.a<.2){

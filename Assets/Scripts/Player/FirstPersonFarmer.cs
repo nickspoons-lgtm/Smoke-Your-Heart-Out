@@ -65,7 +65,7 @@ namespace SmokeYourHeartOut
         private bool _plumeActive;
         private Transform _bowlTip;
         private PocketPress _pocketPress;
-        private Material _seaGlass, _violetGlass, _beakerAir, _rigAir, _loopAir;
+        private Material _seaGlass, _violetGlass, _beakerAir, _rigAir, _loopAir, _frontLoop;
         private Material _emberHeat, _lagoon, _orchid;
         private readonly Transform[] _returnBubbles = new Transform[5];
         private static readonly int Slope = Shader.PropertyToID("_Slope");
@@ -85,6 +85,7 @@ namespace SmokeYourHeartOut
             if(_beakerAir)Destroy(_beakerAir);
             if(_rigAir)Destroy(_rigAir);
             if(_loopAir)Destroy(_loopAir);
+            if(_frontLoop)Destroy(_frontLoop);
             if (_seaGlass) Destroy(_seaGlass);
             if(_dabPool)Destroy(_dabPool);
             if(_dabResin)Destroy(_dabResin);
@@ -652,7 +653,7 @@ namespace SmokeYourHeartOut
                 FollowBreath(_rigProp,p);
                 float sizzle = Mathf.Sin(p * Mathf.PI * 18f) * lift;
                 _violetGlass.SetFloat("_Draw",p);
-                TiltLiquid(_rigProp, _orchid, _rigAir, p, lift);
+                TiltLiquid(_rigProp, _orchid, _rigAir, _violetGlass, p, lift);
                 float melt=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.13f,.41f,p));
                 float spent=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.43f,.88f,p));
                 float poolWidth=(.079f+.029f*melt)*(1-.92f*spent);
@@ -738,7 +739,7 @@ namespace SmokeYourHeartOut
                     Wisp(_bowlTip.position,lift,.17f);
                     cradle=lift; grasp=.38f*lift; support=.26f*lift;
                     _seaGlass.SetFloat("_Draw",p);
-                    TiltLiquid(_bongProp, _lagoon, _beakerAir, p, lift);
+                    TiltLiquid(_bongProp, _lagoon, _beakerAir, _seaGlass, p, lift);
                 }
             }
             else
@@ -832,7 +833,7 @@ namespace SmokeYourHeartOut
             _rightArm.localPosition = Vector3.Lerp(_rightArmHome, palm - angle * Vector3.forward * .58f, lift);
         }
 
-        private static void TiltLiquid(Transform vessel, Material liquid, Material air, float phase, float lift)
+        private static void TiltLiquid(Transform vessel, Material liquid, Material air, Material shell, float phase, float lift)
         {
             Vector3 up = vessel.InverseTransformDirection(Vector3.up);
             float wobble = .065f * Mathf.Sin(phase*19f)*lift;
@@ -840,6 +841,7 @@ namespace SmokeYourHeartOut
             slope = Vector2.ClampMagnitude(slope + new Vector2(wobble,wobble*.45f), .32f);
             var tilt=new Vector4(slope.x,slope.y,phase,lift);
             liquid.SetVector(Slope,tilt);
+            shell.SetVector(Slope,tilt);
             if(air)air.SetVector(Slope,tilt);
         }
 
@@ -867,6 +869,7 @@ namespace SmokeYourHeartOut
                     {
                         var still=new MaterialPropertyBlock();
                         still.SetFloat("_Draw",0);
+                        still.SetVector(Slope,Vector4.zero);
                         child.GetComponent<Renderer>().SetPropertyBlock(still);
                     }
                     if(child.name=="Moving water")
@@ -874,7 +877,7 @@ namespace SmokeYourHeartOut
                         var renderer=child.GetComponent<Renderer>();
                         renderer.material.SetVector("_Slope",Vector4.zero);
                     }
-                    if(child.name.Contains("Bubble") || child.name.Contains("bubble") || child.name=="Swirling vapor")
+                    if(child.name.Contains("Bubble") || child.name.Contains("bubble") || child.name=="Swirling vapor" || child.name=="Inhale stream")
                         child.gameObject.SetActive(false);
                 }
                 copy.gameObject.SetActive(true);
@@ -891,13 +894,16 @@ namespace SmokeYourHeartOut
             _violetGlass=new Material(amethyst);
             _seaGlass.SetFloat("_Style",1);
             _violetGlass.SetFloat("_Style",2);
+            // Draw the foot and diffuser before water, then the bubbles and finally the wall.
+            _seaGlass.renderQueue=_violetGlass.renderQueue=3010;
             Material frost = TransparentPropMaterial(new Color(.76f,.83f,.81f),.65f,.1f);
             Material plum = FarmWorld.Mat(new Color(.32f,.105f,.37f),.31f);
             Material gilt = FarmWorld.Mat(new Color(1f,.61f,.16f),.42f);
             Material Liquid(Transform parent, Color color, float size)
             {
                 var liquid = TransparentPropMaterial(color,.79f,.18f);
-                liquid.renderQueue = 2980;
+                liquid.renderQueue = 3001;
+                liquid.SetTexture("_Caustics",Resources.Load<Texture2D>("Textures/Generated/PoolLight"));
                 if (liquid.HasProperty("_Liquid")) liquid.SetFloat("_Liquid",1f);
                 MeshProp(parent, parent == _rigProp ? StudioGlass.Reservoir : StudioGlass.Liquid, "Moving water", Vector3.zero, Vector3.one*size, liquid);
                 return liquid;
@@ -938,7 +944,7 @@ namespace SmokeYourHeartOut
             Material Stream(Transform parent,Material water,Vector3 outlet)
             {
                 if(!water.HasProperty("_Outlet"))return null;
-                var air=new Material(water){name="Bubble highlights",renderQueue=2990};
+                var air=new Material(water){name="Bubble highlights",renderQueue=3002};
                 air.SetFloat("_Liquid",2);
                 air.SetVector("_Outlet",outlet);
                 water.SetVector("_Outlet",outlet);
@@ -947,7 +953,8 @@ namespace SmokeYourHeartOut
             }
             _beakerAir=Stream(_bongProp,_lagoon,socket.localPosition+socket.localRotation*Vector3.down*.26f);
             _loopAir=TransparentPropMaterial(Palette.Cream,.82f,.05f);
-            _loopAir.renderQueue=2990;
+            _loopAir.renderQueue=3011;
+            _loopAir.SetFloat("_Liquid",3);
             _bongProp.localScale = Vector3.one * .51f;
             _bongProp.gameObject.SetActive(false);
 
@@ -958,7 +965,8 @@ namespace SmokeYourHeartOut
             MeshProp(_rigProp,StudioGlass.Mouth,"Curved mouthpiece",Vector3.zero,Vector3.one,glass);
             MeshProp(_rigProp,StudioGlass.Rim,"Rolled lip",new(.095f,.866f,-.068f),new(.069f,.091f,.069f),glass)
                 .localRotation=Quaternion.FromToRotation(Vector3.up,new Vector3(.074f,.051f,-.043f));
-            MeshProp(_rigProp,StudioGlass.Return,"Front loop",Vector3.zero,Vector3.one,glass);
+            _frontLoop=new Material(amethyst){renderQueue=3012};
+            MeshProp(_rigProp,StudioGlass.Return,"Front loop",Vector3.zero,Vector3.one,_frontLoop);
             MeshProp(_rigProp,StudioGlass.Return,"Back loop",Vector3.zero,Vector3.one,glass).localRotation=Quaternion.Euler(0,180,0);
             MeshProp(_rigProp,StudioGlass.Bypass,"Side bypass",Vector3.zero,Vector3.one,glass);
             for (int i=0; i<_returnBubbles.Length; i++)
