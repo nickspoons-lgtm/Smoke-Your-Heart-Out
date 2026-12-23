@@ -194,7 +194,7 @@ namespace SmokeYourHeartOut
                 20=>"Each robot adds 8,000 to the next price. Silo upgrades improve all robots.",
                 21=>$"Robot deliveries   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}     E collect"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""),
                 Delivery=>"Fills free backpack space from anywhere. The shop keeps its next shipment.",
-                Pipe=>level==0?"Adds 840 shop spaces. Collect returns here with E.":$"Feed   {d.siloBud:N0} bud     /     Returns   {d.exchangeBud:N0} bud",
+                Pipe=>level==0?"Adds 840 shelf spaces. Ships harvested bud from the silo.":$"{d.siloBud:N0} silo bud ready   /   Up to 42 shipped per second",
                 19=>"Works solo or splits the field with a tractor. Hold M to locate.",
                 6=>"Starts by the barn. Hold M to locate it. Stops if your crate fills.",
                 12=>"G to drive your truck. E toggles the rear cutter.",

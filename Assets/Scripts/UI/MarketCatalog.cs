@@ -90,22 +90,23 @@ namespace SmokeYourHeartOut
         {
             int cost=BackMarket.NextPrice(d);
             int capacity=BackMarket.Capacity(d);
-            int free=Mathf.Max(0,capacity-d.marketStock-d.marketDabs);
+            int free=BackMarket.FreeShelves(d);
             int available=BackMarket.Available(d);
-            int reserveLimit=d.marketTier==0?420:840;
+            bool installed=d.marketOwned && d.marketTier>=2;
             marketBalance.text=$"You have {d.vibes:N0} vibes";
-            stockBanner.text=d.marketOwned?$"Shop bud   {d.marketReserve:N0} / {reserveLimit}       Shelf space left   {free:N0} / {capacity:N0}":"Run the shop and earn vibes from passing drivers";
+            stockBanner.text=d.marketOwned?$"Backpack   {d.bud:N0} loose bud       Shelf space left   {free:N0} / {capacity:N0}":"Run the shop and earn vibes from passing drivers";
             quantities[0].text=d.marketOwned?$"{d.marketStock:N0} for sale":"1 bud per jar";
             quantities[1].text=d.marketOwned?$"{d.marketDabs:N0} for sale":"1 bud per jar";
-            bool automatic=d.marketTier>=2;
-            marketHelp.text=!d.marketOwned?"The shop starts with 420 bud and grows 7 more per second.\nSelling here leaves your field and backpack untouched.":
-                automatic?"The shop grows 7 bud per second. Auto restock uses it to keep\nbud and dabs balanced on the first 840 shelf spaces.":
-                "Each jar uses 1 shop bud. Both products share the shelves.\nYour own bud and pressed dabs stay in your backpack.";
+            bool automatic=BackMarket.AutoStock(d);
+            marketHelp.text=!d.marketOwned?"Bring loose bud from the field. The shop starts empty.\nOne bud fills one jar of bud or dabs.":
+                automatic?"Auto restock draws up to 7 loose bud per second from your backpack.\nIt leaves your roller reserve alone and balances both shelves.":
+                "Each jar takes 1 loose bud from your backpack.\nThe shop presses dab orders. Golden bud stays with you.";
             bool manual=d.marketOwned && !automatic && available>0;
             for(int row=0;row<2;row++)
             {
-                stockAction[row].text=manual?"":!d.marketOwned?(row==0?"Put shop bud straight on the shelf.":"The shop presses its own dabs."):
-                    automatic?"Restocked automatically":free<=0?"Shelves full":"Waiting for more shop bud";
+                stockAction[row].text=manual?"":!d.marketOwned?(row==0?"Stock with loose bud.":"The shop presses loose bud."):
+                    free<=0?"Shelves full":d.bud<=0?"No loose bud in your backpack":
+                    automatic?"Auto restock on":"Bring loose bud to stock jars";
                 for(int j=0;j<3;j++)
                 {
                     var button=transfers[row*3+j];
@@ -115,20 +116,20 @@ namespace SmokeYourHeartOut
                     button.GetComponentInChildren<Text>().text=j==0?$"Stock {amount}":j==1?$"Half ({amount:N0})":$"Fill ({amount:N0})";
                 }
             }
-            marketPurchase.interactable=cost>0 && d.vibes>=cost;
+            marketPurchase.interactable=installed || (cost>0 && d.vibes>=cost);
             priceLabel.color=marketPurchase.interactable?Pine:Palette.Cream;
             string item=!d.marketOwned?"Buy Cheefas Spot":d.marketTier==0?"Expand shop storage":"Install auto restock";
-            priceLabel.text=cost==0?"All shop upgrades installed":$"{item}   /   {cost:N0} vibes";
+            priceLabel.text=installed?(automatic?"Pause backpack restocking":"Turn on backpack restocking"):$"{item}   /   {cost:N0} vibes";
             marketSales.text=d.marketOwned?$"{d.marketEarnings:N0} vibes earned    /    {d.marketSold:N0} sold toward goal":"Customers only buy jars on the shelves";
-            string action=free<=0?"Shelves full. Close this book so customers can shop.":
-                available==0?"Out of shop bud. Close the book to grow more.":
-                automatic?"Close this book to resume sales and automatic restocking.":
-                $"You can stock {available:N0} jars now. Close this book to resume sales.";
-            marketNote.text=!d.marketOwned?"After buying, choose how many jars of each product to stock.\nClose the book to let customers shop. Each sale counts toward your goal.":
-                d.pipeline>0?action+"\n"+(d.pipeline==1?"The silo sends bud.":"The silo sends bud and dabs.")+
-                    $"  {d.siloBud:N0} bud waiting to ship.\nCollect {d.exchangeBud:N0} replacement bud at the silo with E.":
-                action+"\n"+(automatic?"The silo catalog offers a pipe for 840 extra shelf spaces.":
-                    "The shop grows 7 bud per second, up to "+reserveLimit+".\n"+(d.marketTier==0?"Expand storage to hold 840 bud and 840 jars.":"Auto restock fills both shelves for you."));
+            string action=free<=0?"Shelves full. Close the book to resume sales.":
+                d.bud<=0?"Harvest some bud to restock from your backpack.":
+                automatic?"Close the book to resume automatic restocking.":
+                $"You can stock {available:N0} jars now. Close the book to resume sales.";
+            string help=d.marketTier==0?"Expand storage to hold 840 jars.":
+                !installed?"Auto restock uses up to 7 backpack bud per second.":automatic?"Pause to fill jars by hand.":"Backpack restocking is paused.";
+            if(d.pipeline>0)help+="\n"+(d.pipeline==1?"Silo ships bud":"Silo ships bud and dabs")+$"   /   {d.siloBud:N0} bud in silo";
+            marketNote.text=d.marketOwned?action+"\n"+help:
+                "Stock either shelf after purchase. Customers arrive when you close the book.\nEach jar sold counts toward the farm goal.";
         }
     }
 }

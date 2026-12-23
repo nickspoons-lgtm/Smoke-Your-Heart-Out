@@ -62,8 +62,10 @@ namespace SmokeYourHeartOut
             pipeline=System.Math.Max(pipeline,System.Math.Min(2,marketTier-2));
             marketTier=2;
         }
-        public int marketStock, marketDabs, marketReserve, marketTier;
-        public float marketGrowth;
+        public int marketStock, marketDabs, marketTier;
+        // Older saves used regenerating stock. Require enabling backpack transfers
+        // before an existing auto-restocker can draw from the player's inventory.
+        public bool autoStockFromBag;
         public float customerWait;
         public long marketEarnings;
         public int marketSold;

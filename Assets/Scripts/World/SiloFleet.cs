@@ -28,7 +28,7 @@ namespace SmokeYourHeartOut
             int room=g.HarvestCapacity-d.bud-d.goldenBud;
             // Leave the next shop shipment in the silo while shelves need filling.
             if(automatic && d.pipeline>0 && d.marketOwned)
-                room=Mathf.Min(room,d.siloGold+Mathf.Max(0,d.siloBud-Mathf.Min(42,BackMarket.Available(d))));
+                room=Mathf.Min(room,d.siloGold+Mathf.Max(0,d.siloBud-Mathf.Min(42,BackMarket.FreeShelves(d))));
             int count=GameManager.Transfer(ref d.siloBud,ref d.siloGold,ref d.bud,ref d.goldenBud,room);
             int pickup=Mathf.Min(d.exchangeBud,Mathf.Max(0,g.HarvestCapacity-d.bud-d.goldenBud));
             d.exchangeBud-=pickup;
