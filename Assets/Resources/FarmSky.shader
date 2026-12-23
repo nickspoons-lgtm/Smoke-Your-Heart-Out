@@ -201,6 +201,25 @@ Shader "SmokeYourHeartOut/FarmSky"
                     mountain=lerp(mountain,mountain*float3(.15,.25,.47)+float3(.009,.017,.041),night);
                     color = lerp(color,mountain,valley.a*smoothstep(-.06,-.018,height));
                 }
+                // Rain shafts below the drifting cloud bank, in front of the far hills.
+                // Sample along the wind so the foot of each shower trails its cloud.
+                if(_Overcast>.001 && height<.42 && height>-.03)
+                {
+                    float drop=.30-height;
+                    float2 foot=float2(cloudUV.x-.025*drop*cos(azimuth),.19-.042*drop);
+                    float4 source=tex2Dlod(_Billows,float4(foot,0,3));
+                    float theta=foot.x*6.2831853;
+                    float2 radial=float2(sin(theta),cos(theta));
+                    float bank=skyNoise(radial*5.4+1.27);
+                    float threads=skyNoise(radial*98+float2(.16,-.12)*_Time.y);
+                    float fall=smoothstep(.24,.79,bank+.18*threads)*source.a;
+                    fall*=smoothstep(-.03,.09,height)*(1-smoothstep(.16,.42,height));
+                    fall*=1-.83*coverage;
+                    float3 mist=lerp(float3(.41,.37,.54)+float3(.37,.214,.109)*exp(-5*discDistance),
+                        float3(.10,.15,.32),night);
+                    mist+=_DistantFlash.z*float3(.39,.46,.59);
+                    color=lerp(color,mist,_Overcast*fall*(.52+.29*threads));
+                }
                 return fixed4(color * _Exposure, 1);
             }
             ENDCG

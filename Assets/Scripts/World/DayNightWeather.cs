@@ -24,6 +24,7 @@ namespace SmokeYourHeartOut
         private Light _sun;
         private WindZone _wind;
         private ParticleSystem _rain;
+        float rainHeight;
         private float _weatherTimer = 35f;
         private float _wetness;
         float gust;
@@ -152,7 +153,16 @@ namespace SmokeYourHeartOut
 
             if (_rain != null && game.Player != null)
             {
-                _rain.transform.position = game.Player.transform.position + Vector3.up * 10f+Vector3.left*1.45f;
+                // Keep drops alive all the way down to the lane, even in jetpack flight.
+                Vector3 feet=game.Player.transform.position;
+                float height=Mathf.Max(10,Mathf.Ceil(feet.y+5));
+                if(height!=rainHeight)
+                {
+                    rainHeight=height;
+                    var main=_rain.main;
+                    main.startLifetime=height/13f+.21f;
+                }
+                _rain.transform.position=new(feet.x-height*.145f,height,feet.z-height*.04f);
                 var emission = _rain.emission;
                 emission.rateOverTime = 2060f * cloudCover;
             }
@@ -179,14 +189,18 @@ namespace SmokeYourHeartOut
             GameObject rain = new("Readable Drizzle"); rain.transform.SetParent(transform);
             _rain = rain.AddComponent<ParticleSystem>();
             ParticleSystem.MainModule main = _rain.main; main.loop = true; main.playOnAwake = true; main.startLifetime = .81f; main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(.011f,.022f);
+            main.startSize = .32f;
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(.8f,.89f,1,.28f),new Color(1,.94f,.82f,.52f));
-            main.maxParticles = 1800; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 5200; main.simulationSpace = ParticleSystemSimulationSpace.World;
             ParticleSystem.EmissionModule emission = _rain.emission; emission.rateOverTime = 0f;
             ParticleSystem.ShapeModule shape = _rain.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(28f, .4f, 28f);
             ParticleSystem.VelocityOverLifetimeModule velocity = _rain.velocityOverLifetime; velocity.enabled = true; velocity.space = ParticleSystemSimulationSpace.World; velocity.y = -13f; velocity.x = 2.1f; velocity.z=.52f;
-            ParticleSystemRenderer renderer = _rain.GetComponent<ParticleSystemRenderer>(); renderer.renderMode = ParticleSystemRenderMode.Stretch;
-            renderer.velocityScale=.022f; renderer.lengthScale=1;
+            ParticleSystemRenderer renderer = _rain.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode=ParticleSystemRenderMode.Billboard;
+            renderer.alignment=ParticleSystemRenderSpace.View;
+            renderer.SetActiveVertexStreams(new System.Collections.Generic.List<ParticleSystemVertexStream>{
+                ParticleSystemVertexStream.Position,ParticleSystemVertexStream.Color,ParticleSystemVertexStream.Center
+            });
             renderer.sharedMaterial = new Material(Resources.Load<Shader>("RainStreak"));
             // Keep showers visible through windows. Each footprint is in
             // world XZ and clips only the part of a streak below the roof.
