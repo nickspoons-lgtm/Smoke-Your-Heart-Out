@@ -192,8 +192,13 @@ for side in [-1,1]:
     tail[:len(impulse)-1] += tail[N:]
     channels.append(dry+tail[:N])
 
-track = np.tanh(np.stack(channels,axis=1)*1.27)
-track *= .85/np.max(np.abs(track))
+# Keep the original master gain so the bass lift doesn't turn the band down.
+mix = np.stack(channels,axis=1)
+master = .85/np.tanh(np.max(np.abs(mix))*1.27)
+bass_db = 1.5
+mix += bass[:,None]*(.285*(10**(bass_db/20)-1))
+track = np.tanh(mix*1.27)*master
+assert np.max(np.abs(track)) < 1
 path = root/"Assets/Resources/Audio/Porchlight.wav"
 path.parent.mkdir(exist_ok=True)
 write(path,sr,(track*32767).astype(np.int16))
