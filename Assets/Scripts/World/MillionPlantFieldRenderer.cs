@@ -130,6 +130,10 @@ namespace SmokeYourHeartOut
         int AimPlant(Vector3 eye,Vector3 direction,float range) =>
             CenteredPlant(eye,direction,range,0);
 
+        // Just under half the row spacing, so adjacent stalks stay distinct.
+        const float CloseCanopyRadius=.38f;
+        const float FarCanopyRadius=.14f;
+
         int CenteredPlant(Vector3 eye,Vector3 direction,float range,int tool)
         {
             direction.Normalize();
@@ -167,18 +171,18 @@ namespace SmokeYourHeartOut
                 float ideal=flatDot>1e-6f ? direction.y*distance/flatDot :
                     (direction.y<0 ? baseY+.15f : baseY+top);
                 delta.y=Mathf.Clamp(ideal,baseY+.15f,baseY+top);
-                float radius=0;
+                float radius=tool==0?FarCanopyRadius:0;
                 if(tool==0 && distance<2.15f*2.15f)
                 {
                     // Test the inner canopy at the ray's closest approach to
                     // the stalk. At short distances a tiny sideways offset can
                     // put the projected center far outside the visible leaves.
                     if(along<=0 && direction.y>-.72f)continue;
-                    radius=.34f*Mathf.Clamp01(2.15f-Mathf.Sqrt(distance));
+                    radius=Mathf.Lerp(FarCanopyRadius,CloseCanopyRadius,2.15f-Mathf.Sqrt(distance));
                     float horizontal=Vector3.Dot(axis,direction);
                     if(horizontal>1e-5f && along>0)
                         delta.y=Mathf.Clamp(direction.y*along/horizontal,baseY+.15f,baseY+top);
-                    if(direction.y<-.72f && distance<.34f*.34f && Vector3.Dot(delta,direction)<.05f)
+                    if(direction.y<-.72f && distance<CloseCanopyRadius*CloseCanopyRadius && Vector3.Dot(delta,direction)<.05f)
                         delta.y=baseY+.86f;
                 }
                 float depth=Vector3.Dot(direction,delta);

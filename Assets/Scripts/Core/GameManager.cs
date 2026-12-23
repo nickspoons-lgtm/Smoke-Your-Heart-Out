@@ -144,7 +144,8 @@ namespace SmokeYourHeartOut
         public static int StreakLimit(int level)=>level switch {0=>3,1=>4,2=>6,_=>9};
         public int Tolerance=>StreakLimit(Data.tolerance);
         public bool Boosted => !NicSick && AdrenalineSeconds>0;
-        public int BoostDuration => 15 << Mathf.Clamp(Data.tobaccoLevel,0,3);
+        public static int BoostSeconds(int level)=>level switch {<=0=>45,1=>60,2=>90,_=>120};
+        public int BoostDuration => BoostSeconds(Data.tobaccoLevel);
         public void BuyTicket()
         {
             if (!HUD.SupplyPageOpen(this)) { HUD.Toast(SupplyHint); return; }

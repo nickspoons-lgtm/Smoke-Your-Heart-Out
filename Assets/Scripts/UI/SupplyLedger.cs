@@ -313,7 +313,7 @@ namespace SmokeYourHeartOut
                 UpgradeType.Traction => $"{Change(OrchardTruck.GripBonus)}% dry grip bonus",
                 UpgradeType.Truck => $"{OrchardTruck.TopSpeed(next)} km/h   ·   "+(next==1?"G to drive":$"{OrchardTruck.CutWidth(next)} m cutter"),
                 UpgradeType.Tolerance => $"{Change(GameManager.StreakLimit)} before nic sickness",
-                UpgradeType.Tobacco => $"{15<<owned} s → {15<<next} s per packet",
+                UpgradeType.Tobacco => $"{GameManager.BoostSeconds(owned)} s → {GameManager.BoostSeconds(next)} s per packet",
                 UpgradeType.Reach => $"{GameManager.Instance.HandReach:0.##} → {GameManager.HarvestRange(GameManager.Instance.Data.harvesting)+GameManager.ReachBonus(next):0.##} m",
                 UpgradeType.Lungs => $"{Change(GameManager.LungBatch)} joints / {GameManager.JointSeconds(next):0.##} s",
                 UpgradeType.Rolling => $"{Change(GameManager.RollBatch)} per roll / {GameManager.RollSeconds(next):0.##} s",

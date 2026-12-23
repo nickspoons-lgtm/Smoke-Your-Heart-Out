@@ -32,7 +32,7 @@ g.HUD.SetShop(true);
 for(int level=0;level<=3;level++)
 {
     buttons[9].onClick.Invoke();
-    if(!g.UseTobacco() || g.AdrenalineSeconds!=(15<<level) || d.tobacco!=0)throw new System.Exception("Timed boost "+level);
+    if(!g.UseTobacco() || g.AdrenalineSeconds!=new[]{45,60,90,120}[level] || d.tobacco!=0)throw new System.Exception("Timed boost "+level);
     if(level<3)buttons[11].onClick.Invoke();
     if(d.tobaccoLevel!=System.Math.Min(level+1,3))throw new System.Exception("Baco upgrade");
     var tick=g.GetType().GetMethod("TickTobacco",flags);

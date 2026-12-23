@@ -11,7 +11,7 @@ int id=6000*80+3057;
 var root=(Vector3)grid[id];
 int attempts=0,correct=0;
 foreach(float z in new[]{.12f,.28f,.48f,.71f,.96f})
-foreach(float x in new[]{-.28f,-.16f,0,.16f,.28f})
+foreach(float x in new[]{-.37f,-.28f,-.16f,0,.16f,.28f,.37f})
 foreach(float pitch in new[]{0f,8f,24f,46f})
 {
     var eye=root+new Vector3(x,1.55f,-z);
