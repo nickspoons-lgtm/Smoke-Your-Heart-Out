@@ -2,11 +2,11 @@
 
 42,000,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
 
-[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.40.0/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.40.1/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.40.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.40.1/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to play solo, or use the co-op buttons. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -44,7 +44,6 @@ Walk inside the red barn. Approach the counter, face the open book and press F t
 - Press F by the twin red tanks next to the barn to buy the jetpack. Tap Space again in midair for a second jump. From level 2, hold Space for thrust. Boost lasts 0.75, 1.5, 2.25 or 3 seconds. You drop when the tank runs dry. Stay grounded for one second to recharge.
 - Follow the Cheefas Spot signs along the boardwalk between the barn and silos. Cross the road and enter the shop. At the counter, press F to buy it for 84,000 vibes. Press E to fill available counter space with bud or Shift+E to fill it with dabs. Each uses one unit of store reserve. Green bud and amber dab jars show the amounts for sale. The reserve starts full and grows 7 bud per second. Each customer parks, walks inside and buys up to 105 dabs at 8 vibes each, then fills the rest of a 210-item order with bud at 5 vibes each. Sales leave your harvest, silo and shared goal untouched. Press F again to double both capacities from 420 to 840 for 126,000 vibes. The next F purchase automates restocking for 336,000 vibes and balances both kinds of jars.
 - Space skips the family visit.
-- Solo testing is available with F8 during play or F at the terminal inside the Dev Tools shed between the farmhouse and the fence. Click Test thunder to play the next of 25 shuffled thunder rolls at your effects volume without starting a test or changing the weather. Choose Parents at 7 PM to test the pass or fail scene. The first test saves your real farm. Further changes are temporary until you end the test and reload. Confirming Delete and restart erases the selected save even during a test.
 - The original music is free to use in streams and videos, including monetized ones. No credit required.
 
 ## Controls
@@ -66,77 +65,35 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 
 ## Screenshots
 
-![Dab rig](screenshots/rig.png)
-
-![Beaker](screenshots/glassware.png)
-
-![Pocket press](screenshots/pocketpress.png)
-
-![Local Growers jars](screenshots/wallstock.png)
-
-![Orchard Road](screenshots/tunnel.png)
-
-![Boardwalk](screenshots/boardwalk.png)
-
-![Farmhouse marquee](screenshots/marquee.png)
-
-![Bud and dab jars](screenshots/marketjars.png)
-
-![Customer at the counter](screenshots/customer.png)
+![Farm](screenshots/field.png)
 
 ![Starter shears](screenshots/shears.png)
 
-![Silo dispenser](screenshots/silo.png)
+![Pocket press](screenshots/pocketpress.png)
 
-![Robot fleet](screenshots/fleet.png)
+![Barn press](screenshots/farmpress.png)
 
-![Cheefas Spot](screenshots/market.png)
+![Beaker](screenshots/glassware.png)
 
-![Test console](screenshots/terminal.png)
+![Dab rig](screenshots/rig.png)
 
-![Dev Tools workshop](screenshots/workshop.png)
-
-![Framed scroll](screenshots/scroll.png)
-
-![Family visit](screenshots/coffee.png)
-
-![Jetpack stand](screenshots/jetpack.png)
+![Northern lights](screenshots/northernlights.png)
 
 ![Picker robots](screenshots/robot.png)
 
 ![Combine harvester](screenshots/combine.png)
 
-![Roulette wheel](screenshots/wheel.png)
+![Cheefas Spot](screenshots/market.png)
 
-![Farmhouse roulette](screenshots/roulette.png)
+![Customer at the counter](screenshots/customer.png)
 
-![carrots](screenshots/carrots.png)
+![Bud and dab jars](screenshots/marketjars.png)
 
-![Pickup](screenshots/pickup.png)
-
-![Tractor stand](screenshots/tractor.png)
-
-![Truck and tires](screenshots/forecourt.png)
-
-![Tires](screenshots/tires.png)
-
-![Northern lights](screenshots/northernlights.png)
-
-![Barn after dark](screenshots/nightbarn.png)
-
-![Host and join options](screenshots/coop.png)
+![Local Growers jars](screenshots/wallstock.png)
 
 ![Twilight over the valley](screenshots/twilight.png)
 
-![Crescent moon](screenshots/moon.png)
-
-![Glass catalog](screenshots/lab.png)
-
-![Truck catalog](screenshots/truck.png)
-
-![Auto roller catalog](screenshots/roller.png)
-
-![Farm](screenshots/field.png)
+![Boardwalk](screenshots/boardwalk.png)
 
 ![Farm supply](screenshots/entrance.png)
 
@@ -144,8 +101,46 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 
 ![Counter](screenshots/counter.png)
 
-![Farm supply ledger](screenshots/shop.png)
-
 ![Field tools](screenshots/tools.png)
 
 ![Rolling bench](screenshots/autoroller.png)
+
+![Framed scroll](screenshots/scroll.png)
+
+![Jetpack stand](screenshots/jetpack.png)
+
+![Truck and tires](screenshots/forecourt.png)
+
+![Pickup](screenshots/pickup.png)
+
+![Silo dispenser](screenshots/silo.png)
+
+![carrots](screenshots/carrots.png)
+
+![Family visit](screenshots/coffee.png)
+
+![Farmhouse roulette](screenshots/roulette.png)
+
+![Roulette wheel](screenshots/wheel.png)
+
+![Orchard Road](screenshots/tunnel.png)
+
+![Barn after dark](screenshots/nightbarn.png)
+
+![Crescent moon](screenshots/moon.png)
+
+![Host and join options](screenshots/coop.png)
+
+![Farm supply ledger](screenshots/shop.png)
+
+![Glass catalog](screenshots/lab.png)
+
+![Truck catalog](screenshots/truck.png)
+
+![Tires](screenshots/tires.png)
+
+![Tractor stand](screenshots/tractor.png)
+
+![Auto roller catalog](screenshots/roller.png)
+
+![Robot fleet](screenshots/fleet.png)

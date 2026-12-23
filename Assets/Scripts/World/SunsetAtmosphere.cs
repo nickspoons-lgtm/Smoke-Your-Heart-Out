@@ -7,6 +7,50 @@ namespace SmokeYourHeartOut
     {
         private ParticleSystem _motes;
 
+        Mesh swarm;
+        Material lightMaterial;
+        MeshRenderer lights;
+
+        void CreateFireflies()
+        {
+            const int count = 216;
+            var random = new System.Random(420);
+            var vertices = new Vector3[count * 4];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new int[count * 6];
+            for (int i = 0; i < count; i++)
+            {
+                var cell = new Vector3((float)random.NextDouble() * 64, (float)random.NextDouble(), (float)random.NextDouble() * 64);
+                for (int j = 0; j < 4; j++)
+                {
+                    vertices[i * 4 + j] = cell;
+                    uv[i * 4 + j] = new Vector2((j & 1) * 2 - 1, (j & 2) - 1);
+                }
+                int n = i * 6, k = i * 4;
+                triangles[n] = k;
+                triangles[n + 1] = triangles[n + 3] = k + 1;
+                triangles[n + 2] = triangles[n + 4] = k + 2;
+                triangles[n + 5] = k + 3;
+            }
+            swarm = new Mesh { name = "Firefly seeds", vertices = vertices, uv = uv, triangles = triangles,
+                bounds = new Bounds(Vector3.zero, Vector3.one * 80) };
+            var root = new GameObject("Orchard fireflies");
+            root.transform.SetParent(transform);
+            root.AddComponent<MeshFilter>().sharedMesh = swarm;
+            lights = root.AddComponent<MeshRenderer>();
+            lights.shadowCastingMode = ShadowCastingMode.Off;
+            lights.receiveShadows = false;
+            lights.allowOcclusionWhenDynamic = false;
+            lightMaterial = new Material(Resources.Load<Shader>("FieldFireflies"));
+            lights.sharedMaterial = lightMaterial;
+        }
+
+        void OnDestroy()
+        {
+            Destroy(swarm);
+            Destroy(lightMaterial);
+        }
+
         private void Awake()
         {
             GameObject root = new("Golden Sunset Pollen");
@@ -83,11 +127,14 @@ namespace SmokeYourHeartOut
             material.renderQueue = 3000;
             renderer.material = material;
             _motes.Play();
+            CreateFireflies();
         }
 
         private void LateUpdate()
         {
             FirstPersonFarmer player = GameManager.Instance != null ? GameManager.Instance.Player : null;
+            lights.enabled = player && player.transform.position.z > -29 && Shader.GetGlobalFloat("_FarmNight") > .18f;
+            if (lights.enabled) lights.transform.position = player.transform.position;
             if (_motes != null && player != null)
                 _motes.transform.position = player.transform.position + new Vector3(0f, 5.5f, 8f);
         }

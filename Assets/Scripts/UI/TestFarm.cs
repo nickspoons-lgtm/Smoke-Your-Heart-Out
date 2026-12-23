@@ -3,11 +3,49 @@ using UnityEngine.UI;
 
 namespace SmokeYourHeartOut
 {
+    // One Windows distribution. Keep only a game-specific digest in source.
+    internal static class WorkshopAccess
+    {
+        internal static readonly bool Allowed = CheckLocalInstall();
+
+        internal static bool Matches(string value)
+        {
+            if (!System.Guid.TryParse(value, out var id) || id == System.Guid.Empty) return false;
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            var bytes = System.Text.Encoding.UTF8.GetBytes("SYHO/workshop/v1/" + id.ToString("D"));
+            return System.Convert.ToBase64String(sha.ComputeHash(bytes)) == "qk+wCXN+8HbgU0hc642F10QgXCPF3xjo9rGmX5sKIew=";
+        }
+
+#if UNITY_EDITOR_WIN || UNITY_STANDALONE_WIN
+        [System.Runtime.InteropServices.DllImport("advapi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling = true)]
+        static extern int RegGetValueW(System.IntPtr root, string path, string name, uint flags,
+            out uint type, System.Text.StringBuilder data, ref uint size);
+#endif
+        static bool CheckLocalInstall()
+        {
+#if UNITY_EDITOR_WIN || UNITY_STANDALONE_WIN
+            try
+            {
+                var machine = new System.IntPtr(unchecked((int)0x80000002));
+                var value = new System.Text.StringBuilder(64);
+                uint bytes = (uint)value.Capacity * 2;
+                const uint stringIn64BitView = 0x10002;
+                return RegGetValueW(machine, @"SOFTWARE\Microsoft\Cryptography", "MachineGuid",
+                    stringIn64BitView, out _, value, ref bytes) == 0 && Matches(value.ToString());
+            }
+            catch (System.Exception) { return false; }
+#else
+            return false;
+#endif
+        }
+    }
+
     public sealed partial class GameManager
     {
         public bool Testing {get;private set;}
         public bool BeginTesting()
         {
+            if (!WorkshopAccess.Allowed) return false;
             if(!Started || FarmCoop.Enabled || RaidActive)return false;
             if(Testing)return true;
             if(!SaveNow()){HUD.Toast("Could not save the farm before testing.");return false;}
@@ -39,6 +77,7 @@ namespace SmokeYourHeartOut
         GameObject bench;
         bool TestMenu(GameManager g)
         {
+            if (!WorkshopAccess.Allowed) return false;
             if(bench && bench.activeSelf)
             {
                 if(Input.GetKeyDown(KeyCode.F8)||Input.GetKeyDown(KeyCode.Escape))CloseBench(g);
@@ -49,6 +88,7 @@ namespace SmokeYourHeartOut
         }
         public bool OpenTestBench(GameManager g)
         {
+            if (!WorkshopAccess.Allowed) return false;
             if(FarmCoop.Enabled){Toast("Farm testing is solo only.");return true;}
             if(g.World.Pickup && g.World.Pickup.Driving){Toast("Park and get out first.");return true;}
             if(!bench)MakeBench(g);

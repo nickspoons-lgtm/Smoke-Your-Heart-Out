@@ -71,6 +71,7 @@ namespace SmokeYourHeartOut
         }
         internal void PreviewThunder()
         {
+            if (!WorkshopAccess.Allowed) return;
             // The test bench pauses simulation. Play directly on the audio clock.
             thunder.volume=JuiceSystem.Instance ? JuiceSystem.Instance.SfxVolume*.38f : 0;
             thunder.pitch=1;

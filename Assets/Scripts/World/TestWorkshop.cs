@@ -8,6 +8,7 @@ namespace SmokeYourHeartOut
         public static readonly Vector3 Site=new(-67.57f,0,-21.4f);
         public static bool AtConsole(Vector3 p)
         {
+            if (!WorkshopAccess.Allowed) return false;
             var q=p-Site;
             return Mathf.Abs(q.x)<1.32f && q.z>-.66f && q.z<1.35f && q.y<1.55f;
         }
