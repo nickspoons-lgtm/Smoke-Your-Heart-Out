@@ -54,13 +54,13 @@ try
     d.press=d.bong=0;d.rollerReserve=3;g.CycleReserve();
     if(d.rollerReserve!=0)throw new System.Exception("Unowned modes");
     d.press=6; d.bong=8;d.rollerReserve=3;g.CycleReserve();
-    if(g.ReservedBud!=2048)throw new System.Exception("Press upgrade");
+    if(g.ReservedBud!=4200)throw new System.Exception("Press upgrade");
     g.CycleReserve();
-    if(g.ReservedBud!=1280)throw new System.Exception("Bong upgrade");
+    if(g.ReservedBud!=2625)throw new System.Exception("Bong upgrade");
     var saved=UnityEngine.JsonUtility.FromJson<SmokeYourHeartOut.GameData>(UnityEngine.JsonUtility.ToJson(d,true));
     if(saved.rollerReserve!=5)throw new System.Exception("Save");
     d.bud=1280;d.rolling=1;
-    if(!g.Roll() || d.bud!=1277)throw new System.Exception("Manual roll blocked");
+    if(!g.Roll() || d.bud!=1278)throw new System.Exception("Manual roll blocked");
 }
 finally
 {

@@ -38,7 +38,7 @@ namespace SmokeYourHeartOut
             if (Mathf.Abs(root.x-center.x)<14 && Mathf.Abs(root.z-center.y)<21) dirty=true;
         }
 
-        public void Refresh(Vector3 eye, Mesh mesh, Vector4[] plants, int columns, float firstZ)
+        public void Refresh(Vector3 eye, Mesh mesh, MillionPlantFieldRenderer.PlantGrid plants, int columns, float firstZ)
         {
             Vector2 focus = new(eye.x,eye.z);
             if (!dirty && height.IsCreated() && (focus-center).sqrMagnitude<4) return;

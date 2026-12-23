@@ -15,6 +15,7 @@ namespace SmokeYourHeartOut
         private Font _font;
         private GameObject _titleRoot, _hudRoot, _shopRoot, _pauseRoot, _endingRoot;
         private Text _dayText, _objectiveText, _resourcesText, _vibesText, _toastText, _adrenalineText, _endingStats;
+        private Text _pressedStock, _rigHint;
         private Text _jointWidget, _bongWidget, _pressWidget, _rigWidget;
         private readonly FieldIllustration[] _icons = new FieldIllustration[4];
         private bool _goldenPaper;
@@ -53,6 +54,7 @@ namespace SmokeYourHeartOut
         private GameObject _belt, _reticle;
         private readonly FieldIllustration[] _cycles = new FieldIllustration[4];
         private readonly FieldIllustration[] _meters = new FieldIllustration[4];
+        FieldIllustration sickFace;
         private Image _progressFill, _adrenalineFill, _flash;
         private CanvasGroup _toastGroup;
         private Button[] _upgradeButtons;
@@ -80,6 +82,7 @@ namespace SmokeYourHeartOut
             BuildCanvas();
             BuildTitle();
             BuildHUD();
+            GameManager.Instance.World.MountScroll(this);
             BuildShop();
             BuildPause();
             BuildEnding();
@@ -94,8 +97,16 @@ namespace SmokeYourHeartOut
         {
             GameManager game = GameManager.Instance;
             if (game == null || game.RaidActive) return;
+            PositionSpeech();
+            if(visiting || TestMenu(game))return;
             if(Input.GetKeyDown(KeyCode.F11))GameBootstrap.NativeDisplay();
             if(game.Coop)RefreshCoop(game);
+            if(reading && reading.activeSelf)
+            {
+                if(Input.GetKeyDown(KeyCode.Escape)){reading.SetActive(false);game.SetPaused(false);}
+                return;
+            }
+            if(PlayingRoulette){UpdateRoulette(game);return;}
             if (_intro && _slotPanel && _slotPanel.activeSelf && Input.GetKeyDown(KeyCode.Escape))
                 _slotPanel.SetActive(false);
             if (_intro && !FarmCoop.Guest && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
@@ -124,6 +135,12 @@ namespace SmokeYourHeartOut
             {
                 _nextReadoutRefresh = Time.unscaledTime + .1f;
                 UpdateReadouts(game);
+            }
+            if(game.NicSick)
+            {
+                float phase=(GameManager.SickDuration-game.Data.sickSeconds)*5;
+                sickFace.rectTransform.localRotation=Quaternion.Euler(0,0,10*Mathf.Sin(phase));
+                sickFace.rectTransform.localScale=Vector3.one*(1+.08f*Mathf.Sin(phase*1.8f));
             }
             if(game.Data.autoRoller>0) _rollFill.rectTransform.anchorMax=new(game.AutoProgress,1);
             UpdateFeedback();
@@ -209,7 +226,7 @@ namespace SmokeYourHeartOut
 
         public void TogglePause()
         {
-            if (_intro || _ending || ShopOpen || GameManager.Instance.RaidActive) return;
+            if (_intro || _ending || PlayingRoulette || ShopOpen || GameManager.Instance.RaidActive) return;
             if (PauseOpen && _resetWarning.activeSelf) { ConfirmReset(false); return; }
             bool open = !PauseOpen;
             if(open) ConfirmReset(false);
@@ -304,6 +321,9 @@ namespace SmokeYourHeartOut
             _workKeys=FieldText(hud, "Harvest Keys", 21, Palette.Cream, .024f,.069f,.241f,.113f);
             _workKeys.text = "E  Cut     Wheel  Tool     RMB  Use";
             BuildHarvestDisplay(hud);
+            _pressedStock=FieldText(hud,"Pressed dab count",25,Palette.Gold,.024f,.071f,.235f,.114f);
+            _rigHint=FieldText(hud,"Rig purchase hint",21,Palette.Cream,.024f,.113f,.29f,.156f);
+            _rigHint.text="Buy a rig to smoke your pressed dabs.";
             Button shop = CreateButton("Supply Button", hud, "Farm supply", new(.817f,.031f), new(.977f,.093f), Palette.Gold, Palette.Ink, 26);
             _supplyLabel = shop.GetComponentInChildren<Text>();
             shop.interactable=false;
@@ -326,8 +346,9 @@ namespace SmokeYourHeartOut
             _moveKeys.text = "M   Map      Space   Jump      Shift   Run";
 
             GameObject adrenaline = CreatePanel("Adrenaline", _hudRoot.transform, Palette.WithAlpha(Palette.Orange, .94f), new Vector2(.38f, .89f), new Vector2(.62f, .94f), Vector2.zero, Vector2.zero);
-            _adrenalineText = CreateText("Adrenaline Text", adrenaline.transform, "ADRENALINE  15.0s", 18, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0, 0), new Vector2(1, 1));
+            _adrenalineText = CreateText("Adrenaline Text", adrenaline.transform, "ADRENALINE  15.0s", 26, Palette.Ink, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0, 0), new Vector2(1, 1));
             _adrenalineFill = CreateImage("Boost time", adrenaline.transform, Palette.Cream, new(.03f,.04f), new(.97f,.13f), default, default);
+            sickFace=FieldIllustration.Add(adrenaline.transform,20,new(-.19f,-.36f),new(.025f,1.36f));
             adrenaline.SetActive(false);
 
             GameObject toast = CreatePanel("Stamped Notice", _hudRoot.transform, Palette.WithAlpha(Palette.Cream, .97f), new Vector2(.34f, .82f), new Vector2(.66f, .88f), Vector2.zero, Vector2.zero);
@@ -381,10 +402,16 @@ namespace SmokeYourHeartOut
             float trip = game.Player.TripProgress;
             var truck=game.World.Pickup;
             bool driving=truck && truck.Driving;
+            _moveKeys.text=driving?"":game.Data.jetpack==0?"M   Map      Space   Jump      Shift   Run":
+                game.Player.PackCooldown>0?$"Jetpack   Recharge   {game.Player.PackCooldown:0.0}s":game.Data.jetpack==1?"Space x2   Double jump":game.Data.jetpack>=5?"Hold Space   Fly":$"Hold Space   Boost   {game.Player.Fuel:0.0}s";
             FitBelt(game.Data);
             _belt.SetActive(!driving);
             _reticle.SetActive(!driving);
-            _workKeys.gameObject.SetActive(!driving);
+            bool needsRig=game.Data.rig==0 && game.Data.concentrate>0;
+            _pressedStock.gameObject.SetActive(needsRig);
+            _rigHint.gameObject.SetActive(needsRig && !driving);
+            if(needsRig)_pressedStock.text=$"Pressed dabs   {game.Data.concentrate:N0}";
+            _workKeys.gameObject.SetActive(!driving && !needsRig);
             _moveKeys.gameObject.SetActive(!driving);
             string cutter="";
             if(driving && game.Data.truck>=2)
@@ -393,7 +420,7 @@ namespace SmokeYourHeartOut
                     !truck.InRows?"Enter field":truck.Cutting?"Cutting":"Hold E to cut";
                 cutter=$"     {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}";
             }
-            _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake     G   Exit     M   Map{cutter}" :
+            _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake    G Exit    H Hotbox {(truck.Hotboxing?"ON":"")}{cutter}" :
                 truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":"Buy at the tire stand by the barn") : "";
             bool atBarn=game.AtBarn;
             if(!driving && game.InsideShop)
@@ -431,11 +458,15 @@ namespace SmokeYourHeartOut
             int station=game.DisplaySide;
             if(!driving && station>0)
             {
-                string action=station==2 && d.autoRoller>0?"     X   Load     Z   Collect":
+                string action=station==8 && d.silo>0?$"   E  Collect   Shift E  Store   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}":station==2 && d.autoRoller>0?"     X   Load     Z   Collect":
                     station==3 && d.press>0?"     E   Press bud":station==4 && d.truck>0 && truck.Near(game.Player.transform.position)?"     G   Drive":
                     "";
                 _driveHint.text="F    "+StationNames[station]+" catalog"+action;
             }
+            if(!driving && game.World.Roulette.Near(game.Player.transform.position))_driveHint.text="F    Play roulette";
+            if(!driving && FacingScroll(game.Player.View))_driveHint.text="F    Read scroll";
+            if(!driving && TestWorkshop.AtConsole(game.Player.transform.position))_driveHint.text="F    Open dev tools";
+            if(game.Testing && _driveHint.text=="")_driveHint.text="F8    Test farm    /    Changes temporary";
             _pocket.text = $"Bud   {load:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "") + (full?"    FULL":"");
             _crateMeter.Meter(load,game.HarvestCapacity,full);
             _pocket.color = full ? Palette.Gold : Color.white;
@@ -455,12 +486,18 @@ namespace SmokeYourHeartOut
             SetTool(2, game.PortablePhase>=0, d.portablePress, d.bud, pressCost);
             SetTool(3, game.SelectedSmokeTool==SmokeTool.Rig, d.rig>0, d.concentrate, Mathf.Max(1,GameManager.DabBatch(d.rig)));
             GameObject adrenaline = _adrenalineText.transform.parent.gameObject;
-            bool boosted = game.AdrenalineSeconds > 0f;
-            adrenaline.SetActive(boosted);
-            if (boosted)
+            bool rush=game.AdrenalineSeconds>0;
+            bool warning=d.tobaccoStreak>=3 && !game.PermaBaco;
+            adrenaline.SetActive(rush || warning || game.NicSick);
+            sickFace.gameObject.SetActive(game.NicSick);
+            if(adrenaline.activeSelf)
             {
-                _adrenalineText.text = $"ADRENALINE  {game.AdrenalineSeconds:0.0}s";
-                _adrenalineFill.rectTransform.anchorMax = new(.03f+.94f*Mathf.Clamp01(game.AdrenalineSeconds/game.BoostDuration),.13f);
+                float remaining=game.NicSick?d.sickSeconds:rush?game.AdrenalineSeconds:d.tobaccoBreak;
+                float duration=game.NicSick?GameManager.SickDuration:rush?game.BoostDuration:GameManager.BreakDuration;
+                _adrenalineText.text=game.NicSick?$"NIC SICK    Slow for {remaining:0.0}s":
+                    rush?$"ADRENALINE   {d.tobaccoStreak}/3    {remaining:0.0}s":$"Rest {remaining:0}s or get nic sick";
+                adrenaline.GetComponent<Image>().color=game.NicSick?new Color32(173,210,69,255):warning?new Color32(255,154,67,255):Palette.Orange;
+                _adrenalineFill.rectTransform.anchorMax=new(.03f+.94f*Mathf.Clamp01(remaining/duration),.13f);
             }
 
         }

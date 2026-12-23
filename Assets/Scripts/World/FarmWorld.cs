@@ -5,8 +5,8 @@ namespace SmokeYourHeartOut
 {
     public sealed class FarmWorld : MonoBehaviour
     {
-        public const int CropRows = 2100;
-        public const int PlantsPerRow = 2000;
+        public const int CropRows = 7000;
+        public const int PlantsPerRow = 6000;
         public const float FieldWidth = PlantsPerRow * MillionPlantFieldRenderer.SpacingX;
         public const float FieldDepth = CropRows * MillionPlantFieldRenderer.SpacingZ;
         // Pre-expansion farms were centred on the same lane, 1000 plants wide.
@@ -27,6 +27,7 @@ namespace SmokeYourHeartOut
         internal Material LeafMaterial => _leaf;
         internal Material BudMaterial => _bud;
 
+        public RouletteTable Roulette {get;private set;}
         public void Build(int alreadyHarvested)
         {
             name = "Green Horizon Farm";
@@ -38,6 +39,8 @@ namespace SmokeYourHeartOut
             PressTable = new GameObject("Barn press bench").AddComponent<BarnPress>();
             PressTable.Build(transform, SupplyDoor + new Vector3(-3.18f,0,1.64f));
             gameObject.AddComponent<RollingBench>().Build(RollerPosition);
+            Roulette=gameObject.AddComponent<RouletteTable>();
+            Roulette.Build();
             BuildFieldInfrastructure();
             BuildBoundary();
             BuildHorizon();
@@ -46,6 +49,9 @@ namespace SmokeYourHeartOut
             gameObject.AddComponent<SunsetAtmosphere>();
             if (GameManager.Instance.Data.tractor > 0) EnsureTractor();
         }
+
+        internal Material FlowerFinish=>_bud;
+        internal void MountScroll(GameHUD hud)=>hud.HangScroll(transform,_wood,_metal);
 
         private void BuildMaterials()
         {
@@ -121,10 +127,20 @@ namespace SmokeYourHeartOut
                         System.Array.Copy(loaded, _harvestBits, loaded.Length);
                         return;
                     }
+                    // Both earlier fields share the same front edge and centre lane.
+                    if (loaded.Length == 525000)
+                    {
+                        const int oldWidth=2000;
+                        const int leftBytes=(PlantsPerRow-oldWidth)/16;
+                        for (int row=0; row<loaded.Length/(oldWidth/8); row++)
+                            System.Buffer.BlockCopy(loaded,row*oldWidth/8,_harvestBits,row*PlantsPerRow/8+leftBytes,oldWidth/8);
+                        return;
+                    }
                     if (loaded.Length == 125000)
                     {
-                        for (int i=0;i<loaded.Length*8;i++)
-                            if ((loaded[i>>3] & (1<<(i&7)))!=0) MarkHarvested(OriginalPlot(i));
+                        // The original 1,000-wide field starts halfway through a byte.
+                        for(int i=0;i<loaded.Length*8;i++)
+                            if((loaded[i>>3]&(1<<(i&7)))!=0)MarkHarvested(OriginalPlot(i));
                         return;
                     }
                 }
@@ -422,8 +438,14 @@ namespace SmokeYourHeartOut
             Shop.Build(transform,barn);
             SupplyDoor = barn + Vector3.forward * 6.4f;
             Granary.Build(transform,new Vector3(-49.3f,0,-23));
+            gameObject.AddComponent<SiloFleet>();
+            var rack=new GameObject("Jetpack stand");
+            rack.transform.SetParent(transform,false);
+            rack.AddComponent<FlightStand>();
             PlaceModel("MachineryShed", "Production Equipment Workshop", new Vector3(-19f, 0f, -22f), Vector3.one * 1.12f, 180f, true);
-            Farmhouse.Build(transform,new Vector3(-61,0,-23.6f));
+            Farmhouse.Build(transform,Farmhouse.Site);
+            var workshop=new GameObject("Field test workshop");
+            workshop.transform.SetParent(transform,false);workshop.AddComponent<TestWorkshop>();
             Pickup=OrchardTruck.Park(transform,new Vector3(-27.06f,0f,-12.97f));
             OrchardCrates.Place(transform);
             PlaceModel("GardenTools", "Detailed Garden Tool Rack", new Vector3(-16f, 0f, -16.8f), Vector3.one, 180f, false);
@@ -614,7 +636,9 @@ namespace SmokeYourHeartOut
 
         public void EnsureTractor()
         {
-            if (_tractor != null || GameManager.Instance.Data.tractor<1) return;
+            var data=GameManager.Instance.Data;
+            if(data.tractor<1 || (_tractor && _tractor.CombineLevel==data.combine))return;
+            if(_tractor){_tractor.gameObject.SetActive(false);Destroy(_tractor.gameObject);}
             _tractor = TractorController.Create(transform, _tractorPaint);
         }
 

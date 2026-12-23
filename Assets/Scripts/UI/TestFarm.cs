@@ -1,0 +1,131 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SmokeYourHeartOut
+{
+    public sealed partial class GameManager
+    {
+        public bool Testing {get;private set;}
+        public bool BeginTesting()
+        {
+            if(!Started || FarmCoop.Enabled || RaidActive)return false;
+            if(Testing)return true;
+            if(!SaveNow()){HUD.Toast("Could not save the farm before testing.");return false;}
+            Testing=true;return true;
+        }
+        public void EndTesting(){if(Testing)ReloadTitle();}
+        internal void TestVisit(bool pass)
+        {
+            if(!Testing)return;
+            // Cross the real shared clock threshold, using the same visit check as gameplay.
+            int early=0,late=DayNightWeather.FullNight;
+            while(late-early>1)
+            {
+                int middle=early+(late-early)/2;
+                if(DayNightWeather.ClockMinutes(middle)<60)early=middle;else late=middle;
+            }
+            Data.smoked=late;
+            Data.coffeeVisit=(int)Visit.Expected;
+            Data.coffeeLoss=0;
+            Data.eyeDrops=Data.carrotRow=pass;
+            if(pass)PlantCarrots();
+            if(carrots)carrots.ShowRow(pass);
+            Data.vibes=Mathf.Max(500,Data.vibes);
+            CheckCoffeeVisit();
+        }
+    }
+    public sealed partial class GameHUD
+    {
+        GameObject bench;
+        bool TestMenu(GameManager g)
+        {
+            if(bench && bench.activeSelf)
+            {
+                if(Input.GetKeyDown(KeyCode.F8)||Input.GetKeyDown(KeyCode.Escape))CloseBench(g);
+                return true;
+            }
+            if(!Input.GetKeyDown(KeyCode.F8)||g.Paused || !g.Started || _ending || PlayingRoulette)return false;
+            return OpenTestBench(g);
+        }
+        public bool OpenTestBench(GameManager g)
+        {
+            if(FarmCoop.Enabled){Toast("Farm testing is solo only.");return true;}
+            if(g.World.Pickup && g.World.Pickup.Driving){Toast("Park and get out first.");return true;}
+            if(!bench)MakeBench(g);
+            bench.SetActive(true);g.SetPaused(true);_hudRoot.SetActive(false);
+            return true;
+        }
+        void CloseBench(GameManager g)
+        {
+            bench.SetActive(false);_hudRoot.SetActive(true);g.SetPaused(false);
+        }
+        void MakeBench(GameManager g)
+        {
+            bench=CreatePanel("Test farm",_canvas.transform,Pine,new(.214f,.118f),new(.786f,.882f),default,default);
+            var t=bench.transform;
+            CreateText("Heading",t,"Farm testing",44,Palette.Cream,TextAnchor.MiddleCenter,FontStyle.Bold,new(0,.862f),new(1,.993f)).font=Resources.Load<Font>("Fonts/Rye-Regular");
+            CreateText("Save notice",t,"Your first test saves the farm. Test changes are temporary.",26,Ochre,TextAnchor.MiddleCenter,FontStyle.Normal,new(.02f,.8f),new(.98f,.89f));
+            void Option(int index,string title,System.Action action,bool test=true)
+            {
+                float x=.045f+(index%2)*.465f,y=.787f-.089f*(index/2);
+                var button=CreateButton(title,t,title,new(x,y-.077f),new(x+.442f,y),index<10?Palette.Cream:Ochre,Pine,26);
+                button.onClick.AddListener(()=>{
+                    if(test && !g.BeginTesting()){CloseBench(g);return;}
+                    CloseBench(g);action();
+                    if(g && g.gameObject.activeInHierarchy)g.Notify();
+                });
+            }
+            void Go(float x,float z,float heading)
+            {
+                g.Player.PlaceForTesting(new(x,.14f,z),heading);
+            }
+            void Machine(int level)
+            {
+                g.Data.tractor=6;g.Data.combine=level;g.Data.harvestCrate=8;g.Data.bud=0;
+                g.World.EnsureTractor();
+                var p=g.World.Tractor.transform.position;
+                Go(p.x+7,p.z-7,-29);
+            }
+            Option(0,"Robot crew at silo",()=>{
+                var d=g.Data;d.fleet=6;d.silo=6;d.siloBud=0;
+                g.World.GetComponent<SiloFleet>().Recall();
+                Go(-51.62f,-11.6f,180);
+            });
+            Option(1,"Watch a robot",()=>{
+                var d=g.Data;d.silo=Mathf.Max(1,d.silo);d.fleet=Mathf.Max(1,d.fleet);
+                g.World.GetComponent<SiloFleet>().Watch(g);
+            });
+            Option(2,"Parents at 7 PM   /   Fail",()=>g.TestVisit(false));
+            Option(3,"Parents at 7 PM   /   Pass",()=>g.TestVisit(true));
+            Option(4,"Tractor   /   Level 6",()=>Machine(0));
+            Option(5,"Combine   /   Max",()=>Machine(4));
+            Option(6,"100 million vibes + 90% smoked",()=>{
+                var d=g.Data;d.vibes=100000000;d.smoked=GameData.Goal*9/10;d.personalSmoked=d.smoked;
+                d.coffeeVisit=(int)GameManager.Visit.Past;Go(-13.42f,-12.16f,198);
+            });
+            Option(7,"Farmhouse roulette",()=>{g.Data.vibes+=10000;Go(-61,-21.85f,180);});
+            Option(8,"Silo and fleet upgrades",()=>{g.Data.smoked=Mathf.Max(210000,g.Data.smoked);g.Data.vibes=15000000;Go(-51.62f,-18.2f,180);});
+            Option(9,"Shop scroll",()=>Go(-34.19f,-12.88f,180));
+            Option(10,"Jetpack   /   Cycle level",()=>{
+                var d=g.Data;d.jetpack=d.jetpack%5+1;d.vibes+=100000;
+                Go(FlightStand.Site.x,FlightStand.Site.z+2.14f,180);Toast(FlightStand.Modes[d.jetpack-1]);
+            });
+            Option(11,"Truck + 100 joints",()=>{
+                g.Data.truck=4;g.Data.jointCase=8;g.Data.joints=100;g.Data.selectedSmokeTool=0;
+                var p=g.World.Pickup.transform.position;Go(p.x,p.z+1.96f,180);
+            });
+            void Sky(int count)
+            {
+                g.Data.smoked=count;
+                g.Data.coffeeVisit=(int)GameManager.Visit.Past;
+                Toast($"Shared smoke    {count:N0} / {GameData.Goal:N0}");
+            }
+            Option(12,"Sky   /   Next quarter",()=>Sky(g.Data.smoked>=GameData.Goal-1?0:
+                Mathf.Min(GameData.Goal-1,(g.Data.smoked/(GameData.Goal/4)+1)*(GameData.Goal/4))));
+            Option(13,"Sky   /   Full night",()=>Sky(DayNightWeather.FullNight));
+            Option(14,"F8   /   Resume",()=>{},false);
+            Option(15,"End test and reload",()=>g.EndTesting(),false);
+            CreateText("Hint",t,"F8 to reopen     /     Space skips a visit",21,Palette.Cream,TextAnchor.MiddleCenter,FontStyle.Normal,new(0,.007f),new(1,.082f));
+        }
+    }
+}

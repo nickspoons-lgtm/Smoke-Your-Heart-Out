@@ -1,12 +1,12 @@
 # Smoke Your Heart Out
 
-4,200,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
+42,000,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
 
-[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.36.0/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.37.0/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.36.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.37.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to play solo, or use the co-op buttons. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -21,7 +21,7 @@ Requires 64-bit Windows, a mouse and a keyboard. No Steam, Unity editor or GitHu
 2. On the second PC, choose Join co-op. Enter the address and code, then select Join farm. If the host has multiple network adapters, use the IPv4 address for your shared network.
 3. The host keeps the co-op farm and guest profiles in coop-farm.json, separate from the solo save. Rejoin the same host from the same Windows profile to resume. Keep the host running until the guest leaves. If disconnected, restart the game and join again.
 
-Work toward one goal of 4,200,000 plants. Either player can harvest a standing plant once. Joints, bong hits and dabs all count toward the team total. Vibes, equipment, upgrades, inventory and roller bins belong to each player. The group brings on twilight, stars and a bright crescent moon. Your personal smoke count brightens the aurora, enriches the colors and gradually adds bowed strings and a second guitar to the music.
+Work toward one goal of 42,000,000 plants. Either player can harvest a standing plant once. Joints, bong hits and dabs all count toward the team total. Vibes, equipment, upgrades, inventory and roller bins belong to each player. The group brings on twilight, stars and a bright crescent moon. Your personal smoke count brightens the aurora, enriches the colors and gradually adds bowed strings and a second guitar to the music.
 
 This early two-player mode uses a direct LAN connection on UDP 27942. Only play with people you trust. The farm code is a room check. There is no Steam invite or internet matchmaking yet. Equipment and vehicles are simulated locally. Opening a menu pauses your own controls while your friend can keep playing.
 
@@ -29,15 +29,22 @@ This early two-player mode uses a direct LAN connection on UDP 27942. Only play 
 
 Hold **E** near the plants to cut them. Hold **R** to roll, then use **right mouse** to smoke. Use the mouse wheel to cycle owned devices or press 1 for joints, 2 for the bong and 3 for the dab rig. Aim at a plant to cut it first. Five Reach upgrades at Farm Supply add up to 10 metres to all hand tools.
 
-Walk inside the red barn. Approach the counter, face the open book and press F to shop. Press Esc to close the ledger. Press F beside equipment to buy and upgrade it. Visit the field tools rack inside the barn, the roller and press outside, the glass pieces at After Hours Lab and the red tractor stand past the lab. The bong and rig appear on your belt after purchase. The tractor starts working after purchase. Hold E to harvest. Four pitchfork upgrades lead to four chainsaw tiers. Your best cutter equips automatically.
+Walk inside the red barn. Approach the counter, face the open book and press F to shop. Press Esc to close the ledger. Press F beside equipment to buy and upgrade it. Visit the field tools rack inside the barn, the roller and press outside, the glass pieces at After Hours Lab and the red tractor stand past the lab. The bong and rig appear on your belt after purchase. The group must smoke 31,500,000 plants before you can buy the tractor for 31,500,000 personal vibes. It follows planted sections and waits when your crate fills. The Combine tab at the red tractor stand lets you replace a level 6 tractor at 37,800,000 shared smokes for 1,800,000 vibes and fit three more upgrades. The largest crate and roller bins hold 4,200,000 each. The largest joint case holds 2,100,000. Hold E to harvest. Four pitchfork upgrades lead to four chainsaw tiers. Your best cutter equips automatically.
 
-- Buy barn tickets for 12 vibes each. Hold B in the field to use one ticket. Hold B at the barn to return to the same spot during that session.
+- Buy barn tickets for 120 vibes each. Hold B in the field to use one ticket. Hold B at the barn to return to the same spot during that session.
 - Continue keeps existing upgrades. To erase solo progress and start from zero, use Esc, New farm, then Delete and restart. You start with room for three bud and three joints. Upgrade the harvest crate and joint case at Farm Supply. Select Change slot at the title screen to use a different solo farm.
-- The clock follows shared crop progress from 6 to 8 PM. Before 7 PM, each player needs Visine (45 vibes) and a carrot bunch (90 vibes) from Farm Supply. The drops apply and the carrots are planted automatically. Missing either costs that player all current vibes once. Existing farms already past 7 PM skip the visit.
-- Buy the farm press at its table. Open the Pocket press tab there to buy the portable model for 72,000 vibes. Hold 4 in the field to use it. Only the portable version goes on your belt.
-- Press F in front of the tire stand by the barn. Only this stand sells the pickup (96,000 vibes), cutters and tires. Tires are in the Tires / Traction tab of the truck catalog. There are no percentage locks. Press G beside your pickup to get in. Drive with WASD, look around with the mouse and brake with Space. Stop and press G to get out. The truck parks by the barn when you reload. Truck levels 2, 3 and 4 add 3, 5 and 7 metre cutters. Hold E while driving in the field to collect plants until your crate fills. Hold M to locate the parked truck. Buy Traction separately for better braking and cornering, especially in drizzle.
-- The 600-vibe auto roller runs at the bench outside the barn. X loads bud and Z collects joints. Up to 12 finished joints appear in the tray. The HUD shows the exact quantities. V pauses rolling and automatic transfers. The hopper and tray each hold 12 at first and grow with every upgrade. Level 7 automatically sends spare bud to the hopper. Level 8 delivers joints to your case. Excess stays in the tray until space opens. Press C to cycle the loose bud reserve. Levels 2, 4 and 6 unlock 25%, 50% and 75% of crate capacity. Level 8 can reserve one batch for your press or bong if you own it. Manual rolling still uses reserved bud.
-- Rush tobacco lasts 15 seconds. Baco boost upgrades extend it to 30, 60 and 120 seconds. Perma Baco keeps it on permanently.
+- The 6 to 8 PM clock follows shared smokes. The visit starts at 13,730,587 and full night begins at 36,960,000. Before 7 PM, each player needs Visine (45,000 vibes) and a carrot bunch (90,000 vibes) from Farm Supply. The drops apply and the carrots are planted automatically. Missing either costs that player all current vibes once. Existing farms already past 7 PM skip the visit.
+- Buy the farm press at its table. Open the Pocket press tab there to buy the portable model for 720,000 vibes. Hold 4 in the field to use it. Only the portable version goes on your belt.
+- Press F in front of the tire stand by the barn. Only this stand sells the pickup (960,000 vibes), cutters and tires. Tires are in the Tires / Traction tab of the truck catalog. There are no percentage locks. Press G beside your pickup to get in. Drive with WASD, look around with the mouse and brake with Space. Stop and press G to get out. The truck parks by the barn when you reload. Truck levels 2, 3 and 4 add 3, 5 and 7 metre cutters. Hold E while driving in the field to collect plants until your crate fills. Hold M to locate the parked truck. Buy Traction separately for better braking and cornering, especially in drizzle.
+- The 8,400-vibe auto roller runs at the bench outside the barn. X loads bud and Z collects joints. Up to 12 finished joints appear in the tray. The HUD shows the exact quantities. V pauses rolling and automatic transfers. The hopper and tray each hold 12 at first and grow with every upgrade. Level 7 automatically sends spare bud to the hopper. Level 8 delivers joints to your case. Excess stays in the tray until space opens. Press C to cycle the loose bud reserve. Levels 2, 4 and 6 unlock 25%, 50% and 75% of crate capacity. Level 8 can reserve one batch for your press or bong if you own it. Manual rolling still uses reserved bud.
+- Rush tobacco lasts 15 seconds. Baco boost upgrades extend it to 30, 60 and 120 seconds. Perma Baco keeps it on permanently. A fourth consecutive packet causes 18 seconds of nic sickness. Wait 30 seconds after the boost ends to reset your streak.
+- Press F at the yellow dispenser on the silos beside the barn. Buy a silo bin, then use the Robot fleet tab. Each purchase adds one robot and upgrades the whole team, up to six. Press E at the dispenser to collect as much as fits in your crate. Shift+E deposits bud. Upgrade silo storage separately.
+- Look at the framed scroll beside the shop doorway and press F to read. Esc closes it.
+- Walk through the farmhouse front door and press F at the wheel. Pick red, black or green, type a stake or use the buttons, then spin. Red and black pay 1 to 1. Green pays 35 to 1 on zero. Esc leaves after the spin. Bets use only personal in-game vibes.
+- Press F by the twin red tanks next to the barn to buy the jetpack. Tap Space again in midair for a second jump. From level 2, hold Space for thrust. Boost lasts 2, 5 or 12 seconds, then the last upgrade gives unlimited duration. Stay grounded for one second to recharge.
+- While driving, toggle H to hotbox the truck. It uses your selected item until you turn it off, run out or get out.
+- Space skips the family visit.
+- Solo testing is available with F8 during play or F at the terminal inside the Dev Tools shed between the farmhouse and the fence. Choose Parents at 7 PM to test the pass or fail scene. The first test saves your real farm. Further changes are temporary until you end the test and reload.
 - The original music is free to use in streams and videos, including monetized ones. No credit required.
 
 ## Controls
@@ -58,6 +65,24 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 [Art credits](Assets/ThirdParty/NOTICE.md) · [Farm assets](Assets/ThirdParty/PixelModernFarm/README.md) · [Glassware references](Docs/GlassReferences.md)
 
 ## Screenshots
+
+![Test console](screenshots/terminal.png)
+
+![Dev Tools workshop](screenshots/workshop.png)
+
+![Framed scroll](screenshots/scroll.png)
+
+![Family visit](screenshots/coffee.png)
+
+![Jetpack stand](screenshots/jetpack.png)
+
+![Picker robots](screenshots/robot.png)
+
+![Combine harvester](screenshots/combine.png)
+
+![Roulette wheel](screenshots/wheel.png)
+
+![Farmhouse roulette](screenshots/roulette.png)
 
 ![carrots](screenshots/carrots.png)
 

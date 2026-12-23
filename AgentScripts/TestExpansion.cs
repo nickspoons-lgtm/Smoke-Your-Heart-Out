@@ -5,10 +5,10 @@ var d=g.Data;
 var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
 var gather=g.GetType().GetMethod("Gather",flags);
 var field=UnityEngine.Object.FindFirstObjectByType<SmokeYourHeartOut.MillionPlantFieldRenderer>();
-var roots=(UnityEngine.Vector4[])field.GetType().GetField("_plantData",flags).GetValue(field);
-if(roots.Length!=4200000 || SmokeYourHeartOut.GameData.Goal!=4200000)throw new System.Exception("Goal mismatch");
+var roots=(SmokeYourHeartOut.MillionPlantFieldRenderer.PlantGrid)field.GetType().GetField("_plantData",flags).GetValue(field);
+if(roots.Length!=42000000 || SmokeYourHeartOut.GameData.Goal!=42000000)throw new System.Exception("Goal mismatch");
 d.harvestCrate=6;
-foreach(int index in new[]{0,1999,4198000,4199999})
+foreach(int index in new[]{0,5999,41994000,41999999})
 {
     var root=(UnityEngine.Vector3)roots[index];
     if(!UnityEngine.Physics.Raycast(root+UnityEngine.Vector3.up*2,UnityEngine.Vector3.down,3))throw new System.Exception("Missing ground");
@@ -28,13 +28,19 @@ try
     for(int i=0;i<1000000;i++)
     {
         bool cut=(old[i>>3]&(1<<(i&7)))!=0;
-        int plot=i/1000*2000+i%1000+500;
+        int plot=i/1000*6000+i%1000+2500;
         if(copy.IsHarvested(plot)!=cut)throw new System.Exception("Legacy position "+i);
         if(cut)migrated++;
     }
+    var previousField=new byte[525000];
+    previousField[0]=1;previousField[previousField.Length-1]=128;
+    d.harvestedField=System.Convert.ToBase64String(previousField);
+    restore.Invoke(copy,new object[]{0});
+    if(!copy.IsHarvested(2000) || !copy.IsHarvested(2099*6000+3999) || copy.IsHarvested(0))
+        throw new System.Exception("4.2M save migration");
     d.harvestedField=g.World.ExportHarvestState();
     restore.Invoke(copy,new object[]{d.harvested});
-    if(copy.ExportHarvestState()!=d.harvestedField || !copy.IsHarvested(4199999)) throw new System.Exception("Save mismatch");
+    if(copy.ExportHarvestState()!=d.harvestedField || !copy.IsHarvested(41999999)) throw new System.Exception("Save mismatch");
 }
 finally {d.harvestedField=previous; UnityEngine.Object.Destroy(copy.gameObject);}
 new {plots=roots.Length,corners=4,migrated,roundTrip=true}

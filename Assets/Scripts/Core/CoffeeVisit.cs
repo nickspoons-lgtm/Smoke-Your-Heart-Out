@@ -4,10 +4,10 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class GameManager
     {
-        public const int DropsPrice=45, CarrotPrice=90;
+        public const int DropsPrice=45_000, CarrotPrice=90_000;
         public enum Visit { Unscheduled, Expected, Passed, Grounded, Past }
         public Visit CoffeeState => (Visit)Data.coffeeVisit;
-        public int EveningMinute => Mathf.FloorToInt(120*DayNightWeather.Darkness(Data.smoked));
+        public int EveningMinute => DayNightWeather.ClockMinutes(Data.smoked);
         public bool CoffeePending => CoffeeState==Visit.Expected && EveningMinute<60;
         public float CoffeeMessage { get; private set; }
         CarrotRow carrots;
@@ -42,13 +42,16 @@ namespace SmokeYourHeartOut
         {
             CoffeeMessage=Mathf.Max(0,CoffeeMessage-Time.deltaTime);
             if(CoffeeState!=Visit.Expected || EveningMinute<60)return;
-            bool fooled=Data.eyeDrops && Data.carrotRow;
+            ResolveVisit(Data.eyeDrops && Data.carrotRow);
+        }
+        void ResolveVisit(bool fooled)
+        {
             Data.coffeeVisit=(int)(fooled?Visit.Passed:Visit.Grounded);
             Data.coffeeLoss=fooled?0:Data.vibes;
             Data.vibes-=Data.coffeeLoss;
             CoffeeMessage=18;
             JuiceSystem.Instance.Doorbell();
-            HUD.VisitResult(fooled?"Your parents loved the carrot farm!":"Grounded! Your parents caught you.");
+            HUD.VisitScene(fooled);
             Notify();
             SaveNow();
         }

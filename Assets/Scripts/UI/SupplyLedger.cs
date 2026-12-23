@@ -6,8 +6,8 @@ namespace SmokeYourHeartOut
     public sealed partial class GameHUD
     {
         static readonly string[] Goods = { "Iron lungs", "Quick fingers", "Pitchfork", "Bong", "Farm press",
-            "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach" };
-        static readonly int[] Symbols = { 5, 0, 6, 1, 2, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19 };
+            "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach", "Combine", "Robots", "Silo", "Jetpack" };
+        static readonly int[] Symbols = { 5, 0, 6, 1, 2, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19, 7, 6, 8, 12 };
         static readonly int[] CatalogOrder = { 0,1,7,8,Reach,9,11,10,Drops,Carrots };
         static readonly Color Pine = new Color32(23,62,52,255);
         static readonly Color Umber = new Color32(98,59,39,255);
@@ -20,7 +20,7 @@ namespace SmokeYourHeartOut
         readonly FieldIllustration[] _stockArt=new FieldIllustration[Goods.Length];
         const int Packet=9, Ticket=10, Boost=11, Drops=16, Carrots=17, Reach=18;
         static bool IsVisitItem(int i)=>i==Drops || i==Carrots;
-        static UpgradeType Product(int i)=>i==Reach?UpgradeType.Reach:i==15?UpgradeType.PortablePress:i==Boost?UpgradeType.Tobacco:i==12?UpgradeType.Truck:i==13?UpgradeType.AutoRoller:i==14?UpgradeType.Traction:(UpgradeType)i;
+        static UpgradeType Product(int i)=>i==22?UpgradeType.Jetpack:i==20?UpgradeType.Fleet:i==21?UpgradeType.Silo:i==19?UpgradeType.Combine:i==Reach?UpgradeType.Reach:i==15?UpgradeType.PortablePress:i==Boost?UpgradeType.Tobacco:i==12?UpgradeType.Truck:i==13?UpgradeType.AutoRoller:i==14?UpgradeType.Traction:(UpgradeType)i;
         static int Price(GameManager game,int i)=>i==Drops?GameManager.DropsPrice:i==Carrots?GameManager.CarrotPrice:i==Ticket?GameManager.TicketPrice:
             i==Packet?GameManager.TobaccoPrice:game.UpgradeCost(Product(i));
         int _inspected=-1;
@@ -117,7 +117,7 @@ namespace SmokeYourHeartOut
             if(i==Packet || i==Boost)
             {
                 _receipt.text=game.PermaBaco ? "Perma Baco is always on. No more packets needed." :
-                    i==Packet ? $"Press T for {game.BoostDuration} seconds of faster movement and actions." :
+                    i==Packet ? $"T boosts for {game.BoostDuration}s. Rest 30s after three to avoid nic sickness." :
                     next==4 ? "Perma Baco keeps the speed boost active forever." : "Extends each packet. The final level unlocks Perma Baco.";
                 if(game.PermaBaco)_costNote.text="Permanent boost";
                 return;
@@ -141,7 +141,7 @@ namespace SmokeYourHeartOut
                     $"Hold E to sweep within {GameManager.HarvestRange(next):0.##} m. {(next>GameManager.ForkLimit?"Chainsaw":"Pitchfork")} equips automatically.",
                 UpgradeType.Bong=>GameManager.BongBatch(next)>crate?storage:"Select with 2. Hold the right mouse button to use loose bud.",
                 UpgradeType.Press=>GameManager.PressBatch(next)>crate?storage:"Hold E at the press table outside, right of the barn doors.",
-                UpgradeType.Rig=>locked?"The rig uses concentrate from the barn press.":"Press Q to use concentrate anywhere on the farm.",
+                UpgradeType.Rig=>locked?"Buy a rig to smoke your pressed dabs.":"Press Q to use concentrate anywhere on the farm.",
                 UpgradeType.Tractor=>GameManager.TractorBatch(next)>crate?storage:tractor,
                 UpgradeType.HarvestCrate=>"The crate holds loose bud from hand tools and the tractor.",
                 UpgradeType.JointCase=>"The case holds rolled joints. Smoking frees up space.",

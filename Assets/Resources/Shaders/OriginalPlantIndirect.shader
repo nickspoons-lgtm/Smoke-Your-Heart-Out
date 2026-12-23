@@ -186,9 +186,11 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 albedo.rgb=lerp(tissue,smallLeaf+float3(.17,.23,.047)*ridge,sideLeaf);
                 albedo.rgb=lerp(albedo.rgb,lerp(float3(1,.15,.016),float3(1,.73,.25),tip),filament);
             }
+            half glint = _GoldMode * step(1.5, _PlantPart) *
+                (1 - smoothstep(3.0, 9.0, distance(input.worldPos, _WorldSpaceCameraPos)));
             float sparkle = pow(saturate(sin(dot(input.worldPos, float3(17.1, 31.7, 13.3)) * 4.0 + _Time.y * 3.2)), 18.0);
             float3 golden = lerp(float3(.38, .11, .012), float3(1.0, .72, .055), saturate(input.plantHeight * .78 + .18));
-            albedo.rgb = lerp(albedo.rgb, golden, _GoldMode);
+            albedo.rgb = lerp(albedo.rgb, golden * (.65 + .48 * albedo.g), glint);
             float heightShade = lerp(.2, 1.04, smoothstep(.25, 1, input.plantHeight));
             float3 shade = lerp(float3(.48,.79,1.42),float3(1,1,1),heightShade);
             output.Albedo = albedo.rgb * shade * heightShade * .6;
@@ -201,7 +203,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 output.Albedo*=1-.14*_FarmRain;
             }
             output.Occlusion = tex2D(_OcclusionMap, surfaceUV).r * lerp(.21,.73,heightShade);
-            output.Emission = albedo.rgb * (.032h + input.plantHeight * .046h) + _GoldMode * (golden * .16 + sparkle * float3(1, .8, .22));
+            output.Emission = albedo.rgb * (.032h + input.plantHeight * .046h) + glint * (golden * .13 + sparkle * float3(1, .8, .22));
             float3 ray = input.worldPos - _WorldSpaceCameraPos;
             float dist = max(.01,length(ray));
             float sunlight = pow(saturate(dot(ray/dist,float3(.22,.208,.953))),6);
@@ -224,7 +226,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 output.Emission += float3(.082,.065,.013)*tip*canopy*(.36+sunlight);
                 output.Emission += float3(.012,.025,.006)*heightShade;
             }
-            half shadow = CanopyShade(input.worldPos)*(1-_GoldMode);
+            half shadow = CanopyShade(input.worldPos)*(1-glint);
             output.Albedo *= lerp(half3(1,1,1),half3(.60,.74,.91),shadow);
             output.Emission *= 1-.35*shadow;
             output.Emission += (1-shadow)*canopy*float3(.037,.044,.001)*sunlight;

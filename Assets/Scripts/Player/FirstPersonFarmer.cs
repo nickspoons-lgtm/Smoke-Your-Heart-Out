@@ -7,6 +7,50 @@ namespace SmokeYourHeartOut
     {
         public Transform View { get; private set; }
         private CharacterController _controller;
+        bool secondJump;
+        float thrust;
+        internal float PackCooldown {get;private set;}
+        bool recharging,_spentInFlight;
+        internal float Fuel=>thrust;
+        internal void Vertical(int level,bool grounded,bool tap,bool held,float dt)
+        {
+            if(grounded)
+            {
+                if(_spentInFlight)
+                {
+                    _spentInFlight=false;recharging=true;PackCooldown=1;thrust=0;secondJump=false;
+                }
+                if(recharging)
+                {
+                    PackCooldown=Mathf.Max(0,PackCooldown-dt);
+                    if(PackCooldown<.0001f){recharging=false;PackCooldown=0;}
+                }
+                _verticalVelocity=tap?6.4f:-1;
+                if(recharging)return;
+                secondJump=level>0;
+                thrust=level switch {2=>2,3=>5,4=>12,_=>0};
+                return;
+            }
+            if(recharging && !_spentInFlight)
+            {
+                PackCooldown=1;
+                _verticalVelocity+=Physics.gravity.y*dt;
+                return;
+            }
+            if(tap && secondJump)
+            {
+                secondJump=false;_spentInFlight=true;
+                _verticalVelocity=7.8f;
+                JuiceSystem.Instance.RobotChirp(1);
+            }
+            else if(held && level>=2 && (level>=5 || thrust>0))
+            {
+                _spentInFlight=true;
+                if(level<5)thrust=Mathf.Max(0,thrust-dt);
+                _verticalVelocity=Mathf.MoveTowards(_verticalVelocity,transform.position.y>=85?0:7+level,dt*32);
+            }
+            else _verticalVelocity+=Physics.gravity.y*dt;
+        }
         private float _pitch, _verticalVelocity, _actionCooldown;
         private Vector3 _cameraHome;
         private Transform _handsRoot;
@@ -114,6 +158,15 @@ namespace SmokeYourHeartOut
             return farmer;
         }
 
+        internal void PlaceForTesting(Vector3 p,float yaw)
+        {
+            _controller.enabled=false;
+            transform.SetPositionAndRotation(p,Quaternion.Euler(0,yaw,0));
+            _pitch=7;_verticalVelocity=0;
+            View.localRotation=Quaternion.Euler(_pitch,0,0);
+            _controller.enabled=true;
+        }
+
         private void ConfigureViewModel(Camera world)
         {
             // Render held props after the world so nearby leaves cannot slice through them.
@@ -158,6 +211,7 @@ namespace SmokeYourHeartOut
             }
         }
 
+        internal void ShowHands(bool show)=>_handsRoot.gameObject.SetActive(show);
         void FrameOpening()
         {
             float phase=_openingClock*.31f;
@@ -204,6 +258,7 @@ namespace SmokeYourHeartOut
                 }
                 else if(truck.Driving)
                 {
+                    if(Input.GetKeyDown(KeyCode.H))truck.Hotbox(game);
                     truck.RequestCut(Input.GetKey(KeyCode.E));
                     truck.Drive(game,Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"),
                         Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime);
@@ -228,14 +283,11 @@ namespace SmokeYourHeartOut
             transform.Rotate(Vector3.up * mouseX); _pitch = Mathf.Clamp(_pitch - mouseY, -82f, 82f); View.localRotation = Quaternion.Euler(_pitch,0,0);
 
             Vector3 input = _travelHeld > 0 ? Vector3.zero : new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")); input = Vector3.ClampMagnitude(input,1f);
-            float speed = (Input.GetKey(KeyCode.LeftShift) ? 8.5f : 5.3f) * (game.Boosted ? 1.65f : 1f);
+            float speed = (Input.GetKey(KeyCode.LeftShift) ? 8.5f : 5.3f) * game.WalkingRate;
             Vector3 move = transform.TransformDirection(input) * speed;
-            if (_controller.isGrounded)
-            {
-                _verticalVelocity = Input.GetKeyDown(KeyCode.Space) ? 6.4f : -1f;
-            }
-            else _verticalVelocity += Physics.gravity.y * Time.deltaTime;
-            move.y = _verticalVelocity; _controller.Move(move * Time.deltaTime);
+            Vertical(game.Data.jetpack,_controller.isGrounded,Input.GetKeyDown(KeyCode.Space),Input.GetKey(KeyCode.Space),Time.deltaTime);
+            if(!_controller.isGrounded && game.Data.jetpack>=2)move*=1+.33f*game.Data.jetpack;
+            move.y = _verticalVelocity; if((_controller.Move(move * Time.deltaTime)&CollisionFlags.Above)!=0)_verticalVelocity=0;
 
             float bob = input.sqrMagnitude > .1f && _controller.isGrounded ? Mathf.Sin(Time.time * (speed > 7f ? 14f : 9f)) * .025f : 0f;
             Vector3 shake = JuiceSystem.Instance != null ? JuiceSystem.Instance.ShakeOffset : Vector3.zero;
@@ -249,10 +301,13 @@ namespace SmokeYourHeartOut
             }
             Camera camera = View.GetComponent<Camera>(); camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, game.Boosted ? 84f : (speed > 7f ? 77f : 72f), Time.deltaTime * 6f);
 
-            _actionCooldown -= Time.deltaTime * (game.Boosted ? 1.5f : 1f);
+            _actionCooldown -= Time.deltaTime * game.WorkRate;
             if(Input.GetKeyDown(KeyCode.F))
             {
-                game.HUD.SetShop(true);
+                if(TestWorkshop.AtConsole(transform.position))game.HUD.OpenTestBench(game);
+                else if(game.HUD.FacingScroll(View))game.HUD.ReadScroll(game);
+                else if(game.World.Roulette.Near(transform.position))game.HUD.OpenRoulette(game);
+                else game.HUD.SetShop(true);
                 return;
             }
             float scroll=Input.mouseScrollDelta.y;
@@ -262,7 +317,15 @@ namespace SmokeYourHeartOut
             if(Input.GetKeyDown(KeyCode.Alpha3))game.SelectSmokeTool(SmokeTool.Rig);
             if (_actionCooldown <= 0f)
             {
-                if((game.AtPress && Input.GetKey(KeyCode.E)) || (game.Data.portablePress && Input.GetKey(KeyCode.Alpha4)))
+                if(game.DisplaySide==8 && Input.GetKey(KeyCode.E))
+                {
+                    if(Input.GetKeyDown(KeyCode.E))
+                    {
+                        if(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))SiloFleet.Store(game);
+                        else SiloFleet.Collect(game);
+                    }
+                }
+                else if((game.AtPress && Input.GetKey(KeyCode.E)) || (game.Data.portablePress && Input.GetKey(KeyCode.Alpha4)))
                 {
                     if(game.Press())_actionCooldown=BarnPress.Duration;
                     else _actionCooldown=.25f;
@@ -365,7 +428,7 @@ namespace SmokeYourHeartOut
         {
             _actionCooldown = Mathf.Max(.13f,1.1f/(1+game.Data.harvesting*.35f));
             PlayHarvestAnimation();
-            _cutDuration = Mathf.Min(.38f,_actionCooldown/(game.Boosted ? 1.5f : 1f));
+            _cutDuration = Mathf.Min(.38f,_actionCooldown/game.WorkRate);
             _cutPending = true;
         }
 
@@ -410,7 +473,7 @@ namespace SmokeYourHeartOut
         private void UpdateHandAnimation()
         {
             var gameState = GameManager.Instance;
-            float clock=Time.deltaTime*(gameState.Boosted ? 1.5f : 1f);
+            float clock=Time.deltaTime*gameState.WorkRate;
             int gear = gameState.Data.harvesting;
             _shears.Root.gameObject.SetActive(_harvestAnimation > 0f && gear == 0);
             bool saw=gear>GameManager.ForkLimit;

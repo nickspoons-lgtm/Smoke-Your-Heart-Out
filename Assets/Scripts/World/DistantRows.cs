@@ -76,14 +76,11 @@ namespace SmokeYourHeartOut
         static int Block(int index) => index / (FarmWorld.PlantsPerRow*Tile) * Across
             + index % FarmWorld.PlantsPerRow / Tile;
 
-        public DistantRows(Vector4[] roots,float meshRange)
+        public DistantRows(FarmWorld world,float meshRange)
         {
-            var rare = new float[5];
-            int n=0;
-            for(int i=0;i<roots.Length;i++)
+            for(int i=0;i<GameData.Goal;i++)
             {
-                if(roots[i].w<=0) continue;
-                if(MillionPlantFieldRenderer.IsGoldenIndex(i)) rare[n++]=i;
+                if(world.IsHarvested(i)) continue;
                 alive[i>>5]|=1u<<(i&31);
                 occupied[Block(i)]++;
                 cover[Patch(i)]++;
@@ -94,8 +91,6 @@ namespace SmokeYourHeartOut
             projection.SetVector("_Grid",new Vector4(MillionPlantFieldRenderer.SpacingX,
                 MillionPlantFieldRenderer.SpacingZ,FarmWorld.RowStart,meshRange));
             projection.SetVector("_Layout",new Vector4(FarmWorld.PlantsPerRow,Tile,MillionPlantFieldRenderer.TransitionWidth,2.16f));
-            for (;n<rare.Length;n++) rare[n]=-1;
-            projection.SetFloatArray("_GoldenIndices",rare);
             atlas=new RenderTexture(1024,1024,0,RenderTextureFormat.ARGB32)
             {
                 name="Sixteen views of the field mesh",useMipMap=true,autoGenerateMips=false,
@@ -168,19 +163,28 @@ namespace SmokeYourHeartOut
             changed=true;
         }
 
-        public void Cull(Plane[] planes,Vector4[] roots)
+        public void Cull(Plane[] planes,MillionPlantFieldRenderer.PlantGrid roots,Camera camera)
         {
             count=0;
             Vector3 extent=new((Tile-1)*MillionPlantFieldRenderer.SpacingX,0,(Tile-1)*MillionPlantFieldRenderer.SpacingZ);
             var bounds=new Bounds(default,extent+new Vector3(3,3,3));
-            for(int i=0;i<occupied.Length;i++)
+            var eye=camera.transform.position;
+            float distance=camera.farClipPlane;
+            float dx=Tile*MillionPlantFieldRenderer.SpacingX, dz=Tile*MillionPlantFieldRenderer.SpacingZ;
+            int x=Mathf.FloorToInt((eye.x+FarmWorld.FieldWidth*.5f)/dx);
+            int z=Mathf.FloorToInt((eye.z-FarmWorld.RowStart)/dz);
+            int rx=Mathf.CeilToInt(distance/dx)+1, rz=Mathf.CeilToInt(distance/dz)+1;
+            for(int row=Mathf.Max(0,z-rz);row<=Mathf.Min(Down-1,z+rz);row++)
+            for(int col=Mathf.Max(0,x-rx);col<=Mathf.Min(Across-1,x+rx);col++)
             {
+                int i=row*Across+col;
                 if(occupied[i]==0) continue;
                 int first=i/Across*Tile*FarmWorld.PlantsPerRow+i%Across*Tile;
                 Vector4 root=roots[first];
                 bounds.center=(Vector3)root+extent*.5f+Vector3.up*.86f;
                 if(!GeometryUtility.TestPlanesAABB(planes,bounds)) continue;
-                tiles[count++]=new Vector4(root.x,root.z,first,root.y);
+                // Full plot IDs exceed float precision. Tile origins are multiples of Tile.
+                tiles[count++]=new Vector4(root.x,root.z,first/Tile,root.y);
             }
             if(count>0)visible.SetData(tiles,0,0,count);
         }

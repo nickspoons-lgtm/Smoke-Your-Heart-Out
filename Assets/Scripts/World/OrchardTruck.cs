@@ -228,6 +228,16 @@ namespace SmokeYourHeartOut
                     }
                 }
             }
+            var exhaustTip=ProceduralArt.BuildLatheMesh("Exhaust tip",new Vector2[]{
+                new(.071f,-.24f),new(.071f,.21f),new(.067f,.23f),new(.052f,.23f),new(.052f,-.24f)},28);
+            owned.Add(exhaustTip);
+            var pipe=new GameObject("Chrome exhaust tip",typeof(MeshFilter),typeof(MeshRenderer));
+            pipe.transform.SetParent(transform,false);
+            pipe.transform.localPosition=new(-2.48f,.391f,.70f);
+            pipe.transform.localRotation=Quaternion.Euler(0,0,90);
+            pipe.GetComponent<MeshFilter>().sharedMesh=exhaustTip;
+            pipe.GetComponent<MeshRenderer>().sharedMaterial=chrome;
+            PrimitivePart(transform,PrimitiveType.Sphere,"Tailpipe lining",new(-2.664f,.391f,.70f),new(.048f,.114f,.114f),rubber);
             foreach(var hub in wheels) Batch(hub);
             Batch(transform);
         }

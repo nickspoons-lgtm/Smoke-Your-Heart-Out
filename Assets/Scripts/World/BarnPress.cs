@@ -68,7 +68,7 @@ namespace SmokeYourHeartOut
         void Update()
         {
             if(!Busy) return;
-            elapsed=Mathf.Min(Duration,elapsed+Time.deltaTime*(GameManager.Instance.Boosted?1.5f:1));
+            elapsed=Mathf.Min(Duration,elapsed+Time.deltaTime*GameManager.Instance.WorkRate);
             machine.Animate(elapsed/Duration,Busy);
         }
 

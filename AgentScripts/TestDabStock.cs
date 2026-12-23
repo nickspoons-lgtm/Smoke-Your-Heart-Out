@@ -1,0 +1,23 @@
+using UnityEngine;
+using SmokeYourHeartOut;
+if(!SaveSystem.PreviewOnly)throw new System.Exception("Preview only");
+var g=GameManager.Instance;
+if(!g.Paused || g.Player.enabled || g.HUD.ShopOpen)throw new System.Exception("Isolated farm only");
+var d=g.Data;
+var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+var update=g.HUD.GetType().GetMethod("UpdateReadouts",flags);
+System.Action refresh=()=>update.Invoke(g.HUD,new object[]{g});
+g.Player.GetComponent<CharacterController>().enabled=false;
+g.Player.transform.position=g.World.PressTable.transform.position+Vector3.forward*1.48f;
+d.press=1;d.bud=3;d.rig=0;d.concentrate=0;
+refresh();
+if(GameObject.Find("Rig purchase hint"))throw new System.Exception("Empty stock");
+if(!g.Press())throw new System.Exception("Press");
+refresh();
+var label=GameObject.Find("Pressed dab count").GetComponent<UnityEngine.UI.Text>();
+var hint=GameObject.Find("Rig purchase hint").GetComponent<UnityEngine.UI.Text>();
+if(!label.text.Contains("3") || !hint.text.Contains("Buy a rig") || g.Dab() || d.concentrate!=3)throw new System.Exception("Pre-rig display");
+d.rig=1;refresh();
+if(label.gameObject.activeSelf || hint.gameObject.activeSelf)throw new System.Exception("Duplicate stock");
+d.rig=0;refresh();
+new {label.text,d.concentrate}

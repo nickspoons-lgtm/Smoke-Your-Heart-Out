@@ -12,7 +12,7 @@ for(int i=0;i<total;i++)
     bins[UnityEngine.Mathf.RoundToInt((53-radius)*255/25)]++;
     squared+=radius*radius;
 }
-foreach(int n in bins)if(n<15000 || n>18000)throw new System.Exception("Uneven switch density");
+foreach(int n in bins)if(n<150000 || n>180000)throw new System.Exception("Uneven switch density");
 var field=UnityEngine.Object.FindFirstObjectByType<SmokeYourHeartOut.MillionPlantFieldRenderer>();
 var instance=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
 int actual=(int)field.GetType().GetField("_standingNormal",instance).GetValue(field)+(int)field.GetType().GetField("_standingGold",instance).GetValue(field);
@@ -22,7 +22,7 @@ var bounds=((UnityEngine.Mesh)field.GetType().GetField("_mesh",instance).GetValu
 bounds.Expand(.24f);
 var offset=bounds.center;
 int oldCount=0,newCount=0;
-var roots=(UnityEngine.Vector4[])field.GetType().GetField("_plantData",instance).GetValue(field);
+var roots=(SmokeYourHeartOut.MillionPlantFieldRenderer.PlantGrid)field.GetType().GetField("_plantData",instance).GetValue(field);
 for(int i=0;i<roots.Length;i++)
 {
     if(roots[i].w<=0)continue;

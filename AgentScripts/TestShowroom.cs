@@ -18,7 +18,7 @@ System.Action buy=()=>{
     button.onClick.Invoke();
 };
 System.Action tab=()=>UnityEngine.GameObject.Find("Accessories").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
-d.vibes=12000000;
+d.vibes=100000000;
 open(-36,-20.4f,0);
 g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Truck);
 g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Harvesting);
@@ -33,6 +33,10 @@ for(int i=1;i<=8;i++){
 UnityEngine.GameObject.Find("Turn ledger page").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 if(!UnityEngine.GameObject.Find("Iron lungs"))throw new System.Exception("Missing page 1");
 if(d.harvesting!=8)throw new System.Exception("Tools");
+open(-33,-12.12f,2);
+g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.AutoRoller);
+if(d.autoRoller!=0)throw new System.Exception("Early roller");
+d.smoked=840000;
 open(-33,-12.12f,2);
 for(int i=0;i<8;i++)buy();
 if(d.autoRoller!=8)throw new System.Exception("Roller");
@@ -51,7 +55,7 @@ if(UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.B
 UnityEngine.GameObject.Find("Main catalog").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 int balance=d.vibes;
 buy();
-if(d.truck!=1 || balance-d.vibes!=96000)throw new System.Exception("Truck");
+if(d.truck!=1 || balance-d.vibes!=960000)throw new System.Exception("Truck");
 tab();buy();
 if(d.traction!=1)throw new System.Exception("Tires");
 balance=d.vibes;
@@ -63,12 +67,17 @@ if(d.vibes!=balance || d.truck!=1 || d.traction!=1)throw new System.Exception("R
 g.HUD.SetShop(false);
 g.HUD.SetShop(true);
 if(g.HUD.ShopOpen)throw new System.Exception("Owned truck opened catalog");
+d.smoked=31499999;
+open(-13.42f,-13.1f,5);
+g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Tractor);
+if(d.tractor!=0)throw new System.Exception("Early tractor");
+d.smoked=31500000;
 open(-13.42f,-13.1f,5);
 buy();
 open(-18.98f,-12.58f,6);
 buy();
 open(-21,-12.58f,7);
 buy();
-if(d.bong!=1 || d.rig!=1 || d.tractor!=1 || d.smoked!=0)throw new System.Exception("Glass or tractor");
+if(d.bong!=1 || d.rig!=1 || d.tractor!=1 || d.smoked!=31500000)throw new System.Exception("Glass or tractor");
 g.HUD.SetShop(false);g.SetPaused(true);
-"All seven equipment catalogs, location restrictions, pricing, prerequisites and truck tires passed at zero smoked"
+"All seven equipment catalogs, location restrictions, pricing, prerequisites and truck tires and tractor gate passed"

@@ -1,0 +1,24 @@
+using SmokeYourHeartOut;
+using UnityEngine;
+if(!SaveSystem.PreviewOnly)throw new System.Exception("Preview only");
+var g=GameManager.Instance;var d=g.Data;
+if(d.tractor!=1 || !g.Paused || g.Player.enabled)throw new System.Exception("Run TestShowroom first");
+d.vibes=12000000;
+g.Player.transform.position=new Vector3(-13.42f,.1f,-13.1f);
+g.HUD.SetShop(true);
+System.Action<string> click=label=>GameObject.Find(label).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+click("Accessories");
+g.BuyUpgrade(UpgradeType.Combine);
+if(d.combine!=0)throw new System.Exception("Early combine");
+click("Main catalog");
+for(int j=1;j<6;j++)click("Buy display item");
+click("Accessories");
+g.BuyUpgrade(UpgradeType.Combine);
+if(d.combine!=0)throw new System.Exception("Early combine milestone");
+d.smoked=37800000;click("Accessories");
+for(int j=0;j<4;j++)click("Buy display item");
+if(d.combine!=4 || d.MachineTier!=10)throw new System.Exception("Bad combine");
+g.HUD.SetShop(false);
+d.harvestCrate=8;
+g.SetPaused(false);
+new {d.combine,d.bud}

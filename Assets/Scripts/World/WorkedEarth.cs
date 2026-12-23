@@ -66,12 +66,13 @@ namespace SmokeYourHeartOut
         {
             _ridges = BuildRows(Length);
             _farRidges = BuildRows(6);
-            for(int row=0;row<FarmWorld.CropRows;row+=Rows)
-            for(int segment=-5;segment<5;segment++)
+            // Reuse furrows inside the camera range instead of building 21,000 sections.
+            for(int row=0;row<190;row++)
+            for(int segment=0;segment<13;segment++)
             {
                 var batch = new GameObject($"Furrows {row} / {segment}",typeof(MeshFilter),typeof(MeshRenderer));
                 batch.transform.SetParent(transform,false);
-                batch.transform.localPosition = new((segment+.5f)*Length*Stride,0,FarmWorld.RowStart+row*Step);
+                batch.SetActive(false);
                 var filter = batch.GetComponent<MeshFilter>();
                 filter.sharedMesh = _farRidges;
                 _sections.Add(filter);
@@ -199,18 +200,27 @@ namespace SmokeYourHeartOut
             _lastX=cx; _lastZ=cz;
             // Only the along-row tessellation changes. The row spacing and all
             // edge samples match, and even the coarse strip has a sculpted crest.
-            foreach(var section in _sections)
+            int used=0;
+            int center=Mathf.FloorToInt(pos.x/(Length*Stride));
+            int half=Mathf.CeilToInt(FarmWorld.FieldWidth/(2*Length*Stride));
+            for(int row=Mathf.Max(0,cz-94);row<=Mathf.Min(FarmWorld.CropRows/Rows-1,cz+94);row++)
+            for(int segment=Mathf.Max(-half,center-6);segment<=Mathf.Min(half-1,center+6);segment++)
             {
+                var section=_sections[used++];
+                section.transform.localPosition=new((segment+.5f)*Length*Stride,0,FarmWorld.RowStart+row*Depth);
+                if(!section.gameObject.activeSelf)section.gameObject.SetActive(true);
                 var delta = pos-section.transform.position;
                 bool near = Mathf.Abs(delta.x)<Length*Stride*.5f+70 && Mathf.Abs(delta.z-Depth*.5f)<Depth*.5f+70;
                 Mesh wanted = near ? _ridges : _farRidges;
                 if(section.sharedMesh!=wanted) section.sharedMesh=wanted;
             }
+            while(used<_sections.Count && _sections[used].gameObject.activeSelf)
+                _sections[used++].gameObject.SetActive(false);
             int index=0;
             for(int z=Mathf.Max(0,cz-2);z<=Mathf.Min(FarmWorld.CropRows/Rows-1,cz+2);z++)
             for(int x=cx-2;x<=cx+2;x++)
             {
-                if(x < -74 || x >= 74) continue;
+                if(Mathf.Abs((x+.5f)*Patch)>FarmWorld.FieldWidth*.5f) continue;
                 var origin = new Vector3(x*Patch,0,z*Depth+FarmWorld.RowStart);
                 MeshFilter patch = _visible[index++];
                 patch.transform.localPosition=origin;

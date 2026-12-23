@@ -5,7 +5,9 @@ namespace SmokeYourHeartOut
 {
     public sealed class TractorController : MonoBehaviour
     {
-        private readonly TractorRoute _route=new();
+        public int CombineLevel {get;private set;}
+        Transform reel,auger;
+        private TractorRoute _route;
         private readonly float[] _spin=new float[4];
         private float _harvestTimer, _speed, _steer;
         private Transform[] _wheels;
@@ -15,53 +17,42 @@ namespace SmokeYourHeartOut
             GameObject root = new("Production Detailed Farm Tractor");
             root.transform.SetParent(parent,false);
             var tractor = root.AddComponent<TractorController>();
+            tractor._route=new TractorRoute(parent.GetComponent<FarmWorld>().IsHarvested);
+            tractor.CombineLevel=GameManager.Instance.Data.combine;
+            tractor._route.Plan(GameManager.Instance.Data.MachineTier);
             root.transform.SetPositionAndRotation(tractor._route.Position,Quaternion.Euler(0,tractor._route.Heading,0));
             var visual = new GameObject("Row tractor").transform;
             visual.SetParent(root.transform,false);
             visual.localRotation=Quaternion.Euler(0,180,0);
+            if(tractor.CombineLevel>0)
+            {
+                root.name="Harvest combine";
+                visual.name="Combine chassis";
+                tractor._wheels=TractorCoachwork.FitCombine(visual,tractor.CombineLevel,out tractor.reel);
+                tractor.auger=visual.Find("Opposed auger flights");
+                tractor.exhaust=EngineSmoke.Fit(visual,new(-1.15f,4.12f,-1.6f),new(0,1,-.3f),true);
+                return tractor;
+            }
             tractor._wheels=TractorCoachwork.Fit(visual,paint);
-            var exhaust=new GameObject("Stack outlet").transform;
-            exhaust.SetParent(visual,false);
-            exhaust.localPosition=new(-.47f,2.968f,.612f);
-            CreateExhaustPuffs(exhaust);
+            tractor.exhaust=EngineSmoke.Fit(visual,new(-.47f,2.97f,.612f),new(0,.143f,-.112f),true);
             return tractor;
         }
 
-        private static void CreateExhaustPuffs(Transform exhaust)
-        {
-            GameObject puffObject = new("Soft Tractor Exhaust Puffs");
-            puffObject.transform.SetParent(exhaust,false);
-            ParticleSystem puffs = puffObject.AddComponent<ParticleSystem>();
-            ParticleSystem.MainModule main = puffs.main;
-            main.loop = true; main.startLifetime = new ParticleSystem.MinMaxCurve(.65f, 1.15f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(.28f, .55f); main.startSize = new ParticleSystem.MinMaxCurve(.12f, .26f);
-            main.startColor = new ParticleSystem.MinMaxGradient(Palette.WithAlpha(Palette.Cream, .26f), Palette.WithAlpha(Palette.Metal, .18f));
-            main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = 32;
-            ParticleSystem.EmissionModule emission = puffs.emission; emission.rateOverTime = 4.2f;
-            ParticleSystem.ShapeModule shape = puffs.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 8f; shape.radius = .03f; shape.rotation = new Vector3(-90f, 0, 0);
-            ParticleSystem.NoiseModule noise = puffs.noise; noise.enabled = true; noise.strength = .09f; noise.frequency = .55f; noise.scrollSpeed = .25f;
-            ParticleSystem.SizeOverLifetimeModule size = puffs.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0, .62f, 1, 1.45f));
-            ParticleSystem.ColorOverLifetimeModule color = puffs.colorOverLifetime; color.enabled = true;
-            Gradient fade = new(); fade.SetKeys(new[] { new GradientColorKey(Palette.Cream, 0), new GradientColorKey(Palette.Metal, 1) }, new[] { new GradientAlphaKey(.28f, 0), new GradientAlphaKey(0, 1) }); color.color = fade;
-            ParticleSystemRenderer renderer = puffs.GetComponent<ParticleSystemRenderer>(); renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            Shader shader = Resources.Load<Shader>("PaletteParticles");
-            Material material = new(shader) { name = "Soft Tractor Exhaust Material", mainTexture = ProceduralArt.SoftParticleTexture, color = Palette.WhiteModulator };
-            material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha); material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha); material.SetInt("_ZWrite", 0); material.EnableKeyword("_ALPHABLEND_ON"); material.renderQueue = 3000;
-            renderer.material = material;
-        }
-
+        EngineSmoke exhaust;
         private void Update()
         {
             var game=GameManager.Instance;
-            int level=game.Data.tractor;
+            int level=game.Data.MachineTier;
             if(level<=0 || game.RaidActive || !game.Started || game.Paused) return;
 
             bool full=game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity;
-            float target=full ? 0 : (3+level)*(_route.Turning ? .72f : 1);
+            if(!full)_route.Plan(level);
+            float target=full || _route.Waiting ? 0 : (6+level*2+CombineLevel*2)*(_route.Turning ? .72f : 1);
             _speed=Mathf.MoveTowards(_speed,target,Time.deltaTime*12);
+            exhaust.SetLoad(!_route.Done,_speed);
             Vector3 previous=_route.Position;
             float previousHeading=_route.Heading;
-            if (_speed>0) _route.Move(_speed*Time.deltaTime,level);
+            if (_speed>0) _route.Move(Mathf.Min(reel?1.4f:.45f,_speed*Time.deltaTime));
             transform.SetPositionAndRotation(_route.Position,Quaternion.Euler(0,_route.Heading,0));
 
             // Inner and outer tires cover different distances as the chassis turns.
@@ -77,7 +68,9 @@ namespace SmokeYourHeartOut
                 _spin[i]=Mathf.Repeat(_spin[i]+run*Mathf.Rad2Deg/wheel.localScale.x,360);
                 wheel.localRotation=Quaternion.Euler(0,front?_steer:0,0)*Quaternion.Euler(_spin[i],0,0);
             }
-            if (full) return;
+            if (full || _route.Done) return;
+            if(auger)auger.Rotate(-290*Time.deltaTime,0,0);
+            if(reel)reel.Rotate((170+CombineLevel*55)*Time.deltaTime,0,0);
             _harvestTimer-=Time.deltaTime;
             if(_harvestTimer>0) return;
             int cut=game.Gather(transform.position,GameManager.TractorRange(level),GameManager.TractorBatch(level),out var first,out int gold);

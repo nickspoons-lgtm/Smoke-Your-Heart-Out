@@ -65,6 +65,7 @@ namespace SmokeYourHeartOut
             Shader.SetGlobalVector(PickupFrame,new Vector4(p.x,p.z,f.x,f.z));
         }
         void OnDisable()=>Shader.SetGlobalVector(PickupFrame,Vector4.zero);
+        EngineSmoke tailpipe;
         void LateUpdate()
         {
             var game=GameManager.Instance;
@@ -73,6 +74,9 @@ namespace SmokeYourHeartOut
                 cutter.Equip(game.Data.truck);
                 cutter.FitTires(game.Data.traction,wheels);
             }
+            if(!Driving)Hotboxing=false;
+            else if(game && !game.Paused && !game.RaidActive)DrawSmoke(game);
+            tailpipe.SetLoad(Driving,speed);
             if(!Driving)return;
             motor.mute=game==null || game.Paused;
         }
@@ -122,6 +126,7 @@ namespace SmokeYourHeartOut
             shell=GetComponent<BoxCollider>();
             UpdateFrame();
             Trail();
+            tailpipe=EngineSmoke.Fit(transform,new(-2.72f,.391f,.70f),new(-1,.16f,0),false);
             var clip=AudioClip.Create("Pickup V8",22050,1,22050,false);
             var samples=new float[22050];
             for(int i=0;i<samples.Length;i++)
@@ -168,7 +173,7 @@ namespace SmokeYourHeartOut
             {
                 Vector3 p=transform.TransformPoint(offset);
                 if(Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.43f,.39f,~0,QueryTriggerInteraction.Ignore))continue;
-                Driving=false;
+                Hotboxing=false;Driving=false;
                 requested=false;sinceSample=0;
                 cutter.Animate(false,0);
                 ReportCut(game);

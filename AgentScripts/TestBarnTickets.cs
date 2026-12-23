@@ -10,9 +10,9 @@ System.Action trip=()=>travel.Invoke(p,new object[]{g});
 d.vibes=11;
 g.BuyTicket();
 if(d.vibes!=11 || d.barnTickets!=0)throw new System.Exception("Insufficient funds");
-d.vibes=1000000;
+d.vibes=3000000;
 buttons[10].onClick.Invoke();
-if(d.barnTickets!=1 || d.vibes!=999988)throw new System.Exception("Ticket purchase");
+if(d.barnTickets!=1 || d.vibes!=2999880)throw new System.Exception("Ticket purchase");
 g.HUD.SetShop(false);
 trip();
 if(!g.AtBarn || d.barnTickets!=1)throw new System.Exception("No free return");
@@ -35,7 +35,9 @@ for(int level=0;level<=3;level++)
     if(!g.UseTobacco() || g.AdrenalineSeconds!=(15<<level) || d.tobacco!=0 || g.UseTobacco())throw new System.Exception("Timed boost "+level);
     buttons[11].onClick.Invoke();
     if(d.tobaccoLevel!=level+1)throw new System.Exception("Baco upgrade");
-    g.GetType().GetProperty("AdrenalineSeconds").SetValue(g,0f);
+    var tick=g.GetType().GetMethod("TickTobacco",flags);
+    tick.Invoke(g,new object[]{g.AdrenalineSeconds});
+    tick.Invoke(g,new object[]{SmokeYourHeartOut.GameManager.BreakDuration});
 }
 g.BuyTicket();
 var saved=UnityEngine.JsonUtility.ToJson(d,true);
@@ -45,7 +47,7 @@ var old=UnityEngine.JsonUtility.FromJson<SmokeYourHeartOut.GameData>("{\"tobacco
 if(old.barnTickets!=0 || old.tobaccoLevel!=0 || old.tobacco!=3 || old.bong!=6)throw new System.Exception("Old save");
 int before=d.vibes;
 g.BuyTobacco();
-if(g.UseTobacco() || !g.Boosted || !g.PermaBaco || before!=d.vibes || buttons[9].interactable || buttons[11].interactable)throw new System.Exception("Permanent boost");
+if(g.UseTobacco() || !g.Boosted || !g.PermaBaco || before!=d.vibes || buttons[9].gameObject.activeInHierarchy || buttons[11].gameObject.activeInHierarchy)throw new System.Exception("Permanent boost");
 var result=new {d.barnTickets,d.vibes,d.tobaccoLevel,g.Boosted};
 d.tobaccoLevel=0; d.barnTickets=0;
 g.HUD.SetShop(false);

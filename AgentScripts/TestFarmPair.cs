@@ -97,7 +97,7 @@ namespace SmokeYourHeartOut
                 g.HarvestNearest();
                 while(c.Waiting && Time.realtimeSinceStartup<stop)yield return null;
                 if(d.bud!=1 || !g.Roll() || !g.Smoke())throw new Exception("Grant");
-                d.vibes+=60;
+                d.vibes+=1000;
                 p.transform.position=g.World.Shop.Ledger+new Vector3(0,-1.08f,1.8f);
                 p.View.LookAt(g.World.Shop.Ledger);
                 g.HUD.SetShop(true);

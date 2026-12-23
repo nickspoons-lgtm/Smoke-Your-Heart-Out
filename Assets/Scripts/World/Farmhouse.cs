@@ -9,6 +9,9 @@ namespace SmokeYourHeartOut
             brick=new(), teal=new(), greenery=new(), blooms=new(), panes=new(){ PaneUV=true };
         readonly List<Object> assets=new();
 
+        public static readonly Vector3 Site=new(-61,0,-23.6f);
+        public static readonly Vector3 Table=Site+new Vector3(0,.76f,-.45f);
+
         public static void Build(Transform parent,Vector3 position)
         {
             var home=new GameObject("Production Farmhouse").AddComponent<Farmhouse>();
@@ -36,16 +39,25 @@ namespace SmokeYourHeartOut
 
         void Construct()
         {
-            Solid(new(0,2.7f,0),new(9.64f,5.7f,7.24f));
+            Solid(new(0,.33f,0),new(9.75f,.86f,7.34f));
+            Solid(new(0,2.8f,-3.5f),new(9.6f,4.2f,.2f));
+            Solid(new(0,3.26f,3.5f),new(1.5f,.4f,.4f));
             slate.Timber(new(0,.32f,0),new(9.75f,.78f,7.34f));
-            // Overlapping clapboard courses with a shadow under each lip.
             for(int i=0;i<18;i++)
             {
-                float inset=i%2==0?.016f:0;
-                siding.Timber(new(0,.78f+i*.247f,0),new(9.6f+inset,.252f,7.2f+inset));
+                float y=.78f+i*.247f;
+                siding.Timber(new(0,y,-3.5f),new(9.6f,.252f,.2f));
+                siding.Timber(new(0,y-.098f,-3.614f),new(9.6f,.049f,.048f));
                 for(int side=-1;side<=1;side+=2)
-                    siding.Timber(new(0,.682f+i*.247f,3.614f*side),new(9.6f,.049f,.048f));
+                {
+                    siding.Timber(new(side*4.7f,y,0),new(.2f,.252f,7.2f));
+                    float gap=i<10?.72f:0;
+                    float x=side*(4.8f+gap)*.5f;
+                    siding.Timber(new(x,y,3.5f),new(4.8f-gap,.252f,.2f));
+                    siding.Timber(new(x,y-.098f,3.614f),new(4.8f-gap,.049f,.048f));
+                }
             }
+            Parlor();
             for(int side=-1;side<=1;side+=2)
             {
                 trim.Timber(new(0,5.1f,3.64f*side),new(10.1f,.23f,.19f));
@@ -136,6 +148,40 @@ namespace SmokeYourHeartOut
             }
         }
 
+        void Parlor()
+        {
+            for(int i=-18;i<=18;i++)
+                deck.Timber(new(i*.26f,.727f,0),new(.256f,.066f,7.3f));
+            deck.Timber(new(0,3.95f,0),new(9.4f,.18f,7.1f));
+            for(int i=-4;i<=4;i++)
+                deck.Timber(new(i,3.79f,0),new(.12f,.18f,7));
+            for(int side=-1;side<=1;side+=2)
+            {
+                Solid(new(side*4.7f,2.8f,0),new(.2f,4.2f,7.2f));
+                Solid(new(side*2.76f,2.8f,3.5f),new(4.08f,4.2f,.2f));
+                teal.Timber(new(side*4.57f,1.19f,0),new(.08f,.88f,6.8f));
+                deck.Timber(new(side*4.54f,1.65f,0),new(.14f,.08f,6.8f));
+                teal.Timber(new(side*2.7f,1.19f,3.36f),new(3.88f,.88f,.08f));
+                deck.Timber(new(side*2.7f,1.65f,3.32f),new(3.88f,.08f,.14f));
+                Window(new(side*2.7f,2.55f,-3.36f),1.43f,1.45f,0);
+                Window(new(side*4.55f,2.55f,0),1.55f,1.44f,-side*90);
+                trim.Timber(new(side*.8f,1.9f,3.42f),new(.16f,2.48f,.44f));
+                var lamp=new GameObject("Parlor pendant").AddComponent<Light>();
+                lamp.transform.SetParent(transform,false);
+                lamp.transform.localPosition=new(side*1.52f,3.02f,.5f);
+                lamp.range=5.7f;lamp.intensity=3.4f;lamp.color=new Color(1,.73f,.46f);
+                var pos=lamp.transform.localPosition;
+                slate.Timber(pos+Vector3.up*.57f,new(.036f,.67f,.036f));
+                teal.Timber(pos+Vector3.up*.22f,new(.68f,.13f,.68f));
+                panes.Timber(pos+Vector3.up*.06f,new(.33f,.23f,.33f));
+            }
+            teal.Timber(new(0,1.19f,-3.36f),new(9.2f,.88f,.08f));
+            deck.Timber(new(0,1.65f,-3.32f),new(9.2f,.08f,.14f));
+            brick.Timber(new(0,.77f,-.45f),new(5.1f,.016f,4.4f));
+            trim.Timber(new(0,.78f,-.45f),new(4.94f,.008f,4.24f));
+            teal.Timber(new(0,.786f,-.45f),new(4.84f,.007f,4.14f));
+        }
+
         void Porch()
         {
             Solid(new(0,.325f,4.89f),new(9.73f,.65f,2.58f));
@@ -154,16 +200,10 @@ namespace SmokeYourHeartOut
                 slate.Timber(new(j*.56f,3.918f,5.09f),new(.038f,.062f,3.48f),0,13);
             trim.Timber(new(0,3.43f,6.76f),new(10.31f,.236f,.146f));
             trim.Timber(new(0,3.36f,5.98f),new(9.75f,.241f,.223f));
-            teal.Timber(new(0,1.9f,3.703f),new(1.47f,2.49f,.21f));
-            panes.Timber(new(0,2.4f,3.82f),new(1.07f,.995f,.074f));
-            trim.Timber(new(0,2.4f,3.88f),new(1.079f,.056f,.061f));
-            trim.Timber(new(0,2.4f,3.88f),new(.058f,1,.061f));
             trim.Timber(new(0,3.146f,3.823f),new(1.93f,.187f,.21f));
-            brick.Timber(new(.539f,1.75f,3.92f),new(.105f,.105f,.158f));
             for(int side=-1;side<=1;side+=2)
             {
                 trim.Timber(new(side*.79f,1.9f,3.812f),new(.143f,2.48f,.192f));
-                tile.Timber(new(side*.296f,1.31f,3.841f),new(.453f,.807f,.083f));
                 Solid(new(side*2.975f,1.14f,5.98f),new(3.53f,1,.14f));
                 foreach(float x in new[]{side*1.28f,side*4.65f})
                 {

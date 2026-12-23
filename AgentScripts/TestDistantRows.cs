@@ -16,7 +16,7 @@ var goldPos=new UnityEngine.Vector3(-.44f,0,508.63f);
 gather.Invoke(g,new object[]{goldPos,.55f,1,UnityEngine.Vector3.zero,0});
 var bits=(uint[])dist.GetType().GetField("alive",flags).GetValue(dist);
 var occupancy=(int[])dist.GetType().GetField("occupied",flags).GetValue(dist);
-var plants=(UnityEngine.Vector4[])m.GetType().GetField("_plantData",flags).GetValue(m);
+var plants=(SmokeYourHeartOut.MillionPlantFieldRenderer.PlantGrid)m.GetType().GetField("_plantData",flags).GetValue(m);
 int standing=0,byTile=0;
 foreach(int amount in occupancy)byTile+=amount;
 for(int i=0;i<plants.Length;i++)
@@ -25,6 +25,6 @@ for(int i=0;i<plants.Length;i++)
     if(present == g.World.IsHarvested(i) || present!=(plants[i].w>0)) throw new System.Exception("Mismatch at "+i);
     if(present)standing++;
 }
-if(standing+d.harvested!=4200000 || standing!=byTile || d.goldenBud!=1 || d.harvested<700)throw new System.Exception("Inventory mismatch");
+if(standing+d.harvested!=42000000 || standing!=byTile || d.goldenBud!=1 || d.harvested<700)throw new System.Exception("Inventory mismatch");
 g.Notify();
 new {standing,byTile,d.harvested,d.goldenBud}

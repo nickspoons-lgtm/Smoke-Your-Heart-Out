@@ -7,7 +7,7 @@ var method=m.GetType().GetMethod("AimPlant",flags);
 System.Func<UnityEngine.Vector3,UnityEngine.Vector3,float,int> aim=(p,v,r)=>(int)method.Invoke(m,new object[]{p,v.normalized,r});
 var eye=new UnityEngine.Vector3(50.6f,1.62f,-4.95f);
 var v=new UnityEngine.Vector3(0,-.62f,4.6f);
-d.vibes=65000;d.reach=0;d.harvesting=0;
+d.vibes=1000000;d.reach=0;d.harvesting=0;
 g.HUD.GetType().GetMethod("RefreshShop",flags).Invoke(g.HUD,new object[]{g});
 var b=((UnityEngine.UI.Button[])g.HUD.GetType().GetField("_upgradeButtons",flags).GetValue(g.HUD))[18];
 if(aim(eye,v,g.HandReach)!=-1 || g.HandReach!=3.5f)throw new System.Exception("Base reach");
@@ -18,16 +18,16 @@ for(int i=1;i<=5;i++)
     b.onClick.Invoke();
     if(d.reach!=i || d.vibes!=before-cost)throw new System.Exception("Tier "+i);
 }
-if(g.HandReach!=13.5f || aim(eye,v,g.HandReach)!=1057)throw new System.Exception("Extended reach "+aim(eye,v,g.HandReach));
+if(g.HandReach!=13.5f || aim(eye,v,g.HandReach)!=3057)throw new System.Exception("Extended reach "+aim(eye,v,g.HandReach));
 if(aim(eye,UnityEngine.Vector3.up,g.HandReach)!=-1)throw new System.Exception("Sky");
 g.HUD.SetShop(false);g.SetPaused(true);
 var p=g.Player;p.GetComponent<UnityEngine.CharacterController>().enabled=false;
 p.transform.position=eye-p.View.localPosition;p.View.forward=v.normalized;
-if(!g.HarvestNearest() || !g.World.IsHarvested(1057))throw new System.Exception("First cut");
+if(!g.HarvestNearest() || !g.World.IsHarvested(3057))throw new System.Exception("First cut");
 p.transform.position=new UnityEngine.Vector3(50.6f,1.62f,-.75f)-p.View.localPosition;
 p.View.forward=new UnityEngine.Vector3(0,-.44f,1.42f).normalized;
-if(!g.HarvestNearest() || !g.World.IsHarvested(3057) || g.World.IsHarvested(1056) || g.World.IsHarvested(1058))throw new System.Exception("Closer side plant selected");
+if(!g.HarvestNearest() || !g.World.IsHarvested(9057) || g.World.IsHarvested(3056) || g.World.IsHarvested(3058))throw new System.Exception("Closer side plant selected");
 int normal=aim(new UnityEngine.Vector3(.44f,1.67f,.14f),UnityEngine.Vector3.forward,3.5f);
 d.harvesting=8;d.harvestCrate=8;
-if(!g.HarvestNearest() || !g.World.IsHarvested(5057))throw new System.Exception("Sweep");
+if(!g.HarvestNearest() || !g.World.IsHarvested(15057))throw new System.Exception("Sweep");
 new {normal,d.harvested,d.reach,g.HandReach}

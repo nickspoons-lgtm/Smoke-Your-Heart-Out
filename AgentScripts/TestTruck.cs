@@ -11,7 +11,7 @@ p.transform.position=door;
 if(!t.Near(door) || t.Toggle(g))throw new System.Exception("Purchase required");
 p.transform.position=g.World.Shop.Ledger+new UnityEngine.Vector3(0,-1.08f,1.8f);
 p.View.LookAt(g.World.Shop.Ledger);
-d.vibes=600000;
+d.vibes=9000000;d.smoked=840000;
 g.HUD.SetShop(false);g.Player.transform.position=new UnityEngine.Vector3(-30.44f,.1f,-9.41f);g.Player.transform.rotation=UnityEngine.Quaternion.Euler(0,180,0);g.Player.View.localRotation=UnityEngine.Quaternion.identity;g.HUD.SetShop(true);
 for(int i=1;i<=4;i++)
 {

@@ -78,7 +78,89 @@ namespace SmokeYourHeartOut
             foreach(var item in owned) Destroy(item);
         }
 
-        Transform[] Assemble(Material paint,bool loader)
+        public static Transform[] FitCombine(Transform frame,int tier,out Transform reel)
+        {
+            var shop=frame.gameObject.AddComponent<TractorCoachwork>();
+            var enamel=SiloFleet.Enamel(1,.74f-.142f*tier);shop.owned.Add(enamel);
+            var result=shop.Assemble(enamel,false,tier);
+            reel=frame.Find("Pickup reel");
+            return result;
+        }
+
+        void Harvester(int tier,Material yellow,Material dark,Material glass,Material chrome,Material white,Material light)
+        {
+            var shell=new GameObject("Separator").transform;
+            shell.SetParent(transform,false);
+            shell.localRotation=Quaternion.Euler(0,-90,0);
+            void Cast(Material m,params Ring[] rings)=>owned.Add(Shell(shell,"Pressing",m,rings));
+            Cast(dark,new(.74f,-2.6f,2,.81f,.22f),new(1.48f,-2.86f,2.12f,1,.27f));
+            Cast(yellow,new(1.42f,-2.8f,1.83f,1.1f,.24f),new(2.24f,-3,1.82f,1.38f,.26f),new(2.99f,-2.8f,.43f,1.34f,.24f));
+            Cast(dark,new(2.99f,-2.32f,.24f,1.18f,.14f),new(3.63f,-2.65f,.31f,1.47f,.17f));
+            Cast(yellow,new(3.6f,-2.66f,.32f,1.48f,.17f),new(3.72f,-2.66f,.32f,1.48f,.17f));
+            Cast(glass,new(2.06f,.33f,2.1f,1.14f,.24f),new(3.63f,.28f,2.42f,1.24f,.29f));
+            Cast(white,new(3.62f,.14f,2.53f,1.33f,.28f),new(3.81f,.25f,2.4f,1.27f,.25f));
+            void Bar(Material m,Vector3 p,Vector3 size,float angle=0)=>RoundedPart(shell,"Trim",p,size,m).localRotation=Quaternion.Euler(0,0,angle);
+            float half=3.1f+.68f*tier;
+            Bar(dark,new(2.96f,.44f,0),new(1.93f,.25f,2*half));
+            Bar(yellow,new(2.43f,.8f,0),new(.17f,.84f,2*half));
+            Bar(chrome,new(3.95f,.51f,0),new(.18f,.09f,2*half));
+            for(float x=-half+.14f;x<half;x+=.23f)
+                Bar(dark,new(4.02f,.51f,x),new(.33f,.071f,.082f),-8);
+            Bar(dark,new(2.33f,3.49f,0),new(.078f,.085f,2.09f));
+            Bar(dark,new(2.28f,2.855f,0),new(.081f,1.53f,.054f),-11);
+            Bar(chrome,new(2.33f,2.64f,.43f),new(.042f,.061f,.884f));
+            Bar(dark,new(-1.6f,3.46f,1.15f),new(.18f,1.32f,.18f));
+            Bar(chrome,new(-1.6f,4.03f,1.15f),new(.21f,.12f,.21f));
+            Bar(white,new(-1,2.85f,-1.64f),new(4.92f,.32f,.32f));
+            Bar(dark,new(-3.51f,2.59f,-1.64f),new(.38f,.83f,.41f),-25);
+            foreach(int side in new[]{-1,1})
+            {
+                Bar(yellow,new(3.18f,.89f,half*side),new(2.56f,.56f,.19f),-17);
+                Bar(dark,new(2.14f,2.9f,side*1.05f),new(.11f,1.7f,.1f),-11);
+                Bar(dark,new(1.29f,3.037f,side*1.237f),new(.1f,1.17f,.1f));
+                Bar(chrome,new(2.14f,3.47f,side*1.46f),new(.066f,.066f,.74f));
+                Bar(dark,new(2.19f,3.27f,side*1.8f),new(.117f,.44f,.22f));
+                Bar(light,new(2.5f,3.65f,side*.78f),new(.13f,.15f,.51f));
+                Bar(white,new(-1.2f,2.32f,1.374f*side),new(3.05f,.125f,.056f));
+                for(int j=0;j<9;j++)Bar(dark,new(-2.57f+j*.134f,2.64f,1.36f*side),new(.07f,.36f,.06f),-14);
+            }
+            for(int j=0;j<7;j++)Bar(chrome,new(.13f,.43f+j*.29f,1.48f),new(.61f,.06f,.29f));
+            for(int j=1;j<=tier;j++)
+                foreach(int side in new[]{-1,1})Bar(white,new(-.18f-.21f*j,2.64f,side*1.367f),new(.089f,.33f,.073f),-21);
+            if(tier>=3)
+            {
+                var blower=ProceduralArt.BuildLatheMesh("Turbo separator",new Vector2[]{new(.32f,0),new(.34f,.072f),new(.26f,.14f),new(.24f,.49f),new(.31f,.51f),new(.34f,.57f),new(0,.66f)},32);
+                owned.Add(blower);FarmCraft.Mount(transform,blower,chrome,new(.69f,3.71f,-1.65f));
+            }
+            if(tier==4)for(int j=-4;j<=4;j++)Bar(light,new(2.17f,3.893f,.234f*j),new(.231f,.164f,.19f));
+            var tubing=new FarmCraft();
+            for(int sign=-1;sign<=1;sign+=2)
+            {
+                int s=sign;
+                tubing.Tube(16,t=>new Vector3(s*1.59f,2.05f+.39f*Mathf.Sin(3.14159f*t),1.82f*t+.24f),.041f,Vector3.right);
+                tubing.Tube(20,t=>new Vector3(s*1.3f,1.32f+.7f*t,2.31f+.78f*t*t),.062f,Vector3.right);
+            }
+            var rails=tubing.Bake("Safety rails");owned.Add(rails);FarmCraft.Mount(transform,rails,chrome,default);
+            var screw=FarmCraft.Auger(half);owned.Add(screw);
+            FarmCraft.Mount(transform,screw,dark,new(0,.884f,2.836f));
+            Batch(shell);
+            var rotor=new GameObject("Pickup reel").transform;
+            rotor.SetParent(transform,false);
+            rotor.localPosition=new(0,1.16f,3.775f);
+            RoundedPart(rotor,"Hub",Vector3.zero,new(2*half,.22f,.22f),yellow);
+            for(int j=0;j<6;j++)
+            {
+                var q=Quaternion.Euler(60*j,0,0);
+                RoundedPart(rotor,"Slat",q*(Vector3.up*.59f),new(2*half,.09f,.09f),dark).localRotation=q;
+                for(int i=-2;i<=2;i++)
+                    RoundedPart(rotor,"Spoke",q*new Vector3(i*(half-.18f)*.5f,.31f,0),new(.076f,.63f,.073f),yellow).localRotation=q;
+                for(float x=-half+.2f;x<half;x+=.39f)
+                    RoundedPart(rotor,"Finger",q*new Vector3(x,.68f,0),new(.03f,.23f,.04f),chrome).localRotation=q;
+            }
+            Batch(rotor);
+        }
+
+        Transform[] Assemble(Material paint,bool loader,int tier=0)
         {
             if (!tyre)
             {
@@ -108,9 +190,11 @@ namespace SmokeYourHeartOut
             for (int side = -1; side <= 1; side += 2)
             {
                 float radius = rear ? .87f : .565f;
+                if(tier>0)radius=rear?.72f:1.02f;
                 Transform axle = new GameObject("Axle").transform;
                 axle.SetParent(transform,false);
                 axle.localPosition = new Vector3(side * (rear ? .956f : .867f), radius, rear ? -.77f : 1.485f);
+                if(tier>0)axle.localPosition=new(side*1.23f,radius,rear?-1.88f:1.14f);
                 axle.localScale = Vector3.one * radius;
                 wheels.Add(axle);
                 Part(axle,"Tread",tread,rubber,Vector3.zero,Vector3.one);
@@ -126,6 +210,7 @@ namespace SmokeYourHeartOut
                 Batch(axle);
             }
 
+            if(tier>0){Harvester(tier,paint,iron,glass,silver,cream,lamp);return wheels.ToArray();}
             // Coachwork profiles run rear to front on X. The tractor drives along +Z.
             var body=new GameObject("Castings").transform;
             body.SetParent(transform,false);

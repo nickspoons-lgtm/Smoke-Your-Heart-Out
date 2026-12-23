@@ -282,6 +282,17 @@ namespace SmokeYourHeartOut
             }
             switch (_kind)
             {
+                case 20:
+                    Disc(50,50,46,Ink);Disc(50,50,41,new Color32(175,213,63,255));
+                    foreach(int sign in new[]{-1,1})
+                    {
+                        Stroke(50+sign*26,68,50+sign*12,61,5,Ink);
+                        Stroke(50+sign*12,61,50+sign*25,56,5,Ink);
+                        Disc(50+sign*26,46,6,new Color32(100,163,65,255));
+                    }
+                    for(int j=0;j<8;j++)Stroke(30+j*5,33+4*Mathf.Sin(j*1.3f),35+j*5,33+4*Mathf.Sin((j+1)*1.3f),5,Ink);
+                    Taper(80,62,7,85,0,Glass,Palette.Sky);Disc(80,62,7,Glass);
+                    break;
                 case 19:
                     Tube(14,30,86,70,22,Palette.Gold);
                     for(int j=0;j<=6;j++)

@@ -421,7 +421,7 @@ namespace SmokeYourHeartOut
             }
         }
 
-        private static void AddBudCluster(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 center, float size)
+        internal static void AddBudCluster(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 center, float size)
         {
             size *= .625f;
             AddBud(v, n, uv, t, center, size);

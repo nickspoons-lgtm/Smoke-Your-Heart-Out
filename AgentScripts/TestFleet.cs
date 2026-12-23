@@ -1,0 +1,24 @@
+using SmokeYourHeartOut;
+using UnityEngine;
+if(!SaveSystem.PreviewOnly)throw new System.Exception("Preview only");
+var g=GameManager.Instance;
+var d=g.Data;
+if(!g.Paused || g.Player.enabled || d.fleet!=0)throw new System.Exception("Fresh preview only");
+g.Player.GetComponent<CharacterController>().enabled=false;
+g.Player.transform.position=new Vector3(-51.62f,.08f,-18.4f);
+g.HUD.SetShop(true);
+if(g.DisplaySide!=8 || !g.HUD.ShopOpen)throw new System.Exception("Silo");
+d.vibes=2000000;d.smoked=210000;
+g.Notify();
+System.Action<string> click=label=>GameObject.Find(label).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+click("Accessories");
+g.BuyUpgrade(UpgradeType.Fleet);
+if(d.fleet!=0)throw new System.Exception("No bin");
+click("Main catalog");
+click("Buy display item");
+click("Accessories");
+for(int i=0;i<3;i++)click("Buy display item");
+g.HUD.SetShop(false);
+if(d.fleet!=3 || d.silo!=1)throw new System.Exception("Purchase "+d.fleet+" "+d.silo);
+g.SetPaused(false);
+"Fleet deployed"

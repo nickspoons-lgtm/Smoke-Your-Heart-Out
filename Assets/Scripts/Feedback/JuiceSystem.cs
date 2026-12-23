@@ -344,6 +344,20 @@ namespace SmokeYourHeartOut
             return system;
         }
 
+        public void WheelClick()
+        {
+            if(!_tones.TryGetValue(1570,out var click))
+                _tones[1570]=click=CreateTone(1570,.027f);
+            _sfxSource.pitch=Random.Range(.85f,1.04f);
+            _sfxSource.PlayOneShot(click,.21f);
+        }
+        public void RobotChirp(int id)=>StartCoroutine(Chirp(id));
+        System.Collections.IEnumerator Chirp(int id)
+        {
+            PlayTone(610+id*50,.081f);
+            yield return new WaitForSeconds(.11f);
+            PlayTone(920+id*60,.12f);
+        }
         public void Doorbell()=>StartCoroutine(CoffeeChime());
         System.Collections.IEnumerator CoffeeChime()
         {

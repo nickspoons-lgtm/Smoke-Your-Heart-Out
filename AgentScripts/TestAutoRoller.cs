@@ -6,12 +6,12 @@ var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlag
 var buttons=(UnityEngine.UI.Button[])g.HUD.GetType().GetField("_upgradeButtons",flags).GetValue(g.HUD);
 var tick=g.GetType().GetMethod("AdvanceRoller",flags);
 System.Action<float> advance=t=>tick.Invoke(g,new object[]{t});
-d.vibes=1000000;
+d.vibes=10000000;d.smoked=4200;
 d.harvestCrate=2;
 d.bud=15;
 g.HUD.SetShop(false);g.Player.transform.position=new UnityEngine.Vector3(-33f,.1f,-12.12f);g.Player.transform.rotation=UnityEngine.Quaternion.Euler(0,180,0);g.Player.View.localRotation=UnityEngine.Quaternion.identity;g.HUD.SetShop(true);
 UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
-if(d.autoRoller!=1 || d.vibes!=999400)throw new System.Exception("Purchase");
+if(d.autoRoller!=1 || d.vibes!=9991600)throw new System.Exception("Purchase");
 g.HUD.SetShop(false);g.SetPaused(true);g.Player.transform.position=UnityEngine.Vector3.zero;
 advance(7);
 g.ServiceRoller(false);
@@ -59,5 +59,5 @@ if(d.joints!=3 || d.trayGold!=1 || d.goldenBud!=0)throw new System.Exception("Fu
 d.jointCase=d.harvestCrate=8;
 d.bud=5000;
 advance(.36f);
-if(d.goldenJoints!=1 || d.joints!=2051 || d.hopper!=2952 || UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().interactable)throw new System.Exception("Final batch");
+if(d.goldenJoints!=1 || d.joints!=4203 || d.hopper!=800 || UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().interactable)throw new System.Exception("Final batch");
 "All eight roller levels, manual transfers, limits, storage save and both automatic transfers passed"

@@ -9,6 +9,7 @@ namespace SmokeYourHeartOut
         private const int Columns = FarmWorld.PlantsPerRow;
         private const int MaxVisiblePlants = 32768;
         public const int GoldenPlantValue = 1000;
+        public const int GoldenVibes = 100000;
         private const float DetailedDrawDistance = 53f;
         internal const float TransitionWidth = 25f;
 
@@ -34,7 +35,17 @@ namespace SmokeYourHeartOut
         private readonly Material[] _goldMaterials = new Material[3];
         private readonly Vector4[] _visiblePlants = new Vector4[MaxVisiblePlants];
         private readonly Vector4[] _visibleGoldenPlants = new Vector4[5];
-        private Vector4[] _plantData;
+        // Store only the harvest bits. A Vector4 per plot would take 672 MB.
+        public sealed class PlantGrid
+        {
+            readonly FarmWorld world;
+            public PlantGrid(FarmWorld world) => this.world=world;
+            public int Length => TotalPlants;
+            public Vector4 this[int index] => new(
+                (index%Columns-(Columns-1)*.5f)*SpacingX,.11f,
+                FarmWorld.RowStart+index/Columns*SpacingZ,world.IsHarvested(index)?0f:1f);
+        }
+        private PlantGrid _plantData;
         private CanopyLight _canopy;
         private DistantRows _distance;
         internal DistantRows Survey => _distance;
@@ -83,24 +94,13 @@ namespace SmokeYourHeartOut
                 };
                 _goldMaterials[subMesh].CopyPropertiesFromMaterial(originals[subMesh]);
                 _goldMaterials[subMesh].SetFloat("_PlantPart", subMesh);
-                _goldMaterials[subMesh].SetColor("_Color", subMesh == 0 ? new Color(.62f, .24f, .035f) : subMesh == 1 ? new Color(1f, .58f, .035f) : new Color(1f, .91f, .2f));
-                _goldMaterials[subMesh].SetFloat("_GoldMode", 1f);
+                _goldMaterials[subMesh].SetFloat("_GoldMode", subMesh==2?1f:0f);
             }
 
-            _plantData = new Vector4[TotalPlants];
-            _rows = Mathf.CeilToInt(TotalPlants / (float)Columns);
+            _plantData = new PlantGrid(_world);
+            _rows = FarmWorld.CropRows;
             _startZ = FarmWorld.RowStart;
-            for (int index = 0; index < TotalPlants; index++)
-            {
-                int row = index / Columns;
-                int column = index - row * Columns;
-                float x = (column - (Columns - 1) * .5f) * SpacingX;
-                float z = _startZ + row * SpacingZ;
-                float scale = _world != null && _world.IsHarvested(index) ? 0f : 1f;
-                _plantData[index] = new Vector4(x, .11f, z, scale);
-            }
-
-            _distance = new DistantRows(_plantData,DetailedDrawDistance);
+            _distance = new DistantRows(_world,DetailedDrawDistance);
             _visiblePlantBuffer = new ComputeBuffer(MaxVisiblePlants, sizeof(float) * 4, ComputeBufferType.Structured);
             _visibleGoldenBuffer = new ComputeBuffer(5, sizeof(float) * 4, ComputeBufferType.Structured);
             for (int subMesh = 0; subMesh < _materials.Length; subMesh++)
@@ -202,7 +202,7 @@ namespace SmokeYourHeartOut
             {
                 int localIndex = row * Columns + column;
                 if (localIndex >= TotalPlants || _plantData[localIndex].w <= 0f) continue;
-                Vector3 plantPosition = new(_plantData[localIndex].x, _plantData[localIndex].y, _plantData[localIndex].z);
+                Vector3 plantPosition = _plantData[localIndex];
                 if(localIndex==target)continue;
                 var delta=plantPosition-position;
                 float distance=delta.sqrMagnitude;
@@ -231,8 +231,6 @@ namespace SmokeYourHeartOut
                 _activeFolds = Mathf.Min(_activeFolds+1,_folds.Length);
                 _distance.Cut(index);
                 _canopy.Remove(plant);
-                plant.w = 0f;
-                _plantData[index] = plant;
                 _world.MarkHarvested(index);
                 var coop=GameManager.Instance.Coop;
                 if(coop)coop.TrackCut(index);
@@ -249,8 +247,6 @@ namespace SmokeYourHeartOut
             if(plant.w<=0)return;
             _distance.Cut(index);
             _canopy.Remove(plant);
-            plant.w=0;
-            _plantData[index]=plant;
             _visibleSetDirty=true;
         }
         private void LateUpdate()
@@ -265,7 +261,7 @@ namespace SmokeYourHeartOut
                 _lastViewProjection = viewProjection;
                 GeometryUtility.CalculateFrustumPlanes(viewProjection, _planes);
                 RebuildVisibleSet(camera.transform.position);
-                _distance.Cull(_planes,_plantData);
+                _distance.Cull(_planes,_plantData,camera);
             }
             else if (_activeFolds>0 && Time.deltaTime>0f)
             {

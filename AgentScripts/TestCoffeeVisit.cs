@@ -10,9 +10,9 @@ d.smoked=0;
 d.personalSmoked=3500000;
 if(g.EveningMinute!=0)throw new System.Exception("Clock must use team progress");
 d.eyeDrops=d.carrotRow=false; d.coffeeVisit=1;
-d.vibes=200;
+d.vibes=200000;
 g.BuyCoffeeSupply(true);
-if(d.carrotRow || d.vibes!=200)throw new System.Exception("Remote purchase");
+if(d.carrotRow || d.vibes!=200000)throw new System.Exception("Remote purchase");
 g.Player.transform.position=g.World.Shop.Ledger+new UnityEngine.Vector3(0,-1.08f,1.8f);
 g.Player.View.LookAt(g.World.Shop.Ledger);
 d.vibes=44;g.HUD.SetShop(true);
@@ -20,14 +20,14 @@ var buttons=(UnityEngine.UI.Button[])g.HUD.GetType().GetField("_upgradeButtons",
 if(!g.HUD.ShopOpen || buttons[16].interactable || buttons[17].interactable)throw new System.Exception("Prices");
 g.BuyCoffeeSupply(false);
 if(d.eyeDrops || d.vibes!=44)throw new System.Exception("Overdraft");
-d.vibes=200;g.HUD.SetShop(false);g.HUD.SetShop(true);
+d.vibes=200000;g.HUD.SetShop(false);g.HUD.SetShop(true);
 foreach(int i in new[]{17,16})
 {
     if(!buttons[i].interactable)throw new System.Exception("Locked");
     buttons[i].onClick.Invoke();
     g.BuyCoffeeSupply(i==17);
 }
-if(!d.eyeDrops || !d.carrotRow || d.vibes!=65)throw new System.Exception("Payment");
+if(!d.eyeDrops || !d.carrotRow || d.vibes!=65000)throw new System.Exception("Payment");
 g.HUD.SetShop(false);g.SetPaused(true);
 int lo=0,hi=SmokeYourHeartOut.GameData.Goal;
 while(hi-lo>1){d.smoked=(lo+hi)/2;if(g.EveningMinute>=60)hi=d.smoked;else lo=d.smoked;}

@@ -5,12 +5,12 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class GameHUD
     {
-        static readonly string[] StationNames={"","Field tools","Auto roller","Press","Truck","Tractor","Bong","Dab rig"};
-        static readonly int[] MainOffer={-1,2,13,4,12,6,3,5};
-        static int SecondOffer(int id)=>id==4?14:id==3?15:-1;
+        static readonly string[] StationNames={"","Field tools","Auto roller","Press","Truck","Tractor","Bong","Dab rig","Silo","Jetpack"};
+        static readonly int[] MainOffer={-1,2,13,4,12,6,3,5,21,22};
+        static int SecondOffer(int id)=>id==8?20:id==5?19:id==4?14:id==3?15:-1;
         static int Dealer(int item,GameManager game)=>item switch
         {
-            2=>1,13=>2,4 or 15=>3,12 or 14=>4,6=>5,3=>6,5=>7,_=>0
+            2=>1,13=>2,4 or 15=>3,12 or 14=>4,22=>9,20 or 21=>8,6 or 19=>5,3=>6,5=>7,_=>0
         };
         int _side, _selectedOffer;
         FieldIllustration _catalogArt;
@@ -109,7 +109,7 @@ namespace SmokeYourHeartOut
             var type=Product(item);
             int level=game.UpgradeLevel(type),max=GameManager.MaxLevel(type);
             int alt=SecondOffer(_side);
-            _offer.text=StationNames[_side];
+            _offer.text=item==20?"Robots":item==19?"Combine":StationNames[_side];
             _catalogArt.DisplayProduct(Symbols[item]);
             _mainPage.gameObject.SetActive(alt>=0);
             _catalogKind.gameObject.SetActive(alt<0);
@@ -124,10 +124,10 @@ namespace SmokeYourHeartOut
             float rowTop=.77f;
             if(max==1)rowTop=.62f;
             _wallet.text=$"{d.vibes:N0} vibes";
-            _mainPage.GetComponentInChildren<Text>().text=_side==4?"Truck & cutter":_side==3?"Barn press":"Equipment   /   Prices";
+            _mainPage.GetComponentInChildren<Text>().text=_side==8?"Silo":_side==5?"Tractor":_side==4?"Truck & cutter":_side==3?"Barn press":"Equipment   /   Prices";
             _mainPage.image.color=item==alt?Palette.Cream:Ochre;
             _secondPage.gameObject.SetActive(alt>=0);
-            _secondPage.GetComponentInChildren<Text>().text=_side==4?"Tires   /   Traction":"Pocket press";
+            _secondPage.GetComponentInChildren<Text>().text=_side==8?"Robot fleet":_side==5?"Combine":_side==4?"Tires   /   Traction":"Pocket press";
             _secondPage.image.color=item==alt?Ochre:Palette.Cream;
             for(int i=0;i<8;i++)
             {
@@ -147,12 +147,17 @@ namespace SmokeYourHeartOut
                     i%2==0?new Color32(226,203,163,130):Color.clear;
                 tierNames[i].text=item switch
                 {
+                    22=>$"Jetpack {rank+1}",20=>$"Robot {rank+1}",21=>$"Bin {rank+1}",
+                    19=>new[]{"Combine","Wide reel","Turbo feed","Overdrive"}[rank],
                     12=>rank==0?"Pickup":$"Cutter {rank}",
                     14=>new[]{"All terrain","Deep tread","Mud tires","Field grip"}[rank],
                     13=>rank==6?"Auto load":rank==7?"Auto collect":$"Roller {rank+1}",
                     15=>"Portable",_=>rank==0?"Base model":$"Level {rank+1}"
                 };
-                tierDetails[i].text=item==13?$"{GameManager.AutoBatch(rank+1):N0} / {GameManager.AutoInterval(rank+1):0.##}s    {GameManager.BinSize(rank+1):N0} slots":
+                tierDetails[i].text=item==22?FlightStand.Modes[rank]:item==20?$"{SiloFleet.Load(rank+1):N0} each   /   {SiloFleet.Speed(rank+1)} m/s":
+                    item==21?$"{SiloFleet.Capacity(rank+1):N0} bud":
+                    item==19?$"{GameManager.TractorBatch(7+rank):N0} plants / {GameManager.TractorInterval(7+rank):0.###} s":
+                    item==13?$"{GameManager.AutoBatch(rank+1):N0} / {GameManager.AutoInterval(rank+1):0.##}s    {GameManager.BinSize(rank+1):N0} slots":
                     Benefit(type,rank,max);
                 tierCosts[i].text=rank<level?"Owned":$"{GameManager.PriceAt(type,rank):N0}";
             }
@@ -161,18 +166,17 @@ namespace SmokeYourHeartOut
                 3=>"2   /   Hold right mouse. Each loose bud earns 1 vibe.",
                 4=>"Hold E at this table. Upgrades also improve the pocket press.",
                 5=>"3   /   Hold right mouse. Each concentrate earns 3 vibes.",
-                6=>"Harvests automatically while your crate has space.",
+                22=>"Space twice to jump. Hold from level 2. Recharge on ground for 1 s.",
+                20=>"Match each robot to a silo tier. Every robot gains speed and cargo space.",
+                21=>$"Stored   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}     E collect   /   Shift E store",
+                19=>"Replaces a fully upgraded tractor. Each tier widens the cut and boosts speed.",
+                6=>"Follows planted rows. Stops when your crate fills.",
                 12=>"G to drive. Hold E to cut with a rear cutter.",
                 13=>"X loads and Z collects. V pauses the machine.",
                 14=>"Improves braking and cornering in clear weather and rain.",
                 _=>"Hold 4 in the field. Shares the barn press batch size."
             };
-            string prerequisite=item switch
-            {
-                14 when d.truck==0=>"Buy the pickup first.",
-                5 or 15 when d.press==0=>"Buy the barn press first.",
-                _=>""
-            };
+            string prerequisite=game.DeviceRequirement(type);
             int cost=GameManager.PriceAt(type,Mathf.Min(level,max-1));
             bool done=level>=max;
             _status.text=done?"Fully upgraded":prerequisite!=""?prerequisite:d.vibes<cost?$"Need {cost-d.vibes:N0} more vibes":

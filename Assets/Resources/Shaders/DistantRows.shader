@@ -18,7 +18,6 @@ Shader "SmokeYourHeartOut/DistantRows"
             StructuredBuffer<uint> _Living;
             StructuredBuffer<float4> _Tiles;
             float4 _Grid, _Layout;
-            float _GoldenIndices[5];
             sampler2D _MainTex;
             half _FarmRain;
             struct Output
@@ -37,7 +36,7 @@ Shader "SmokeYourHeartOut/DistantRows"
                 float4 baseCell=_Tiles[tile];
                 uint cell=vertex/6;
                 uint2 offset=uint2(cell%(uint)_Layout.y,cell/(uint)_Layout.y);
-                uint index=(uint)baseCell.z+offset.x+offset.y*(uint)_Layout.x;
+                uint index=(uint)baseCell.z*(uint)_Layout.y+offset.x+offset.y*(uint)_Layout.x;
                 float2 root=baseCell.xy+float2(offset)*_Grid.xy;
                 float2 ray=root-_WorldSpaceCameraPos.xz;
                 float range2=dot(ray,ray);
@@ -65,9 +64,7 @@ Shader "SmokeYourHeartOut/DistantRows"
                 float elevation=smoothstep(.08,.44,(_WorldSpaceCameraPos.y-center.y)/distanceXZ);
                 o.uv=(float2(frame & 3u,frame >> 2)+uv)*.25;
                 o.other=(float2(next & 3u,next >> 2)+uv)*.25;
-                float gold=0;
-                [unroll] for(int n=0;n<5;n++) gold+=(_GoldenIndices[n]==(int)index)?1:0;
-                o.detail=float4(distanceXZ,gold,frac(sector),elevation);
+                o.detail=float4(distanceXZ,0,frac(sector),elevation);
                 o.world=world;
                 o.pos=UnityWorldToClipPos(world);
                 UNITY_TRANSFER_FOG(o,o.pos);
@@ -90,7 +87,6 @@ Shader "SmokeYourHeartOut/DistantRows"
                 clip(sampleColor.a-lerp(.128,.062,smoothstep(35,165,i.detail.x)));
                 half3 rgb=sampleColor.rgb/max(sampleColor.a,.015);
                 rgb*=half3(.94,1.01,1.02)*FieldLight(i.world,_FarmRain);
-                rgb=lerp(rgb,half3(.98,.69,.08),i.detail.y);
                 rgb*=1-.21*_FarmRain;
                 half4 result=half4(rgb,1);
                 UNITY_APPLY_FOG(i.fogCoord,result);

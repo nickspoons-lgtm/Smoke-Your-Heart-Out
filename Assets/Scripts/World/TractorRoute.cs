@@ -2,57 +2,128 @@ using UnityEngine;
 
 namespace SmokeYourHeartOut
 {
-    // Distance along the crop rows, with a semicircle connecting adjacent passes.
-    // The tractor's visual faces the local -Z axis of the controller.
+    // The harvested bitset is monotonic. Each edge moves inward at most once
+    // per plant for the lifetime of the farm, including truck and co-op cuts.
     public sealed class TractorRoute
     {
         public const float Edge=(FarmWorld.PlantsPerRow-1)*MillionPlantFieldRenderer.SpacingX*.5f-1.1f;
         public const float Last=FarmWorld.RowStart+(FarmWorld.CropRows-1)*MillionPlantFieldRenderer.SpacingZ;
-        int direction=1, advance=1;
-        float origin, radius, angle, destination;
-        public bool Turning => radius>0;
-        public float Curvature => Turning ? -direction*advance/radius : 0;
-        public float Heading { get; private set; }=-90;
-        public Vector3 Position { get; private set; }=new(-23.5f,.02f,FarmWorld.RowStart);
+        const int Rows=FarmWorld.CropRows, Columns=FarmWorld.PlantsPerRow;
+        const float Width=MillionPlantFieldRenderer.SpacingX, Depth=MillionPlantFieldRenderer.SpacingZ;
+        readonly int[] left=new int[Rows],right=new int[Rows];
+        readonly System.Func<int,bool> cut;
+        int lane,lanes,step,advance=1,direction=1;
+        float end,turnX,turnZ,turnDistance,turnLength,bend,across;
+        bool ready,waiting;
+        public Vector3 Position {get;private set;}=new(-23.5f,.02f,FarmWorld.RowStart);
+        public float Heading {get;private set;}=-90;
+        public float Curvature {get;private set;}
+        public bool Turning=>turnLength>0;
+        public bool Done {get;private set;}
+        public bool Waiting=>waiting || Done;
 
-        public void Move(float distance,int level)
+        public TractorRoute(System.Func<int,bool> harvested)
         {
-            Vector3 p=Position;
-            if (!Turning)
+            cut=harvested;
+            for(int i=0;i<Rows;i++)right[i]=Columns-1;
+        }
+
+        float Center(int band)
+        {
+            int start=band*step;
+            return FarmWorld.RowStart+(start+Mathf.Min(Rows,start+step)-1)*.5f*Depth;
+        }
+        bool Limits(int band,out float lo,out float hi)
+        {
+            int a=Columns,b=-1;
+            for(int r=band*step;r<Mathf.Min(Rows,(band+1)*step);r++)
             {
-                p.x=Mathf.MoveTowards(p.x,direction*Edge,distance);
-                if (p.x==direction*Edge)
+                int start=r*Columns;
+                while(left[r]<=right[r] && cut(start+left[r]))left[r]++;
+                while(right[r]>=left[r] && cut(start+right[r]))right[r]--;
+                if(left[r]>right[r])continue;
+                a=Mathf.Min(a,left[r]);b=Mathf.Max(b,right[r]);
+            }
+            lo=(a-(Columns-1)*.5f)*Width;
+            hi=(b-(Columns-1)*.5f)*Width;
+            return a<=b;
+        }
+
+        public void Plan(int level)
+        {
+            if(Done || Turning)return;
+            float reach=GameManager.TractorRange(level);
+            // Bound pass width by the actual cutting radius. Never skip an edge row.
+            int span=Mathf.FloorToInt(reach*1.45f/Depth);
+            if(!ready)
+            {
+                step=span;lanes=(Rows+step-1)/step;
+                for(int band=0;band<lanes;band++)
                 {
-                    origin=p.z;
-                    float boundary=advance>0 ? Last : FarmWorld.RowStart;
-                    float remaining=Mathf.Abs(boundary-origin);
-                    // Spread any fractional final swath over the remaining passes.
-                    float width=Mathf.Clamp(GameManager.TractorRange(level)*1.45f,6,level<=4?11:21);
-                    int passes=Mathf.Max(1,Mathf.RoundToInt(remaining/width));
-                    // A changed reach must still overlap the previous swath.
-                    passes=Mathf.Max(passes,Mathf.CeilToInt(remaining/(1.95f*GameManager.TractorRange(level))));
-                    destination=passes==1 ? boundary : origin+advance*(remaining/passes);
-                    radius=Mathf.Abs(destination-origin)*.5f;
-                    angle=0;
+                    if(!Limits(band,out float a,out float b))continue;
+                    Position=new(a,.02f,Center(band));
+                    ready=true;
+                    lane=band;
+                    break;
                 }
             }
-            else
+            if(Limits(lane,out float low,out float high))
             {
-                angle=Mathf.Min(Mathf.PI,angle+distance/radius);
-                p.x=direction*(Edge+Mathf.Sin(angle)*radius);
-                p.z=origin+advance*radius*(1-Mathf.Cos(angle));
-                Heading=-direction*(90+advance*angle*Mathf.Rad2Deg);
-                if (angle==Mathf.PI)
-                {
-                    p.x=direction*Edge;
-                    p.z=destination;
-                    direction=-direction;
-                    Heading=-direction*90;
-                    radius=0;
-                    if (p.z==Last || p.z==FarmWorld.RowStart) advance=-advance;
-                }
+                end=direction>0?high:low;
+                float trailing=direction>0?low:high;
+                float ahead=(end-Position.x)*direction;
+                // Do not outrun the cutter at low tiers or leave islands behind.
+                waiting=ahead<=.02f || (Position.x-trailing)*direction>=reach*.45f;
+                return;
             }
-            Position=p;
+            for(int pass=0;pass<2;pass++)
+            {
+                for(int next=lane+advance;next>=0 && next<lanes;next+=advance)
+                    if(Limits(next,out float first,out float last))
+                    {
+                        // Approach the next lane from outside its standing edge.
+                        end=direction>0?last:first;
+                        if((end-Position.x)*direction>.02f){waiting=false;return;}
+                        BeginTurn(next);return;
+                    }
+                advance=-advance;
+            }
+            Done=true;
+        }
+
+        void BeginTurn(int next)
+        {
+            waiting=false;
+            turnDistance=0;turnX=Position.x;turnZ=Position.z;
+            lane=next;
+            float delta=Center(next)-turnZ;
+            advance=delta>=0?1:-1;
+            bend=Mathf.Min(3.8f,Mathf.Abs(delta)*.5f);
+            across=Mathf.Max(0,Mathf.Abs(delta)-2*bend);
+            turnLength=Mathf.PI*bend+across;
+        }
+
+        public void Move(float distance)
+        {
+            if(Waiting || !ready)return;
+            if(!Turning)
+            {
+                Position=new(Mathf.MoveTowards(Position.x,end,distance),.02f,Position.z);
+                return;
+            }
+            turnDistance=Mathf.Min(turnLength,turnDistance+distance);
+            float straight=Mathf.Clamp(turnDistance-bend*Mathf.PI*.5f,0,across);
+            float angle=(turnDistance-straight)/bend;
+            Position=new(turnX+direction*bend*Mathf.Sin(angle),.02f,
+                turnZ+advance*(straight+bend*(1-Mathf.Cos(angle))));
+            Curvature=straight>0 && straight<across?0:-direction*advance/bend;
+            Heading=-direction*(90+advance*angle*Mathf.Rad2Deg);
+            if(turnDistance>=turnLength)
+            {
+                Position=new(turnX,.02f,Center(lane));
+                direction=-direction;Heading=-direction*90;
+                turnLength=Curvature=0;waiting=true;
+            }
         }
     }
 }
