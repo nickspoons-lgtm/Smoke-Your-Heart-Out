@@ -12,7 +12,8 @@ namespace SmokeYourHeartOut
         Transform head,torso;
         public Transform Grip {get;private set;}
         Vector3 last;
-        float step,motion,clock;
+        bool attendant;
+        float step,motion,clock,gaze;
         const float Tau=PI*2;
 
         static Transform Joint(Transform parent,string label,Vector3 position)
@@ -23,11 +24,12 @@ namespace SmokeYourHeartOut
             return t;
         }
 
-        public static Transform Create(Transform parent,bool host)
+        public static Transform Create(Transform parent,bool host,bool clerk=false)
         {
             var root=Joint(parent,host?"Host":"Farmhand",default);
             root.gameObject.SetActive(false);
             var actor=root.gameObject.AddComponent<Farmhand>();
+            actor.attendant=clerk;
             actor.Outfit(host);
             return root;
         }
@@ -53,8 +55,8 @@ namespace SmokeYourHeartOut
             {
                 var m=FarmWorld.Mat(c,sheen);resources.Add(m);return m;
             }
-            var shirt=Dye(host?new(.83f,.24f,.083f):new(.073f,.53f,.417f),true);
-            var denim=Dye(host?new(.127f,.281f,.414f):new(.172f,.224f,.278f));
+            var shirt=Dye(attendant?new Color(.96f,.65f,.23f):host?new(.83f,.24f,.083f):new(.073f,.53f,.417f),true);
+            var denim=Dye(attendant?new Color(.05f,.31f,.233f):host?new(.127f,.281f,.414f):new(.172f,.224f,.278f));
             var skin=Tint(host?new(.78f,.462f,.261f):new(.59f,.307f,.179f));
             var hair=Tint(host?new(.254f,.093f,.039f):new(.115f,.057f,.048f));
             var boot=Tint(new(.305f,.14f,.059f));
@@ -154,16 +156,27 @@ namespace SmokeYourHeartOut
             Piece(head,ink).Tube(14,v=>new(.106f*(v-.5f),-.127f+.016f*Pow(2*v-1,2),.189f),.006f,Vector3.forward);
             var hat=Joint(head,"Field hat",new(0,.132f,-.014f));
             hat.localRotation=Quaternion.Euler(-5,0,host?-4:5);
-            Piece(hat,straw).Skin(56,8,(u,v)=>{
-                float a=u*Tau;
-                float r=.235f+.125f*Sin(v*PI);
-                return new(r*Sin(a),.009f*Cos(v*PI)-.022f*Cos(2*a)*Sin(v*PI),r*Cos(a));
-            },true);
-            Form(hat,straw,new(-.015f,.249f,.245f,0),new(.045f,.233f,.232f,0),new(.142f,.203f,.211f,0),
-                new(.172f,.17f,.173f,0),new(.175f,.138f,.152f,0),new(.135f,0,0,0));
-            Form(hat,boot,new(.011f,.25f,.246f,0),new(.06f,.237f,.235f,0));
-            Piece(hat,boot).Tube(56,t=>new(.36f*Sin(Tau*t),-.022f*Cos(2*Tau*t),.36f*Cos(Tau*t)),.006f,Vector3.up);
-            Oval(hat,brass,new(.052f,.036f,.239f),Vector3.one*.018f);
+            if(attendant)
+            {
+                Form(hat,denim,new(-.02f,.24f,.236f,0),new(.071f,.226f,.22f,0),
+                    new(.13f,.17f,.166f,0),new(.164f,.065f,.063f,0),new(.165f,0,0,0));
+                Oval(hat,boot,new(0,-.016f,.21f),new(.222f,.017f,.158f));
+                Oval(hat,brass,new(0,.055f,.225f),new(.049f,.039f,.012f));
+                Oval(hat,brass,new(0,.166f,0),Vector3.one*.022f);
+            }
+            else
+            {
+                Piece(hat,straw).Skin(56,8,(u,v)=>{
+                    float a=u*Tau;
+                    float r=.235f+.125f*Sin(v*PI);
+                    return new(r*Sin(a),.009f*Cos(v*PI)-.022f*Cos(2*a)*Sin(v*PI),r*Cos(a));
+                },true);
+                Form(hat,straw,new(-.015f,.249f,.245f,0),new(.045f,.233f,.232f,0),new(.142f,.203f,.211f,0),
+                    new(.172f,.17f,.173f,0),new(.175f,.138f,.152f,0),new(.135f,0,0,0));
+                Form(hat,boot,new(.011f,.25f,.246f,0),new(.06f,.237f,.235f,0));
+                Piece(hat,boot).Tube(56,t=>new(.36f*Sin(Tau*t),-.022f*Cos(2*Tau*t),.36f*Cos(Tau*t)),.006f,Vector3.up);
+                Oval(hat,brass,new(.052f,.036f,.239f),Vector3.one*.018f);
+            }
             foreach(var piece in pieces)
             {
                 var mesh=piece.Value.Bake("Orchard clothing");
@@ -219,6 +232,18 @@ namespace SmokeYourHeartOut
                 shoulders[i].localRotation=Quaternion.Euler(-angle*.75f+6,0,(i*2-1)*10);
                 elbows[i].localRotation=Quaternion.Euler(-14-motion*8-angle*.23f,0,0);
                 eyes[i].localScale=new(1,Max(.065f,blink),1);
+            }
+            if(attendant && GameManager.Instance?.Player?.View is Transform view)
+            {
+                Vector3 visitor=transform.InverseTransformPoint(view.position);
+                float yaw=visitor.z>0 && visitor.sqrMagnitude<40?Clamp(Atan2(visitor.x,visitor.z)*Rad2Deg,-48,48):0;
+                gaze=MoveTowardsAngle(gaze,yaw,dt*84);
+                head.localRotation=Quaternion.Euler(4+3*Sin(clock*2),gaze,2);
+                for(int i=0;i<2;i++)
+                {
+                    shoulders[i].localRotation=Quaternion.Euler(-24,0,(i*2-1)*13);
+                    elbows[i].localRotation=Quaternion.Euler(-65+2*Sin(clock*2+i),0,0);
+                }
             }
             Grip.rotation=transform.rotation*Quaternion.Euler(7*motion*Sin(step-.55f),0,-3);
         }

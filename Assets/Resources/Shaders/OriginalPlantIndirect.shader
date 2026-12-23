@@ -243,7 +243,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             half3 skyLight=input.worldPos.y>100 ? half3(1,1,1) : FieldLight(input.worldPos,_FarmRain);
             output.Albedo*=skyLight;
             output.Emission*=skyLight;
-            output.Emission+=input.targeted*half3(.14,.21,.018)*(.55+.45*input.plantHeight);
+            output.Emission+=input.targeted*half3(.26,.34,.035)*(.72+.28*input.plantHeight);
             output.Alpha = 1;
         }
         ENDCG

@@ -6,9 +6,9 @@ namespace SmokeYourHeartOut
     public sealed partial class GameHUD
     {
         static readonly string[] Goods = { "Iron lungs", "Quick fingers", "Pitchfork", "Bong", "Farm press",
-            "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach", "Combine", "Robots", "Silo", "Jetpack", "Bacco tolerance" };
-        static readonly int[] Symbols = { 5, 0, 6, 1, 21, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19, 7, 6, 8, 12, 10 };
-        static readonly int[] CatalogOrder = { 0,1,7,8,Reach,9,11,10,Drops,Carrots,Tolerance };
+            "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach", "Combine", "Robots", "Silo", "Jetpack", "Bacco tolerance", "Clipper speed" };
+        static readonly int[] Symbols = { 5, 0, 6, 1, 21, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19, 7, 6, 8, 12, 10, 6 };
+        static readonly int[] CatalogOrder = { 0,1,7,8,Reach,Clipper,9,11,Tolerance,10,Drops,Carrots };
         static readonly Color Pine = new Color32(23,62,52,255);
         static readonly Color Umber = new Color32(98,59,39,255);
         static readonly Color Ochre = new Color32(255,192,68,255);
@@ -18,9 +18,9 @@ namespace SmokeYourHeartOut
         readonly LedgerInk[] _ranks=new LedgerInk[Goods.Length];
         readonly SupplyRow[] _entries=new SupplyRow[Goods.Length];
         readonly FieldIllustration[] _stockArt=new FieldIllustration[Goods.Length];
-        const int Packet=9, Ticket=10, Boost=11, Drops=16, Carrots=17, Reach=18, Tolerance=23;
+        const int Packet=9, Ticket=10, Boost=11, Drops=16, Carrots=17, Reach=18, Tolerance=23, Clipper=24;
         static bool IsVisitItem(int i)=>i==Drops || i==Carrots;
-        static UpgradeType Product(int i)=>i==Tolerance?UpgradeType.Tolerance:i==22?UpgradeType.Jetpack:i==20?UpgradeType.Fleet:i==21?UpgradeType.Silo:i==19?UpgradeType.Combine:i==Reach?UpgradeType.Reach:i==15?UpgradeType.PortablePress:i==Boost?UpgradeType.Tobacco:i==12?UpgradeType.Truck:i==13?UpgradeType.AutoRoller:i==14?UpgradeType.Traction:(UpgradeType)i;
+        static UpgradeType Product(int i)=>i==Clipper?UpgradeType.ClipperSpeed:i==Tolerance?UpgradeType.Tolerance:i==22?UpgradeType.Jetpack:i==20?UpgradeType.Fleet:i==21?UpgradeType.Silo:i==19?UpgradeType.Combine:i==Reach?UpgradeType.Reach:i==15?UpgradeType.PortablePress:i==Boost?UpgradeType.Tobacco:i==12?UpgradeType.Truck:i==13?UpgradeType.AutoRoller:i==14?UpgradeType.Traction:(UpgradeType)i;
         static int Price(GameManager game,int i)=>i==Drops?GameManager.DropsPrice:i==Carrots?GameManager.CarrotPrice:i==Ticket?GameManager.TicketPrice:
             i==Packet?GameManager.TobaccoPrice:game.UpgradeCost(Product(i));
         int _inspected=-1;
@@ -106,6 +106,7 @@ namespace SmokeYourHeartOut
             _costNote.text=max?"Fully upgraded":locked?(type==UpgradeType.Traction?"Buy the farm truck first":"Buy the farm press first"):
                 rest<0?$"{-rest:N0} more vibes needed":$"{rest:N0} vibes after purchase";
             if(i==Tolerance){_receipt.text=$"Bacco tolerance rises to {GameManager.StreakLimit(next)}. Rest 30s after the boost wears off to reset.";return;}
+            if(i==Clipper){_receipt.text="Cut faster with shears, forks and chainsaws. Hold E to keep cutting.";return;}
             if(i==Reach){_receipt.text="Cut farther away. Width and plants per swing stay the same.";return;}
             if(IsVisitItem(i))
             {
@@ -312,6 +313,7 @@ namespace SmokeYourHeartOut
                 UpgradeType.AutoRoller => $"{Change(GameManager.AutoBatch)} every {GameManager.AutoInterval(next):0.##} s",
                 UpgradeType.Traction => $"{Change(OrchardTruck.GripBonus)}% dry grip bonus",
                 UpgradeType.Truck => $"{OrchardTruck.TopSpeed(next)} km/h   ·   "+(next==1?"G to drive":$"{OrchardTruck.CutWidth(next)} m cutter"),
+                UpgradeType.ClipperSpeed => $"{GameManager.CutInterval(GameManager.Instance.Data.harvesting,owned):0.00} \u2192 {GameManager.CutInterval(GameManager.Instance.Data.harvesting,next):0.00} s per cut",
                 UpgradeType.Tolerance => $"{Change(GameManager.StreakLimit)} before nic sickness",
                 UpgradeType.Tobacco => $"{GameManager.BoostSeconds(owned)} s → {GameManager.BoostSeconds(next)} s per packet",
                 UpgradeType.Reach => $"{GameManager.Instance.HandReach:0.##} → {GameManager.HarvestRange(GameManager.Instance.Data.harvesting)+GameManager.ReachBonus(next):0.##} m",
@@ -365,10 +367,10 @@ namespace SmokeYourHeartOut
                 if(sold && _inspected==i)InspectSupply(-1);
                 _entries[i].gameObject.SetActive(!sold);
                 if(sold)continue;
-                bool personal=i==0 || i==1 || i==7 || i==8 || i==Reach || i==Tolerance;
+                bool personal=i==0 || i==1 || i==7 || i==8 || i==Reach || i==Clipper;
                 int row=personal?left++:right++;
-                bool fiveRows=personal || (game.CoffeePending && !game.Data.eyeDrops && !game.Data.carrotRow);
-                float height=personal?.103f:fiveRows?.124f:.155f;
+                int visits=game.CoffeePending?(game.Data.eyeDrops?0:1)+(game.Data.carrotRow?0:1):0;
+                float height=personal || visits==2?.103f:visits==1?.124f:.155f;
                 float x=personal?.036f:.529f,y=.76f-row*height;
                 SetRect((RectTransform)_entries[i].transform,new(x,y-height),new(x+.435f,y),default,default);
                 int cost=Price(game,i);

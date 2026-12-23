@@ -84,14 +84,21 @@ namespace SmokeYourHeartOut
                 post.localPosition=new(x,0,z);post.localRotation=Quaternion.Euler(0,yaw,0);
                 RoundedPart(post,"Cedar",new(0,.66f,0),new(.094f,1.32f,.094f),wood);
                 RoundedPart(post,"Iron shoe",new(0,.118f,0),new(.105f,.236f,.105f),roof);
-                RoundedPart(post,"Cedar back",new(0,1.124f,-.082f),new(1.68f,.402f,.088f),wood);
-                RoundedPart(post,"Paint",new(0,1.124f,-.13f),new(1.633f,.36f,.018f),teal);
-                Letter(post,"CHEEFAS SPOT",new(-.145f,1.124f,-.145f),1.177f,Palette.Cream);
-                var pointer=Group(post,"Arrow");pointer.localPosition=new(.621f,1.124f,-.151f);
-                pointer.localRotation=Quaternion.Euler(0,0,turn);
-                RoundedPart(pointer,"Shaft",default,new(.237f,.039f,.017f),cream);
-                for(int s=-1;s<=1;s+=2)
-                    RoundedPart(pointer,"Tip",new(.07f,s*.046f,0),new(.145f,.04f,.018f),cream).localRotation=Quaternion.Euler(0,0,-45*s);
+                void Face(Transform side,string message,int angle)
+                {
+                    RoundedPart(side,"Cedar back",new(0,1.124f,-.082f),new(1.68f,.402f,.088f),wood);
+                    RoundedPart(side,"Paint",new(0,1.124f,-.13f),new(1.633f,.36f,.018f),teal);
+                    Letter(side,message,new(-.145f,1.124f,-.145f),1.177f,Palette.Cream);
+                    var pointer=Group(side,"Arrow");pointer.localPosition=new(.621f,1.124f,-.151f);
+                    pointer.localRotation=Quaternion.Euler(0,0,angle);
+                    RoundedPart(pointer,"Shaft",default,new(.237f,.039f,.017f),cream);
+                    for(int s=-1;s<=1;s+=2)
+                        RoundedPart(pointer,"Tip",new(.07f,s*.046f,0),new(.145f,.04f,.018f),cream).localRotation=Quaternion.Euler(0,0,-45*s);
+                }
+                Face(post,"CHEEFAS SPOT",turn);
+                var back=Group(post,"Farm directions");
+                back.localRotation=Quaternion.Euler(0,180,0);
+                Face(back,"BACK TO THE FARM",90);
             }
 
             // Keep the forecourt clear. Set the timber steps into the existing dirt

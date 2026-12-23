@@ -310,14 +310,24 @@ namespace SmokeYourHeartOut
             Label("FARM SUPPLY",new(0,3.24f,-4.441f),4.66f);
             // Brass register, key banks, display and stacked account books.
             gold.Timber(new(-1.75f,1.25f,-.94f),new(.826f,.19f,.74f));
-            pine.Timber(new(-1.75f,1.459f,-1.068f),new(.734f,.417f,.458f));
-            ink.Timber(new(-1.75f,1.431f,-.714f),new(.683f,.08f,.36f),0,24);
+            pine.Timber(new(-1.75f,1.459f,-.812f),new(.734f,.417f,.458f));
+            ink.Timber(new(-1.75f,1.431f,-1.166f),new(.683f,.08f,.36f),0,-24);
             for(int i=0;i<8;i++)
                 for(int j=0;j<3;j++)
-                    cream.Timber(new(-2.038f+i*.08f,1.435f+j*.043f,-.619f-j*.09f),new(.054f,.045f,.054f));
-            gold.Timber(new(-1.75f,1.736f,-1.13f),new(.625f,.228f,.155f));
-            ink.Timber(new(-1.75f,1.736f,-1.044f),new(.564f,.181f,.042f));
-            Label("VIBES",new(-1.75f,1.736f,-1.014f),.458f);
+                    cream.Timber(new(-2.038f+i*.08f,1.435f+j*.043f,-1.261f+j*.09f),new(.054f,.045f,.054f));
+            gold.Timber(new(-1.75f,1.736f,-.75f),new(.625f,.228f,.155f));
+            ink.Timber(new(-1.75f,1.736f,-.664f),new(.564f,.181f,.042f));
+            Label("VIBES",new(-1.75f,1.736f,-.634f),.458f);
+            ink.Timber(new(-1.75f,1.736f,-.836f),new(.564f,.181f,.042f));
+            for(int vent=0;vent<9;vent++)
+                ink.Timber(new(-1.99f+vent*.06f,1.49f,-.581f),new(.024f,.137f,.009f));
+            gold.Timber(new(-1.75f,1.377f,-.58f),new(.63f,.019f,.016f));
+            var staff=Farmhand.Create(transform,false,true);
+            staff.name="Farm Supply attendant";
+            staff.localPosition=new(-.86f,.08f,-1.93f);
+            staff.localRotation=Quaternion.Euler(0,13,0);
+            staff.localScale=Vector3.one*1.075f;
+            staff.gameObject.SetActive(true);
             for(int i=0;i<4;i++)
             {
                 float y=1.154f+i*.108f;

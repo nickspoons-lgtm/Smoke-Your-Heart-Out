@@ -13,6 +13,9 @@ System.Action refresh=()=>h.GetType().GetMethod("RefreshShop",flags).Invoke(h,ne
 int cases=0;
 try
 {
+    d.smoked=0;
+    d.coffeeVisit=(int)SmokeYourHeartOut.GameManager.Visit.Expected;
+    d.carrotRow=d.eyeDrops=false;
     d.vibes=125;
     refresh();
     UnityEngine.Canvas.ForceUpdateCanvases();
@@ -32,12 +35,12 @@ try
         cases++;
     }
     if(!buttons[10].interactable)throw new System.Exception("Ticket gated");
-    if(cases!=10 || rows[4] || rows[14])throw new System.Exception("Equipment listed");
+    if(cases!=12 || rows[4] || rows[14])throw new System.Exception("Equipment listed");
     var turn=UnityEngine.GameObject.Find("Turn ledger page").GetComponent<UnityEngine.UI.Button>();
     turn.onClick.Invoke();
     if(!UnityEngine.GameObject.Find("Buy tool 8") || rows[0].gameObject.activeSelf)throw new System.Exception("Tools page");
     turn.onClick.Invoke();
-    d.lungs=8;refresh();
+    d.lungs=SmokeYourHeartOut.GameManager.MaxLevel(SmokeYourHeartOut.UpgradeType.Lungs);refresh();
     if(rows[0].gameObject.activeSelf)throw new System.Exception("Maxed row");
     h.SetShop(false);h.SetShop(true);
     if(!note.text.Contains("Point") || !price.text.Contains("gold"))throw new System.Exception("Reopen");

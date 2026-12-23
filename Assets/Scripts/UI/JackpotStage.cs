@@ -8,6 +8,8 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class GameHUD
     {
+        internal const float CaptionSeconds=5f;
+
         void ShowJackpot()
         {
             if(!visiting && !GameManager.Instance.RaidActive)StartCoroutine(JackpotFilm());
@@ -50,11 +52,11 @@ namespace SmokeYourHeartOut
                     "Sure, the jackpot will go straight to paying off your debts.",
                     "But the vibes? You came for the rush of winning."
                 };
-                for(float t=0;t<21 && !g.RaidActive;t+=Time.unscaledDeltaTime)
+                for(float t=0;t<speech.Length*CaptionSeconds && !g.RaidActive;t+=Time.unscaledDeltaTime)
                 {
                     if(t>.25f && Input.GetKeyDown(KeyCode.Space))break;
-                    line.text=speech[Min(6,(int)(t/3))];
-                    stage.Perform(t,cam);
+                    line.text=speech[Min(speech.Length-1,(int)(t/CaptionSeconds))];
+                    stage.Perform(t*3f/CaptionSeconds,cam);
                     yield return null;
                 }
             }
@@ -201,7 +203,7 @@ namespace SmokeYourHeartOut
         void PlayFanfare()
         {
             const int rate=22050;
-            var samples=new float[rate*21];
+            var samples=new float[(int)(rate*7*GameHUD.CaptionSeconds)];
             var random=new System.Random(418);
             void Note(float start,float hz,float length,float gain)
             {
@@ -213,15 +215,15 @@ namespace SmokeYourHeartOut
                     samples[a+j]+=gain*e*(Sin(x)+.36f*Sin(2*x)+.22f*Sin(3*x));
                 }
             }
-            foreach(float cue in new[]{.08f,14.7f,18.4f})
+            foreach(float cue in new[]{.08f,5*GameHUD.CaptionSeconds-.3f,6*GameHUD.CaptionSeconds+.4f})
             {
                 for(int i=0;i<4;i++)Note(cue+i*.15f,new[]{196,262,330,392}[i],.55f,.095f);
                 foreach(float n in new[]{130.81f,261.63f,329.63f,392,523.25f})Note(cue+.64f,n,1.82f,.069f);
             }
             for(int j=0;j<1300;j++)
             {
-                float start=(float)random.NextDouble()*20.85f;
-                if(start>2.8f && start<14.6f && j%7!=0)continue;
+                float start=(float)random.NextDouble()*(7*GameHUD.CaptionSeconds-.15f);
+                if(start>GameHUD.CaptionSeconds-.2f && start<5*GameHUD.CaptionSeconds-.4f && j%7!=0)continue;
                 int a=(int)(start*rate);
                 float gain=.026f*(float)random.NextDouble();
                 for(int i=0;i<1800;i++)

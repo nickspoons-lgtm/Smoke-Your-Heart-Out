@@ -34,7 +34,7 @@ namespace SmokeYourHeartOut
                 return type switch
                 {
                     UpgradeType.Lungs or UpgradeType.Rolling or UpgradeType.HarvestCrate or
-                    UpgradeType.JointCase or UpgradeType.Tolerance or UpgradeType.Tobacco or UpgradeType.Reach=>true,
+                    UpgradeType.JointCase or UpgradeType.Tolerance or UpgradeType.Tobacco or UpgradeType.Reach or UpgradeType.ClipperSpeed=>true,
                     _=>false
                 };
             }

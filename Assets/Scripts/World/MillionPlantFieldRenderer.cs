@@ -138,7 +138,7 @@ namespace SmokeYourHeartOut
         {
             direction.Normalize();
             Vector3 axis=new Vector3(direction.x,0,direction.z).normalized;
-            if(tool>0 && (axis==Vector3.zero || direction.y>.65f))return -1;
+            if(direction==Vector3.zero || direction.y>.65f)return -1;
             float halfAngle=GameManager.SweepDegrees(tool)*.5f*Mathf.Deg2Rad;
             float cosine=Mathf.Cos(halfAngle);
             float halfWidth=GameManager.HarvestRange(tool)*Mathf.Sin(halfAngle);
@@ -147,12 +147,11 @@ namespace SmokeYourHeartOut
             int x1=Mathf.Min(Columns-1,Mathf.CeilToInt((eye.x+range)/SpacingX+offset));
             int z0=Mathf.Max(0,Mathf.FloorToInt((eye.z-range-_startZ)/SpacingZ));
             int z1=Mathf.Min(_rows-1,Mathf.CeilToInt((eye.z+range-_startZ)/SpacingZ));
-            float top=_mesh.bounds.max.y;
-            // A circular window inside the normal 72 degree vertical field of view.
-            // Keep selection identical on host and guest regardless of aspect ratio.
-            float best=.52786f; // tan(36 degrees) squared
-            float nearest=float.MaxValue;
+            // As in the original picker, work on the ground plane. Looking
+            // across the tops or down at the stems must not drop the target.
             int target=-1;
+            float best=float.PositiveInfinity;
+            float frontBand=range*range+1;
             for(int row=z0;row<=z1;row++)
             for(int col=x0;col<=x1;col++)
             {
@@ -160,49 +159,28 @@ namespace SmokeYourHeartOut
                 var plant=_plantData[id];
                 if(plant.w<=0)continue;
                 Vector3 delta=(Vector3)plant-eye;
-                float baseY=delta.y;
                 delta.y=0;
                 float distance=delta.sqrMagnitude;
                 if(distance>range*range)continue;
                 float along=Vector3.Dot(delta,axis);
-                if(tool>0 && (along<=0 || along*along<distance*cosine*cosine || distance-along*along>halfWidth*halfWidth))continue;
+                bool underfoot=along==0 && direction.y<-.72f && distance<CloseCanopyRadius*CloseCanopyRadius;
+                if(along<=0 && !underfoot)continue;
 
-                // Minimize projected distance to the crosshair along the standing
-                // plant, so holes in the foliage and wind never change the pick.
-                float flatDot=Vector3.Dot(direction,delta);
-                float ideal=flatDot>1e-6f ? direction.y*distance/flatDot :
-                    (direction.y<0 ? baseY+.15f : baseY+top);
-                delta.y=Mathf.Clamp(ideal,baseY+.15f,baseY+top);
-                float radius=tool==0?FarCanopyRadius:0;
-                if(tool==0 && distance<2.15f*2.15f)
-                {
-                    // Test the inner canopy at the ray's closest approach to
-                    // the stalk. At short distances a tiny sideways offset can
-                    // put the projected center far outside the visible leaves.
-                    if(along<=0 && direction.y>-.72f)continue;
-                    radius=Mathf.Lerp(FarCanopyRadius,CloseCanopyRadius,2.15f-Mathf.Sqrt(distance));
-                    float horizontal=Vector3.Dot(axis,direction);
-                    if(horizontal>1e-5f && along>0)
-                        delta.y=Mathf.Clamp(direction.y*along/horizontal,baseY+.15f,baseY+top);
-                    if(direction.y<-.72f && distance<CloseCanopyRadius*CloseCanopyRadius && Vector3.Dot(delta,direction)<.05f)
-                        delta.y=baseY+.86f;
-                }
-                float depth=Vector3.Dot(direction,delta);
-                // Reach is measured on the ground, independent of camera height or pitch.
-                if(depth<=0)continue;
-                float missSquared=(delta-direction*depth).sqrMagnitude;
-                if(radius>0)
-                {
-                    float miss=Mathf.Max(0,Mathf.Sqrt(missSquared)-radius);
-                    missSquared=miss*miss;
-                }
-                float score=missSquared/(depth*depth);
-                if(score>best+1e-7f || (score>=best-1e-7f && distance>=nearest))continue;
-                Vector3 point=tool>0 ? (Vector3)plant+Vector3.up*.86f : eye+delta;
-                if(Physics.Linecast(eye,point,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                best=score;
-                nearest=distance;
+                float lateral=Mathf.Max(0,distance-along*along);
+                float metres=Mathf.Sqrt(distance);
+                float shoulder=Mathf.Lerp(FarCanopyRadius,CloseCanopyRadius,2.15f-metres);
+                bool centered=underfoot || lateral<=shoulder*shoulder;
+                float alignment=along/Mathf.Max(.001f,metres);
+                // Give the closest plant straight ahead first refusal. If the
+                // row is patchy, still catch a nearby plant in front of us.
+                if(!centered && (tool==0 ? alignment<.55f :
+                    along*along<distance*cosine*cosine || lateral>halfWidth*halfWidth))continue;
+                float score=centered?distance:frontBand+distance+4.5f*(1-alignment)+2*lateral;
+                if(score>=best)continue;
+                if(Physics.Linecast(eye,(Vector3)plant+Vector3.up*.86f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                 target=id;
+                best=score;
             }
             return target;
         }
@@ -229,7 +207,14 @@ namespace SmokeYourHeartOut
             float halfAngle=GameManager.SweepDegrees(tool)*.5f*Mathf.Deg2Rad;
             float cosine=Mathf.Cos(halfAngle);
             float halfWidth=GameManager.HarvestRange(tool)*Mathf.Sin(halfAngle);
-            if(sweep && (axis==Vector3.zero || forward.y>.65f))return 0;
+            if(sweep)
+            {
+                if(forward.y>.65f)return 0;
+                // An off-axis stalk can have its leaves directly in front of
+                // the tool. Count it against the same swing and capacity cap.
+                if(target>=0)_nearby.Add((-1,target));
+                if(axis==Vector3.zero)sweep=false;
+            }
             int centerRow = Mathf.RoundToInt((position.z - _startZ) / SpacingZ);
             int centerColumn = Mathf.RoundToInt(position.x / SpacingX + (Columns - 1) * .5f);
             int rowRadius = Mathf.CeilToInt(range / SpacingZ) + 1;
@@ -242,7 +227,7 @@ namespace SmokeYourHeartOut
             for (int column = Mathf.Max(0, centerColumn - columnRadius); column <= Mathf.Min(Columns - 1, centerColumn + columnRadius); column++)
             {
                 int localIndex = row * Columns + column;
-                if (localIndex >= TotalPlants || _plantData[localIndex].w <= 0f) continue;
+                if (localIndex==target || localIndex >= TotalPlants || _plantData[localIndex].w <= 0f) continue;
                 Vector3 plantPosition = _plantData[localIndex];
 
                 var delta=plantPosition-position;
@@ -257,7 +242,7 @@ namespace SmokeYourHeartOut
                         Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     // With limited storage take the aimed plant, then favor
                     // nearer plants along the center of the swing.
-                    distance=localIndex==target?-1:distance+2*(distance-along*along);
+                    distance+=2*(distance-along*along);
                 }
                 else if(distance>=radiusSquared)continue;
                 _nearby.Add((distance, localIndex));

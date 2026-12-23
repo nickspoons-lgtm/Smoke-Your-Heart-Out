@@ -183,6 +183,12 @@ namespace SmokeYourHeartOut
         internal static float JointSeconds(int level)=>Mathf.Max(.14f,1.4f*Mathf.Pow(.795f,level));
         internal static float BongSeconds(int level)=>Mathf.Max(.12f,1.08f*Mathf.Pow(.78f,level-1));
         internal static float RigSeconds(int level)=>Mathf.Max(.14f,.7f*Mathf.Pow(.8f,level-1));
+        // Faster tools get a smaller handling bonus per rank.
+        public static float CutInterval(int tool,int speed)
+        {
+            float multiplier=.85f+.012f*Mathf.Clamp(tool,0,8);
+            return HarvestSeconds(tool)*Mathf.Pow(multiplier,Mathf.Clamp(speed,0,5));
+        }
         internal static float HarvestSeconds(int level)=>Mathf.Max(.12f,.76f*Mathf.Pow(.79f,level));
         internal static int TractorBatch(int level) => level switch { 0=>0, 1=>20, 2=>28, 3=>38, 4=>50, 5=>64, 6=>80, 7=>100, 8=>125, 9=>155, _=>190 };
         internal static float TractorInterval(int level) => level>6 ? .20f-.025f*(level-6) : Mathf.Max(.20f, .68f - level * .08f);
@@ -478,7 +484,7 @@ namespace SmokeYourHeartOut
 
         public int UpgradeLevel(UpgradeType type) => type switch
         {
-            UpgradeType.Reach => Data.reach, UpgradeType.Lungs => Data.lungs, UpgradeType.Rolling => Data.rolling,
+            UpgradeType.ClipperSpeed => Data.clipperSpeed, UpgradeType.Reach => Data.reach, UpgradeType.Lungs => Data.lungs, UpgradeType.Rolling => Data.rolling,
             UpgradeType.Harvesting => Data.harvesting, UpgradeType.Bong => Data.bong,
             UpgradeType.Press => Data.press, UpgradeType.Rig => Data.rig,
             UpgradeType.Jetpack=>Data.jetpack, UpgradeType.Fleet => Data.fleet, UpgradeType.Silo => Data.silo, UpgradeType.Combine => Data.combine, UpgradeType.Tractor => Data.tractor, UpgradeType.HarvestCrate => Data.harvestCrate,
@@ -497,6 +503,7 @@ namespace SmokeYourHeartOut
             [UpgradeType.Tractor] = new[] { 210_000, 28_000, 48_000, 75_000, 115_000, 190_000 },
             [UpgradeType.HarvestCrate] = new[] { 12, 90, 480, 2_700, 7_500, 18_000, 42_000, 180_000 },
             [UpgradeType.JointCase] = new[] { 18, 105, 540, 3_000, 6_500, 15_000, 36_000, 150_000 },
+            [UpgradeType.ClipperSpeed] = new[] { 20, 100, 600, 3_600, 24_000 },
             [UpgradeType.Tolerance] = new[] { 6_000, 24_000, 84_000 },
             [UpgradeType.Tobacco] = new[] { 3_600, 16_000, 58_000 },
             [UpgradeType.Truck] = new[] { 145_000, 160_000, 180_000, 295_000 },
@@ -555,6 +562,7 @@ namespace SmokeYourHeartOut
                 case UpgradeType.Traction: Data.traction++; break;
                 case UpgradeType.PortablePress: Data.portablePress=true; break;
                 case UpgradeType.Truck: Data.truck++; break;
+                case UpgradeType.ClipperSpeed: Data.clipperSpeed++;break;
                 case UpgradeType.Tolerance: Data.tolerance++;break;
                 case UpgradeType.Tobacco:
                     Data.tobaccoLevel++;

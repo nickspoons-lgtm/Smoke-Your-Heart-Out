@@ -456,7 +456,7 @@ namespace SmokeYourHeartOut
             int gold=game.Data.goldenBud;
             if(!game.HarvestNearest()){_actionCooldown=.10f;return;}
             _cutGold=game.Data.goldenBud>gold;
-            _actionCooldown = GameManager.HarvestSeconds(game.Data.harvesting);
+            _actionCooldown = GameManager.CutInterval(game.Data.harvesting,game.Data.clipperSpeed);
             PlayHarvestAnimation();
             _cutDuration = Mathf.Min(.38f,_actionCooldown/game.WorkRate);
             _cutPending = true;
