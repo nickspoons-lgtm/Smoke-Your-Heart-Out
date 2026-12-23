@@ -13,7 +13,7 @@ namespace SmokeYourHeartOut
             truck.transform.SetParent(parent,false);
             truck.transform.localPosition=center;
             truck.transform.localRotation=Quaternion.Euler(0,-33,0);
-            truck.Build();
+            truck.Build(false,FarmCoop.Guest);
             truck.StartMotor();
             truck.cutter=truck.gameObject.AddComponent<TruckCutter>();
             truck.cutter.Build();
@@ -95,7 +95,46 @@ namespace SmokeYourHeartOut
             }
         }
 
-        void Build()
+        // A partner's truck only mirrors motion and equipment. It never handles
+        // input, charges the local wallet or runs a second harvesting pass.
+        internal static OrchardTruck Partner(Transform parent,bool blue)
+        {
+            var t=new GameObject("Partner pickup").AddComponent<OrchardTruck>();
+            t.enabled=false;
+            t.transform.SetParent(parent,false);
+            t.Build(false,blue);
+            t.shell=t.GetComponent<BoxCollider>();
+            t.cutter=t.gameObject.AddComponent<TruckCutter>();
+            t.cutter.Build();
+            t.tailpipe=EngineSmoke.Fit(t.transform,new(-2.72f,.391f,.70f),new(-1,.16f,0),false);
+            return t;
+        }
+        internal void Mirror(Vector3 p,Quaternion q,int level,int tires,bool driving,bool cutting,float blend)
+        {
+            Vector3 old=transform.position;
+            transform.SetPositionAndRotation(Vector3.Lerp(old,p,blend),Quaternion.Slerp(transform.rotation,q,blend));
+            float travel=blend>=1?0:Vector3.Dot(transform.position-old,transform.right);
+            foreach(var wheel in wheels)wheel.Rotate(0,0,-travel/.49f*Mathf.Rad2Deg);
+            cutter.Equip(level);
+            cutter.FitTires(tires,wheels);
+            cutter.Animate(cutting && driving,travel);
+            tailpipe.SetLoad(driving,travel/Mathf.Max(.001f,Time.unscaledDeltaTime));
+        }
+        internal static OrchardTruck Customer(Transform parent)
+        {
+            var t=new GameObject("Farm stand customer").AddComponent<OrchardTruck>();
+            t.enabled=false;
+            t.transform.SetParent(parent,false);
+            t.Build(true);
+            t.GetComponent<BoxCollider>().enabled=false;
+            return t;
+        }
+        internal void DrivePast(float x)
+        {
+            transform.localPosition=new(x,0,-34.7f);
+            foreach(var hub in wheels)hub.localRotation=Quaternion.Euler(0,0,-x/.49f*Mathf.Rad2Deg);
+        }
+        void Build(bool customer=false,bool blue=false)
         {
             var body=gameObject.AddComponent<BoxCollider>();
             body.center=new(0,1,0);body.size=new(5.26f,2,2.25f);
@@ -105,7 +144,7 @@ namespace SmokeYourHeartOut
                 owned.Add(finish);
                 return finish;
             }
-            var jade=Finish(.025f,.33f,.306f,.32f);
+            var jade=customer?Finish(.84f,.21f,.047f,.31f):blue?Finish(.062f,.24f,.68f,.34f):Finish(.025f,.33f,.306f,.32f);
             var cream=Finish(.91f,.73f,.47f,.16f);
             var glass=new Material(Resources.Load<Shader>("PickupGlass"));
             owned.Add(glass);
@@ -238,6 +277,14 @@ namespace SmokeYourHeartOut
             pipe.GetComponent<MeshFilter>().sharedMesh=exhaustTip;
             pipe.GetComponent<MeshRenderer>().sharedMaterial=chrome;
             PrimitivePart(transform,PrimitiveType.Sphere,"Tailpipe lining",new(-2.664f,.391f,.70f),new(.048f,.114f,.114f),rubber);
+            if(customer)
+            {
+                var skin=Finish(.66f,.341f,.21f);
+                RoundedPart(transform,"Driver",new(.083f,1.56f,.36f),new(.33f,.48f,.41f),jade);
+                PrimitivePart(transform,PrimitiveType.Sphere,"Driver",new(.13f,1.841f,.36f),new(.294f,.348f,.27f),skin);
+                PrimitivePart(transform,PrimitiveType.Sphere,"Cap",new(.13f,1.966f,.36f),new(.32f,.16f,.31f),rubber);
+                RoundedPart(transform,"Visor",new(.30f,1.933f,.36f),new(.18f,.03f,.24f),rubber);
+            }
             foreach(var hub in wheels) Batch(hub);
             Batch(transform);
         }

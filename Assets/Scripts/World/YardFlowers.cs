@@ -51,6 +51,7 @@ namespace SmokeYourHeartOut
             {
                 float u=R(-.5f,.5f),v=R(-.5f,.5f);
                 Vector3 root=new(x+width*u,-.018f,z+depth*v);
+                if(Mathf.Abs(root.x+51.62f)<2.45f && root.z>-21 && root.z<-16)continue;
                 float h=scale*R(.69f,1.28f)*(1.04f-u*u-v*v);
                 roots.Add(new(root.x,h*.65f,root.z));
                 Grass(root,h);

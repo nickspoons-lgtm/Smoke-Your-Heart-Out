@@ -12,18 +12,20 @@ tick(1,true,true,true);
 tick(1,false,true,true);
 float second=speed();
 tick(1,false,true,true);
-if(second<7 || speed()>=second)throw new System.Exception("Double jump count");
+if(second<5 || second>6 || speed()>=second)throw new System.Exception("Double jump count");
 for(int level=2;level<=5;level++)
 {
     for(int step=0;step<9;step++)tick(level,true,false,false);
     float fuel()=>(float)p.GetType().GetProperty("Fuel",flags).GetValue(p);
     if(fuel()!=0)throw new System.Exception("Early recharge");
     tick(level,true,false,false);
-    float capacity=level==2?2:level==3?5:level==4?12:0;
+    float capacity=(level-1)*.75f;
     if(fuel()!=capacity)throw new System.Exception("Recharge "+level);
     tick(level,true,true,true);
-    for(int i=0;i<180;i++)tick(level,false,false,true);
-    if((speed()>0)!=(level==5))throw new System.Exception("Flight time "+level);
+    for(int i=0;i<Mathf.CeilToInt(capacity*10);i++)tick(level,false,false,true);
+    if(fuel()>0 || speed()>0)throw new System.Exception("Overrun "+level);
+    tick(level,false,true,true);
+    if(speed()>=0)throw new System.Exception("Flight time "+level);
 }
 float peak=speed();
 for(int i=0;i<20;i++)tick(5,false,false,false);

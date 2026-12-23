@@ -21,10 +21,12 @@ namespace SmokeYourHeartOut
         void TickTobacco(float dt)
         {
             if(NicSick)Data.sickSeconds=Mathf.Max(0,Data.sickSeconds-dt);
-            else if(AdrenalineSeconds>0)AdrenalineSeconds=Mathf.Max(0,AdrenalineSeconds-dt);
-            else if(Data.tobaccoStreak>0)
+            else if(Data.tobaccoStreak>0 || AdrenalineSeconds>0)
             {
-                Data.tobaccoBreak=Mathf.Max(0,Data.tobaccoBreak-dt);
+                // Only time beyond the end of the active boost counts as rest.
+                float boosted=Mathf.Min(AdrenalineSeconds,dt);
+                AdrenalineSeconds-=boosted;
+                Data.tobaccoBreak=Mathf.Max(0,Data.tobaccoBreak-(dt-boosted));
                 if(Data.tobaccoBreak<=0)Data.tobaccoStreak=0;
             }
         }
@@ -115,6 +117,11 @@ namespace SmokeYourHeartOut
         {
             if(Coop && !Coop.Ready)return;
             if(Data.tractor>0)World.EnsureTractor();
+            if(Data.tobaccoLevel>3)
+            {
+                Data.tobaccoLevel=3;
+                Data.tolerance=MaxLevel(UpgradeType.Tolerance);
+            }
             BeginCoffeeVisit();
             Started = true;
             HUD.EnterGameplay();
@@ -132,8 +139,9 @@ namespace SmokeYourHeartOut
 
         internal const int TobaccoPrice = 180;
         internal const int TicketPrice = 120;
-        public bool PermaBaco => Data.tobaccoLevel >= MaxLevel(UpgradeType.Tobacco);
-        public bool Boosted => !NicSick && (PermaBaco || AdrenalineSeconds>0);
+        public static int StreakLimit(int level)=>level switch {0=>3,1=>4,2=>6,_=>9};
+        public int Tolerance=>StreakLimit(Data.tolerance);
+        public bool Boosted => !NicSick && AdrenalineSeconds>0;
         public int BoostDuration => 15 << Mathf.Clamp(Data.tobaccoLevel,0,3);
         public void BuyTicket()
         {
@@ -427,22 +435,22 @@ namespace SmokeYourHeartOut
         public void BuyTobacco()
         {
             if (!HUD.SupplyPageOpen(this)) { HUD.Toast(SupplyHint); return; }
-            if (PermaBaco) { HUD.Toast("Perma Baco is active."); return; }
             if (Data.vibes < TobaccoPrice) { HUD.Toast($"Rush Tobacco costs {TobaccoPrice} vibes."); return; }
             Data.vibes -= TobaccoPrice; Data.tobacco++; HUD.Toast("Rush Tobacco added. Press T to use."); Notify();
         }
 
         public bool UseTobacco()
         {
-            if (Boosted || NicSick) return false;
+            if (NicSick) return false;
             if (Data.tobacco < 1) { HUD.Toast("Buy Rush Tobacco at Farm Supply."); return false; }
             Data.tobacco--;
-            if(++Data.tobaccoStreak>3)
+            if(++Data.tobaccoStreak>Tolerance)
             {
+                AdrenalineSeconds=0;
                 Data.sickSeconds=SickDuration;
                 Data.tobaccoStreak=0;Data.tobaccoBreak=0;
                 Player.PlaySmokeAnimation(false,false,1,true);
-                HUD.Toast("Four tobacco packets in a row. Movement and actions slowed.");
+                HUD.Toast($"{Tolerance+1} tobacco packets in a row. Movement and actions slowed.");
                 HUD.PopCenter("NIC SICK",Palette.LeafLight);
                 Notify();return true;
             }
@@ -459,7 +467,7 @@ namespace SmokeYourHeartOut
             UpgradeType.Harvesting => Data.harvesting, UpgradeType.Bong => Data.bong,
             UpgradeType.Press => Data.press, UpgradeType.Rig => Data.rig,
             UpgradeType.Jetpack=>Data.jetpack, UpgradeType.Fleet => Data.fleet, UpgradeType.Silo => Data.silo, UpgradeType.Combine => Data.combine, UpgradeType.Tractor => Data.tractor, UpgradeType.HarvestCrate => Data.harvestCrate,
-            UpgradeType.JointCase => Data.jointCase, UpgradeType.Tobacco => Data.tobaccoLevel, UpgradeType.Truck => Data.truck, UpgradeType.Traction=>Data.traction, UpgradeType.AutoRoller=>Data.autoRoller, UpgradeType.PortablePress=>Data.portablePress?1:0, _ => 0
+            UpgradeType.JointCase => Data.jointCase, UpgradeType.Tolerance=>Data.tolerance, UpgradeType.Tobacco => Data.tobaccoLevel, UpgradeType.Truck => Data.truck, UpgradeType.Traction=>Data.traction, UpgradeType.AutoRoller=>Data.autoRoller, UpgradeType.PortablePress=>Data.portablePress?1:0, _ => 0
         };
 
         // One entry per purchasable rank. Rank zero buys the device or first upgrade.
@@ -474,14 +482,15 @@ namespace SmokeYourHeartOut
             [UpgradeType.Tractor] = new[] { 31_500_000, 240_000, 400_000, 640_000, 960_000, 1_500_000 },
             [UpgradeType.HarvestCrate] = new[] { 420, 1_450, 5_000, 18_000, 60_000, 180_000, 540_000, 1_620_000 },
             [UpgradeType.JointCase] = new[] { 360, 1_200, 4_200, 15_000, 50_000, 150_000, 450_000, 1_350_000 },
-            [UpgradeType.Tobacco] = new[] { 3_600, 36_000, 300_000, 1_500_000 },
+            [UpgradeType.Tolerance] = new[] { 6_000, 60_000, 600_000 },
+            [UpgradeType.Tobacco] = new[] { 3_600, 36_000, 300_000 },
             [UpgradeType.Truck] = new[] { 960_000, 1_650_000, 2_100_000, 3_100_000 },
             [UpgradeType.AutoRoller] = new[] { 8_400, 24_000, 72_000, 180_000, 360_000, 720_000, 1_440_000, 2_880_000 },
             [UpgradeType.Traction] = new[] { 18_000, 65_000, 240_000, 850_000 },
             [UpgradeType.PortablePress] = new[] { 720_000 },
             [UpgradeType.Reach] = new[] { 540, 4_200, 27_000, 150_000, 630_000 },
             [UpgradeType.Combine] = new[] { 2_560_000, 850_000, 1_350_000, 2_200_000 },
-            [UpgradeType.Fleet] = new[] { 210_000, 315_000, 525_000, 840_000, 1_260_000, 2_100_000 },
+            [UpgradeType.Fleet] = new[] { 210_000 },
             [UpgradeType.Silo] = new[] { 42_000, 84_000, 168_000, 336_000, 735_000, 1_470_000 },
             [UpgradeType.Jetpack] = new[] { 84_000, 168_000, 336_000, 672_000, 1_344_000 },
         };
@@ -497,8 +506,8 @@ namespace SmokeYourHeartOut
         // replaces that machine, bringing the total investment to 37,800,000.
         public string DeviceRequirement(UpgradeType type)
         {
-            if(type==UpgradeType.Fleet && Data.fleet<MaxLevel(type) && Data.silo<=Data.fleet)
-                return $"Buy silo bin {Data.fleet+1} for robot {Data.fleet+1}.";
+            if(type==UpgradeType.Fleet && Data.silo==0)
+                return "Buy the first silo bin.";
             if(type==UpgradeType.Combine && Data.tractor<MaxLevel(UpgradeType.Tractor))return "Finish the tractor upgrades first.";
             if(type==UpgradeType.Traction && Data.truck==0)return "Buy the pickup first.";
             if((type==UpgradeType.Rig || type==UpgradeType.PortablePress) && Data.press==0)return "Buy the barn press first.";
@@ -510,7 +519,7 @@ namespace SmokeYourHeartOut
             string requirement=DeviceRequirement(type);
             if(requirement.Length>0){HUD.Toast(requirement);return;}
             int max = MaxLevel(type);
-            if (UpgradeLevel(type) >= max) return;
+            if (type!=UpgradeType.Fleet && UpgradeLevel(type) >= max) return;
             int cost = UpgradeCost(type);
             if (Data.vibes < cost) { HUD.Toast($"Need {cost - Data.vibes} more vibes."); return; }
             Data.vibes -= cost;
@@ -521,7 +530,7 @@ namespace SmokeYourHeartOut
                 case UpgradeType.Press: Data.press++; break; case UpgradeType.Rig: Data.rig++; break;
                 case UpgradeType.Jetpack: Data.jetpack++;break;
                 case UpgradeType.Silo: Data.silo++; break;
-                case UpgradeType.Fleet: Data.fleet++; break;
+                case UpgradeType.Fleet: Data.fleet++; Data.EnsureCargo(); break;
                 case UpgradeType.Combine: Data.combine++; World.EnsureTractor(); break;
                 case UpgradeType.Tractor: Data.tractor++; World.EnsureTractor(); break;
                 case UpgradeType.Reach: Data.reach++; break;
@@ -531,12 +540,12 @@ namespace SmokeYourHeartOut
                 case UpgradeType.Traction: Data.traction++; break;
                 case UpgradeType.PortablePress: Data.portablePress=true; break;
                 case UpgradeType.Truck: Data.truck++; break;
+                case UpgradeType.Tolerance: Data.tolerance++;break;
                 case UpgradeType.Tobacco:
                     Data.tobaccoLevel++;
-                    if (PermaBaco) { Data.tobaccoStreak=0;Data.tobaccoBreak=0;AdrenalineSeconds=0; JuiceSystem.Instance.PlayAdrenaline(); }
                     break;
             }
-            JuiceSystem.Instance.Punch(.14f, 5f, Palette.LeafLight); HUD.Toast($"{type} upgraded!"); Notify();
+            JuiceSystem.Instance.Punch(.14f, 5f, Palette.LeafLight); HUD.Toast(type==UpgradeType.Fleet?$"Robot #{Data.fleet} deployed.":$"{type} upgraded!"); Notify();
         }
 
         public string RaidWarning { get; private set; }
@@ -556,6 +565,7 @@ namespace SmokeYourHeartOut
 
         internal bool SaveNow()
         {
+            if(Instance!=this)return false;
             if(Testing)return true;
             if(FarmCoop.Guest)return false;
             if(Coop)Coop.SavePartner();
@@ -563,15 +573,16 @@ namespace SmokeYourHeartOut
             return SaveSystem.Save(Data);
         }
 
-        public void NewGame()
+        public void NewGame(bool confirmed=false)
         {
-            if(Testing){EndTesting();return;}
+            if(Testing && !confirmed){EndTesting();return;}
             if(Coop){HUD.Toast("Leave co-op to reset a farm.");return;}
             if(!SaveSystem.ResetSolo())
             {
                 HUD.Toast("Could not start a new farm. Check save folder permissions and disk space.");
                 return;
             }
+            Data=new GameData();
             ReloadTitle();
         }
 
@@ -589,6 +600,7 @@ namespace SmokeYourHeartOut
 
         void ReloadTitle()
         {
+            Started=false;
             Time.timeScale = 1f;
             Shader.SetGlobalFloat(Aurora,0);
             SteamHooks.Shutdown();

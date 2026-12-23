@@ -34,7 +34,7 @@ namespace SmokeYourHeartOut
                 return type switch
                 {
                     UpgradeType.Lungs or UpgradeType.Rolling or UpgradeType.HarvestCrate or
-                    UpgradeType.JointCase or UpgradeType.Tobacco or UpgradeType.Reach=>true,
+                    UpgradeType.JointCase or UpgradeType.Tolerance or UpgradeType.Tobacco or UpgradeType.Reach=>true,
                     _=>false
                 };
             }
@@ -108,7 +108,7 @@ namespace SmokeYourHeartOut
             var d=game.Data;
             int item=_selectedOffer;
             var type=Product(item);
-            int level=game.UpgradeLevel(type),max=GameManager.MaxLevel(type);
+            int level=game.UpgradeLevel(type),max=item==20?3:GameManager.MaxLevel(type);
             int alt=SecondOffer(_side);
             _offer.text=item==20?"Robots":item==19?"Combine":StationNames[_side];
             _catalogArt.DisplayProduct(Symbols[item]);
@@ -144,20 +144,28 @@ namespace SmokeYourHeartOut
                 SetRect(tierNames[i].rectTransform,new(.051f,y-rowH*.9f),new(.293f,y),default,default);
                 SetRect(tierDetails[i].rectTransform,new(.304f,y-rowH*.9f),new(.76f,y),default,default);
                 SetRect(tierCosts[i].rectTransform,new(.766f,y-rowH*.9f),new(.95f,y),default,default);
+                if(item==20)
+                {
+                    paperRows[i].color=i==0?Ochre:new Color32(226,203,163,130);
+                    tierNames[i].text=i==0?"Fleet":i==1?"Basket":"Tracks";
+                    tierDetails[i].text=i==0?"Robots deployed":i==1?"Bud per robot":"Cruising speed";
+                    tierCosts[i].text=i==0?$"{level:N0}":i==1?$"{SiloFleet.Load(d.silo):N0}":$"{SiloFleet.Speed:0.#} m/s";
+                    continue;
+                }
                 paperRows[i].color=rank==level?Ochre:rank<level?new Color32(187,213,175,255):
                     i%2==0?new Color32(226,203,163,130):Color.clear;
                 tierNames[i].text=item switch
                 {
-                    22=>$"Jetpack {rank+1}",20=>$"Robot {rank+1}",21=>$"Bin {rank+1}",
+                    22=>$"Jetpack {rank+1}",21=>$"Bin {rank+1}",
                     19=>new[]{"Combine","Wide reel","Turbo feed","Overdrive"}[rank],
                     12=>rank==0?"Pickup":$"Cutter {rank}",
                     14=>new[]{"All terrain","Deep tread","Mud tires","Field grip"}[rank],
                     13=>rank==6?"Auto load":rank==7?"Auto collect":$"Roller {rank+1}",
                     15=>"Portable",_=>rank==0?"Base model":$"Level {rank+1}"
                 };
-                tierDetails[i].text=item==22?FlightStand.Modes[rank]:item==20?$"{SiloFleet.Load(rank+1):N0} each   /   {SiloFleet.Speed(rank+1)} m/s":
+                tierDetails[i].text=item==22?FlightStand.Modes[rank]:
                     item==21?$"{SiloFleet.Capacity(rank+1):N0} bud":
-                    item==19?$"{GameManager.TractorBatch(7+rank):N0} plants / {GameManager.TractorInterval(7+rank):0.###} s":
+                    item==19?$"{GameManager.TractorBatch(7+rank):N0} plants / {TractorController.Cruise(7+rank):0.##} m/s":
                     item==13?$"{GameManager.AutoBatch(rank+1):N0} / {GameManager.AutoInterval(rank+1):0.##}s    {GameManager.BinSize(rank+1):N0} slots":
                     Benefit(type,rank,max);
                 tierCosts[i].text=rank<level?"Owned":$"{GameManager.PriceAt(type,rank):N0}";
@@ -168,18 +176,18 @@ namespace SmokeYourHeartOut
                 4=>"Hold E at this table. Upgrades also improve the pocket press.",
                 5=>"3   /   Hold right mouse. Each concentrate earns 3 vibes.",
                 22=>"Space twice to jump. Hold from level 2. Recharge on ground for 1 s.",
-                20=>"Match each robot to a silo tier. Every robot gains speed and cargo space.",
+                20=>"Buy as many as you like. Silo upgrades improve every robot’s basket and cutter.",
                 21=>$"Stored   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}     E collect   /   Shift E store",
                 19=>"Replaces a fully upgraded tractor. Each tier widens the cut and boosts speed.",
                 6=>"Follows planted rows. Stops when your crate fills.",
-                12=>"G to drive. Hold E to cut with a rear cutter.",
+                12=>"G to drive your truck. E toggles the rear cutter.",
                 13=>"X loads and Z collects. V pauses the machine.",
                 14=>"Improves braking and cornering in clear weather and rain.",
                 _=>"Hold 4 in the field. Shares the barn press batch size."
             };
             string prerequisite=game.DeviceRequirement(type);
             int cost=GameManager.PriceAt(type,Mathf.Min(level,max-1));
-            bool done=level>=max;
+            bool done=item!=20 && level>=max;
             _status.text=done?"Fully upgraded":prerequisite!=""?prerequisite:d.vibes<cost?$"Need {cost-d.vibes:N0} more vibes":
                 $"After purchase    {d.vibes-cost:N0} vibes";
             _price.text=done?"Owned":$"Buy   /   {cost:N0} vibes";

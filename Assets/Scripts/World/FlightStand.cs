@@ -7,7 +7,7 @@ namespace SmokeYourHeartOut
     {
         public static readonly Vector3 Site=new(-41.67f,0,-11.45f);
         public static bool Near(Vector3 p)=>(p-Site).sqrMagnitude<5.1f;
-        public static readonly string[] Modes={"Double jump","2 s boost","5 s boost","12 s boost","Hold to fly"};
+        public static readonly string[] Modes={"Double jump","0.75 s boost","1.5 s boost","2.25 s boost","3 s boost"};
         readonly System.Collections.Generic.List<Object> owned=new();
         readonly Transform[] lamps=new Transform[5];
         void Start()
@@ -56,47 +56,5 @@ namespace SmokeYourHeartOut
             for(int j=0;j<5;j++)lamps[j].gameObject.SetActive(j<g.Data.jetpack);
         }
         void OnDestroy(){foreach(var o in owned)Destroy(o);}
-    }
-
-    public sealed partial class OrchardTruck
-    {
-        ParticleSystem haze;
-        float nextDraw;
-        public bool Hotboxing{get;private set;}
-        public void Hotbox(GameManager g)
-        {
-            if(!Driving || g.Paused || g.RaidActive)return;
-            Hotboxing=!Hotboxing;
-            if(Hotboxing)DrawSmoke(g);
-        }
-        void DrawSmoke(GameManager g)
-        {
-            if(!Hotboxing || Time.time<nextDraw)return;
-            if(!g.Smoke() || g.RaidActive){Hotboxing=false;return;}
-            if(!haze)
-            {
-                var cabin=new GameObject("Cab smoke");
-                cabin.transform.SetParent(transform,false);cabin.transform.localPosition=new(.37f,1.57f,0);
-                haze=cabin.AddComponent<ParticleSystem>();haze.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-                var main=haze.main;
-                main.startColor=new Color(.94f,.904f,.87f,.34f);main.startSpeed=.21f;main.startSize=.86f;
-                main.startLifetime=2.8f;main.maxParticles=140;main.simulationSpace=ParticleSystemSimulationSpace.Local;
-                var emission=haze.emission;emission.enabled=false;
-                var shape=haze.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new(1.27f,.58f,2.33f);
-                var grow=haze.sizeOverLifetime;grow.enabled=true;
-                grow.size=new ParticleSystem.MinMaxCurve(1,AnimationCurve.EaseInOut(0,.45f,1,2.8f));
-                var lift=haze.velocityOverLifetime;lift.enabled=true;
-                lift.y=.57f;lift.x=-.5f;
-                var noise=haze.noise;noise.enabled=true;noise.strength=.36f;noise.frequency=.65f;noise.scrollSpeed=.33f;
-                var fade=haze.colorOverLifetime;fade.enabled=true;
-                var ramp=new Gradient();ramp.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
-                    new[]{new GradientAlphaKey(.24f,0),new GradientAlphaKey(1,.29f),new GradientAlphaKey(0,1)});
-                fade.color=ramp;
-                var soft=new Material(Resources.Load<Shader>("PaletteParticles")){mainTexture=ProceduralArt.SoftParticleTexture,color=Color.white};
-                owned.Add(soft);haze.GetComponent<ParticleSystemRenderer>().sharedMaterial=soft;haze.Play();
-            }
-            haze.Emit(25);
-            nextDraw=Time.time+(g.SelectedSmokeTool==SmokeTool.Rig?.7f:Mathf.Max(.16f,1.4f/(1+g.Data.lungs*.35f)));
-        }
     }
 }

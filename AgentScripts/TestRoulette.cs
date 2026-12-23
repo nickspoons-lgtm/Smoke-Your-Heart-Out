@@ -21,6 +21,12 @@ var spin=g.HUD.GetType().GetMethod("SpinWheel",f);
 var wager=g.HUD.GetType().GetField("stake",f);
 var d=g.Data;
 d.vibes=1000;
+wager.SetValue(g.HUD,65);
+foreach(int expected in new[]{32,16,8,4,2,1,1})
+{
+    GameObject.Find("Stake 3").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+    if((int)wager.GetValue(g.HUD)!=expected || d.vibes!=1000)throw new System.Exception("Half stake "+expected);
+}
 foreach(int invalid in new[]{0,-1,1001})
 {
     wager.SetValue(g.HUD,invalid);spin.Invoke(g.HUD,null);

@@ -75,7 +75,7 @@ namespace SmokeYourHeartOut
         static readonly Color[] PaintJobs={
             new(.97f,.52f,.039f),new(.047f,.63f,.54f),new(.86f,.106f,.045f),
             new(.28f,.35f,.85f),new(.96f,.76f,.44f),new(.42f,.69f,.088f)};
-        static readonly float[] Patina={.53f,.17f,.87f,.39f,.75f,.08f};
+        static readonly float[] Patina={.83f,.62f,.94f,.76f,.88f,.58f};
         internal static Material Enamel(int id=0,float wear=.43f)
         {
             var paint=new Material(Resources.Load<Shader>("OrchardEnamel"));
@@ -155,7 +155,9 @@ namespace SmokeYourHeartOut
             float Phase(float a,float b)=>SmoothStep(0,1,InverseLerp(a,b,t));
             float reach=Phase(0,.18f)-Phase(.76f,1);
             var left=Vector3.Lerp(new(-.61f,.64f,.81f),new(-.08f,1.65f,-.42f),Phase(.42f,.74f));
-            left.x-=Sin(PI*Phase(.42f,.74f))*.31f;
+            float arc=Sin(PI*Phase(.42f,.74f));
+            left.x-=arc*.26f;
+            left.y+=arc*.33f;
             var idle=new Vector3(-.647f,.71f,.58f);
             bot.arms[0].Reach(Vector3.Lerp(idle,left,reach),Phase(.16f,.28f)-Phase(.72f,.8f));
             bot.arms[1].Reach(Vector3.Lerp(new(.638f,.7f,.56f),new(.16f,.472f,.865f),Phase(.09f,.29f)-Phase(.43f,.64f)),

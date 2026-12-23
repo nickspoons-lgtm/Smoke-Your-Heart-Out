@@ -9,7 +9,8 @@ namespace SmokeYourHeartOut
         public static bool Near(Vector3 p)=>(p-Dock).sqrMagnitude<7;
         public static int Capacity(int n)=>n switch {0=>0,1=>120,2=>840,3=>4200,4=>GameData.Goal/1000,5=>GameData.Goal/100,_=>GameData.Goal/10};
         public static int Load(int n)=>n switch {0=>0,1=>12,2=>36,3=>120,4=>420,5=>1400,_=>4200};
-        public static int Speed(int n)=>n switch {0=>0,1=>8,2=>11,3=>15,4=>21,5=>30,_=>42};
+        public const float Speed=3.2f;
+        static Vector3 Berth(int lane)=>Dock+new Vector3((lane%2==0?-1:1)*(1.85f+lane%4/2*1.75f),0,1.35f+lane/4*2.65f);
 
         public static void Store(GameManager g)
         {
@@ -37,11 +38,13 @@ namespace SmokeYourHeartOut
             public float open,cycle,unload;
             public Transform[] layers=new Transform[5];
             public Transform[] rollers=new Transform[6];
-            public int target=-1,cursor;
+            public MeshFilter[] belts=new MeshFilter[2];
+            public float[] travel=new float[2];
+            public int target=-1;
             public bool returning,greeted;
-            public float delay;
+            public float delay,velocity;
         }
-        readonly Worker[] team=new Worker[6];
+        Worker[] team=new Worker[6];
         Transform gauge;
         Material steel,paint,tread,iris,leaf,cream,signInk;
         readonly System.Collections.Generic.List<Mesh> parts=new();
@@ -81,15 +84,16 @@ namespace SmokeYourHeartOut
             }
             tubes.Tube(30,t=>new(0,1.97f+.55f*Mathf.Sin(t*1.58f),-.31f-.94f*(1-Mathf.Cos(t*1.58f))),.21f,Vector3.right,24);
             FarmCraft.Mount(station,Keep(tubes.Bake("Feed pipe and rails")),steel,default);
-            RoundedPart(station,"Hatch",new(0,1,.13f),new(1.38f,1.2f,.19f),steel);
-            RoundedPart(station,"Chute",new(0,.48f,.34f),new(1.54f,.16f,.62f),cream);
-            gauge=RoundedPart(station,"Stock",new(0,.74f,.24f),new(1,1,1),leaf);
+            RoundedPart(station,"Hatch",new(0,1.085f,.236f),new(1.38f,1.2f,.19f),steel);
+            RoundedPart(station,"Chute",new(0,.48f,.455f),new(1.54f,.16f,.62f),cream);
+            gauge=RoundedPart(station,"Stock",new(0,.74f,.371f),new(1,1,1),leaf);
             foreach(int side in new[]{-1,1})
             {
-                RoundedPart(station,"Channel",new(side*.861f,.91f,.167f),new(.094f,1.45f,.094f),steel);
-                for(int j=0;j<6;j++)RoundedPart(station,"Tick",new(side*.72f,.62f+j*.18f,.258f),new(.133f,.038f,.033f),cream);
+                RoundedPart(station,"Channel",new(side*.861f,.91f,.245f),new(.094f,1.45f,.094f),steel);
+                for(int j=0;j<6;j++)RoundedPart(station,"Tick",new(side*.72f,.62f+j*.18f,.36f),new(.133f,.038f,.033f),cream);
             }
-            var sign=Child(station,"Dispatch sign",new(0,1.82f,.25f));
+            RoundedPart(station,"Porcelain plate",new(0,1.84f,.25f),new(1.84f,.28f,.09f),cream);
+            var sign=Child(station,"Dispatch sign",new(0,1.84f,.312f));
             sign.localRotation=Quaternion.Euler(0,180,0);
             var label=sign.gameObject.AddComponent<TextMesh>();
             label.text="F   SILO & ROBOTS";label.anchor=TextAnchor.MiddleCenter;
@@ -101,10 +105,54 @@ namespace SmokeYourHeartOut
 
 
 
+        // Share belt poses across the entire fleet. The larger grouser on
+        // every third shoe makes the motion readable even at cruising speed.
+        const float radius=.226f, span=.82f, arc=Mathf.PI*radius, pitch=(2*span+2*arc)/18;
+        readonly Mesh[] links=new Mesh[60];
+        Mesh Shoes(int phase)
+        {
+            if(links[phase])return links[phase];
+            var batch=new TimberBatch();
+            for(int j=0;j<18;j++)
+            {
+                float s=(j+phase*3f/links.Length)*pitch;
+                float a,z,y;
+                if(s<span){a=0;z=s-span/2;y=radius;}
+                else if(s<span+arc)
+                {
+                    a=(s-span)/radius;
+                    y=Mathf.Cos(a)*radius;z=span/2+Mathf.Sin(a)*radius;
+                }
+                else if(s<2*span+arc){a=Mathf.PI;y=-radius;z=span/2-(s-span-arc);}
+                else
+                {
+                    a=Mathf.PI+(s-2*span-arc)/radius;
+                    y=Mathf.Cos(a)*radius;z=-span/2+Mathf.Sin(a)*radius;
+                }
+                Vector3 center=new(0,y,z);
+                float angle=a*Mathf.Rad2Deg;
+                batch.Timber(center,new(.322f,.042f,.138f),0,angle);
+                if(j%3==0)batch.Timber(center+new Vector3(0,Mathf.Cos(a),Mathf.Sin(a))*.03f,new(.346f,.026f,.052f),0,angle);
+            }
+            return links[phase]=Keep(batch.Bake("Steel track shoes"));
+        }
+        void DriveTracks(Worker bot,float step,float turn)
+        {
+            for(int side=0;side<2;side++)
+            {
+                float run=step+(side==0?.52f:-.52f)*turn;
+                float distance=bot.travel[side]=Mathf.Repeat(bot.travel[side]+run,pitch*3);
+                bot.belts[side].sharedMesh=Shoes(Mathf.FloorToInt(distance*links.Length/(pitch*3))%links.Length);
+                for(int k=0;k<3;k++)bot.rollers[side*3+k].Rotate(0,run/.175f*Mathf.Rad2Deg,0);
+            }
+        }
+
         Worker Build(int i)
         {
-            var paint=liveries[i]=Enamel(i,Patina[i]);
-            var b=Child(transform,"Picker "+(i+1),Dock+new Vector3((i-2.5f)*1.45f,0,2));
+            int style=i%liveries.Length;
+            var paint=liveries[style]??=Enamel(style,Patina[style]);
+            paint.SetFloat("_Antique",1);
+            var b=Child(transform,"Picker "+(i+1),Berth(i%4));
             var head=Child(b,"Scanner",new(0,1.14f,.24f));
             var cast=Child(b,"Monocoque",default);
             cast.localRotation=Quaternion.Euler(0,-90,0);
@@ -145,18 +193,22 @@ namespace SmokeYourHeartOut
                 Disc(b,new(.393f*side,.683f,.556f),.103f,iris);
                 RoundedPart(b,"Mudguard",new(.553f*side,.616f,0),new(.314f,.076f,1.294f),paint);
                 RoundedPart(b,"Rail",new(.562f*side,.66f,0),new(.124f,.049f,1.05f),steel);
-                RoundedPart(b,"Track",new(.52f*side,.265f,0),new(.29f,.51f,1.28f),tread);
+                var axle=new Vector3(.52f*side,.27f,0);
+                RoundedPart(b,"Track",axle,new(.282f,.416f,span),tread);
+                for(int end=-1;end<=1;end+=2)
+                {
+                    var rim=Disc(b,axle+Vector3.forward*(end*span/2),.416f,tread,0);
+                    rim.localScale=new(.416f,.141f,.416f);
+                }
+                robot.belts[(side+1)/2]=FarmCraft.Mount(b,Shoes(0),steel,axle).GetComponent<MeshFilter>();
                 for(int k=-1;k<=1;k++)
                 {
-                    var roller=Disc(b,new(.64f*side,.256f,.41f*k),.35f,steel,0);
+                    var roller=Disc(b,new(.64f*side,.27f,.41f*k),.35f,steel,0);
                     robot.rollers[(side+1)*3/2+k+1]=roller;
                     RoundedPart(roller,"Axle",new(0,-side*1.02f,0),new(.46f,.29f,.46f),paint);
                     RoundedPart(roller,"Bolt",new(0,-side*1.23f,.24f),new(.14f,.16f,.13f),cream);
                 }
-                for(int j=0;j<5;j++)
-                    RoundedPart(b,"Grip",new(.52f*side,.079f+j*.095f,.64f),new(.31f,.048f,.04f),steel);
                 RoundedPart(b,"Lift",new(.288f*side,.81f,.46f),new(.099f,.12f,.1f),steel);
-                for(int k=-3;k<=3;k++)RoundedPart(b,"Cleat",new(.52f*side,.5f,.17f*k),new(.31f,.065f,.09f),steel);
                 RoundedPart(b,"Fork",new(.34f*side,.29f,.68f),new(.117f,.14f,.71f),paint);
             }
             if(!basket)
@@ -197,36 +249,23 @@ namespace SmokeYourHeartOut
         static Vector3 Plot(int id)=>new((id%FarmWorld.PlantsPerRow-(FarmWorld.PlantsPerRow-1)*.5f)*MillionPlantFieldRenderer.SpacingX,0,
             FarmWorld.RowStart+id/FarmWorld.PlantsPerRow*MillionPlantFieldRenderer.SpacingZ);
 
-        bool Find(Worker bot,FarmWorld world,int i)
+        readonly System.Collections.Generic.HashSet<int> reservations=new();
+        void Release(Worker bot)
         {
-            // Search 32-row strips outwards from each machine's home column.
-            int width=FarmWorld.PlantsPerRow;
-            for(int j=0;j<4096 && bot.cursor<GameData.Goal;j++)
-            {
-                int n=bot.cursor++;
-                int strip=n/(32*width);
-                int height=Mathf.Min(32,FarmWorld.CropRows-32*strip);
-                int local=n%(32*width);
-                int offset=local/height;
-                int col=(width+width/2-59+i*8+(offset%2==0?offset/2:-(offset+1)/2))%width;
-                int id=(32*strip+local%height)*width+col;
-                if(world.IsHarvested(id))continue;
-                bot.target=id;
-                return true;
-            }
-            return false;
+            if(bot.target>=0)reservations.Remove(bot.target);
+            bot.target=-1;
         }
 
         static float MaxCycle(float value,float step)=>value+step>=1?0:value+step;
-        float nextChirp;
+        float nextChirp,nextDeparture;
         internal void Recall()
         {
-            for(int i=0;i<team.Length;i++)
+            for(int i=0;i<6;i++)
             {
                 var b=team[i]??=Build(i);
-                b.body.position=Dock+new Vector3((i%3-1)*1.6f,0,1.65f+i/3*1.8f);
+                b.body.position=Berth(i);
                 b.body.rotation=Quaternion.identity;b.greeted=false;
-                b.cycle=0;b.target=-1;b.cursor=0;b.returning=false;
+                b.cycle=0;Release(b);b.returning=false;
                 b.delay=Time.time+2.5f;
             }
             demoUntil=Time.time+3;
@@ -235,6 +274,7 @@ namespace SmokeYourHeartOut
         internal void Watch(GameManager g)
         {
             var b=team[0]??=Build(0);
+            Release(b);b.cycle=0;b.returning=false;
             b.body.position=new(-48,0,-10);b.body.rotation=Quaternion.identity;
             g.Player.PlaceForTesting(new(-47.2f,.15f,-7.7f),200);
             demoUntil=Time.time+14;
@@ -247,76 +287,99 @@ namespace SmokeYourHeartOut
             for(int k=0;k<6;k++)
                 if(siloRings[k].gameObject.activeSelf!=(k<d.silo))siloRings[k].gameObject.SetActive(k<d.silo);
             float fill=d.Stored/(float)Mathf.Max(1,Capacity(d.silo));
-            gauge.localScale=new(1.17f,.88f*fill,.04f);
-            gauge.localPosition=new(0,.64f+.44f*fill,.24f);
-            for(int i=0;i<d.fleet && i<team.Length;i++)
+            gauge.gameObject.SetActive(fill>0);
+            gauge.localScale=new(1.17f,Mathf.Max(.01f,.88f*fill),.04f);
+            gauge.localPosition=new(0,.64f+.44f*fill,.371f);
+            d.EnsureCargo();
+            if(team.Length<d.fleet)System.Array.Resize(ref team,d.fleet);
+            int tier=Mathf.Clamp(d.silo,1,6);
+            int waiting=0;
+            for(int i=0;i<d.fleet;i++)
             {
-                var b=team[i]??=Build(i);
+                if(team[i]==null)
+                {
+                    if(Time.time<nextDeparture)break;
+                    team[i]=Build(i);
+                    nextDeparture=Time.time+.39f;
+                }
+                var b=team[i];
                 float distance=(g.Player.transform.position-b.body.position).sqrMagnitude;
+                bool visible=distance<110*110;
+                if(b.body.gameObject.activeSelf!=visible)b.body.gameObject.SetActive(visible);
                 if(distance>36)b.greeted=false;
                 if(distance<15 && !b.greeted && Time.time>=nextChirp && Vector3.Dot(g.Player.View.forward,b.head.position-g.Player.View.position)>0)
                 {
                     b.greeted=true;nextChirp=Time.time+3.8f;
-                    JuiceSystem.Instance.RobotChirp(i);
-                    string greeting=i switch {0=>"Beep! Nice to see you.",1=>"Mind the treads!",2=>"Snip, snip!",3=>"On my way, boss.",4=>"Looking sharp!",_=>"Ready for another row."};
+                    JuiceSystem.Instance.RobotChirp(i%6);
+                    string greeting=(i%6) switch {0=>"Beep! Nice to see you.",1=>"Mind the treads!",2=>"Snip, snip!",3=>"On my way, boss.",4=>"Looking sharp!",_=>"Ready for another row."};
                     g.HUD.Speak(b.head,d.Stored>=Capacity(d.silo)?"Silo full! Need a hand.":b.returning?"Delivery coming through!":greeting,2.46f);
                 }
                 int stock=d.loads[i]+d.rareLoads[i];
                 int room=Capacity(d.silo)-d.Stored;
-                int limit=Load(d.fleet);
+                int limit=Load(tier);
                 for(int j=0;j<6;j++)
-                    if(b.lights[j].gameObject.activeSelf!=(j<d.fleet))b.lights[j].gameObject.SetActive(j<d.fleet);
+                    if(b.lights[j].gameObject.activeSelf!=(j<tier))b.lights[j].gameObject.SetActive(j<tier);
                 if(g.Testing && Time.time<demoUntil)
                 {
-                    float t=Mathf.Repeat(Time.time*.32f+i*.174f,1);
+                    float t=Mathf.Repeat(Time.time*.235f+i*.174f,1);
                     Pose(b,Mathf.Clamp01(6*Mathf.Min(t,1-t)),t);
                     Fill(b,(int)(limit*Mathf.Repeat(t+.23f,1)),limit);
                     continue;
                 }
                 if(b.cycle>0)
                 {
-                    b.cycle=MaxCycle(b.cycle,Time.deltaTime*(1.46f+.24f*d.fleet));
+                    b.cycle=MaxCycle(b.cycle,Time.deltaTime*(.76f+.048f*tier));
+                    b.head.localRotation=Quaternion.Slerp(b.head.localRotation,Quaternion.Euler(18-15*Mathf.Sin(b.cycle*Mathf.PI),0,0),1-Mathf.Exp(-5*Time.deltaTime));
                     Pose(b,b.open,b.cycle);
                     if(b.cycle>=.77f || b.cycle==0)Fill(b,stock,limit);
                     continue;
                 }
                 Fill(b,stock,limit);
-                b.head.localRotation=Quaternion.Euler(6,19*Mathf.Sin(Time.time*3+i),0);
-                if(stock>=Mathf.Min(room,limit) || (stock>0 && b.cursor>=GameData.Goal))b.returning=true;
-                if(!b.returning && (b.target<0 || g.World.IsHarvested(b.target)))
+                // Heavy scanner follows the next cut and settles while travelling.
+                float sweep=7*Mathf.Sin(Time.time*.82f+i*2.31f);
+                b.head.localRotation=Quaternion.Slerp(b.head.localRotation,
+                    Quaternion.Euler(4+14*b.open,sweep*(1-b.open),0),1-Mathf.Exp(-3*Time.deltaTime));
+                if(stock>=Mathf.Min(room,limit))b.returning=true;
+                else if(b.returning && stock==0 && g.World.Survey.Remaining>reservations.Count)b.returning=false;
+                if(b.returning || (b.target>=0 && g.World.IsHarvested(b.target)))Release(b);
+                if(b.target<0 && g.World.Survey.Remaining<=reservations.Count)b.returning=true;
+                if(!b.returning && b.target<0)
                 {
-                    if(!Find(b,g.World,i))
-                    {
-                        if(b.cursor>=GameData.Goal)b.returning=true;
-                        else continue;
-                    }
+                    b.target=g.World.Survey.NearestAvailable(b.body.position,reservations);
+                    if(b.target>=0)reservations.Add(b.target);
+                    else b.returning=true;
                 }
-                Vector3 dest=b.returning?Dock+new Vector3((i%3-1)*1.43f,0,1.39f+(i/3)*1.67f):Plot(b.target);
+                Vector3 dest=b.returning?Berth(room<=0?waiting++:i%4):Plot(b.target);
                 var delta=dest-b.body.position;
                 bool atTarget=delta.sqrMagnitude<=.02f;
                 bool needOpen=b.returning?atTarget && room>0 && stock>0:delta.sqrMagnitude<3.2f;
-                b.open=Mathf.MoveTowards(b.open,needOpen?1:0,Time.deltaTime*3.5f);
-                Pose(b,Mathf.SmoothStep(0,1,b.open),0);
+                b.open=Mathf.MoveTowards(b.open,needOpen?1:0,Time.deltaTime*1.7f);
+                if(visible)Pose(b,Mathf.SmoothStep(0,1,b.open),0);
                 if(!atTarget)
                 {
                     if(b.returning && b.open>0)continue;
-                    b.body.rotation=Quaternion.RotateTowards(b.body.rotation,Quaternion.LookRotation(delta),Time.deltaTime*420);
-                    foreach(var wheel in b.rollers)wheel.Rotate(0,Time.deltaTime*Speed(d.fleet)*318,0);
-                    b.body.position=Vector3.MoveTowards(b.body.position,dest,Time.deltaTime*Speed(d.fleet));
+                    float yaw=b.body.eulerAngles.y;
+                    b.body.rotation=Quaternion.RotateTowards(b.body.rotation,Quaternion.LookRotation(delta),Time.deltaTime*128);
+                    float pace=Speed*Mathf.Clamp01(Vector3.Dot(b.body.forward,delta.normalized));
+                    b.velocity=Mathf.MoveTowards(b.velocity,pace,Time.deltaTime*5f);
+                    float step=Mathf.Min(delta.magnitude,Time.deltaTime*b.velocity);
+                    if(visible)DriveTracks(b,step,Mathf.DeltaAngle(yaw,b.body.eulerAngles.y)*Mathf.Deg2Rad);
+                    b.body.position=Vector3.MoveTowards(b.body.position,dest,step);
                     continue;
                 }
+                b.velocity=0;
                 if(b.returning)
                 {
                     if(room<=0 || (stock>0 && b.open<1))continue;
                     if(stock>0 && (b.unload+=Time.deltaTime)<.19f)continue;
                     b.unload=0;
                     if(GameManager.Transfer(ref d.loads[i],ref d.rareLoads[i],ref d.siloBud,ref d.siloGold,room)>0)g.Notify();
-                    if(d.loads[i]+d.rareLoads[i]==0 && b.cursor<GameData.Goal)b.returning=false;
+                    if(d.loads[i]+d.rareLoads[i]==0 && g.World.Survey.Remaining>reservations.Count)b.returning=false;
                     continue;
                 }
                 if(b.open<1 || Time.time<b.delay)continue;
-                int batch=Mathf.Min(Mathf.Min(limit,room)-stock,3*d.fleet*d.fleet);
-                float reach=1.2f+d.fleet*.95f;
+                int batch=Mathf.Min(Mathf.Min(limit,room)-stock,3*tier*tier);
+                float reach=1.2f+tier*.95f;
                 if(FarmCoop.Guest)
                 {
                     if(!g.Coop || g.Coop.Waiting)continue;
@@ -329,7 +392,7 @@ namespace SmokeYourHeartOut
                     if(count>0)g.Notify();
                 }
                 b.cycle=.001f;
-                b.delay=Time.time+.43f-.047f*d.fleet;
+                b.delay=Time.time+.43f-.047f*tier;
             }
         }
 

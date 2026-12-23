@@ -55,7 +55,7 @@ namespace SmokeYourHeartOut
                     if(spinning)return;
                     int balance=GameManager.Instance.Data.vibes;
                     typing=false;settlement="";
-                    stake=Mathf.Clamp(i switch {0=>stake-1,1=>stake+1,2=>stake+10,3=>balance/2,_=>balance},1,Mathf.Max(1,Limit(balance)));
+                    stake=Mathf.Clamp(i switch {0=>stake-1,1=>stake+1,2=>stake+10,3=>stake/2,_=>balance},1,Mathf.Max(1,Limit(balance)));
                     RefreshRoulette();
                 });
             }

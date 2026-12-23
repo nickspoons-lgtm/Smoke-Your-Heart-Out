@@ -40,6 +40,12 @@ namespace SmokeYourHeartOut
         Vector3 goal;
         Quaternion heading;
         Transform buddy;
+        OrchardTruck remoteTruck;
+        Vector3 truckGoal;
+        Quaternion truckHeading;
+        int truckLevel,truckTires;
+        bool partnerDriving,partnerCutting;
+        internal bool NearPartnerTruck(Vector3 p)=>remoteTruck && remoteTruck.gameObject.activeSelf && remoteTruck.Near(p);
         readonly Queue<int> cuts=new();
 
         void Start()
@@ -74,7 +80,7 @@ namespace SmokeYourHeartOut
             }
             net.NetworkConfig=new NetworkConfig {
                 NetworkTransport=transport,EnableSceneManagement=false,ConnectionApproval=true,
-                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=37,TickRate=20
+                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=38,TickRate=20
             };
             if(!Guest)net.ConnectionApprovalCallback=(req,res)=>{
                 bool self=req.ClientNetworkId==NetworkManager.ServerClientId;
@@ -123,6 +129,7 @@ namespace SmokeYourHeartOut
             if(!Guest && id!=peer)return;
             connected=false;
             if(buddy)buddy.gameObject.SetActive(false);
+            if(remoteTruck)remoteTruck.gameObject.SetActive(false);
             if(!Guest)
             {
                 map=null;
@@ -153,7 +160,7 @@ namespace SmokeYourHeartOut
         void Send(Op op,Action<FastBufferWriter> write,bool pose=false)
         {
             if(!connected || !net || !net.IsListening)return;
-            using var w=new FastBufferWriter(pose?48:5600,Allocator.Temp);
+            using var w=new FastBufferWriter(pose?48:5600,Allocator.Temp,65536);
             w.WriteValueSafe((byte)op);
             write(w);
             net.CustomMessagingManager.SendUnnamedMessage(peer,w,pose?NetworkDelivery.UnreliableSequenced:NetworkDelivery.ReliableFragmentedSequenced);
@@ -225,8 +232,17 @@ namespace SmokeYourHeartOut
             if(g.Started && Time.unscaledTime>=nextPose)
             {
                 nextPose=Time.unscaledTime+.05f;
-                Send(Op.Pose,w=>{w.WriteValueSafe(g.Player.transform.position);w.WriteValueSafe(g.Player.transform.eulerAngles.y);},true);
+                var pickup=g.World.Pickup;
+                Send(Op.Pose,w=>{
+                    w.WriteValueSafe(g.Player.transform.position);w.WriteValueSafe(g.Player.transform.eulerAngles.y);
+                    w.WriteValueSafe(g.Data.truck);
+                    if(g.Data.truck==0)return;
+                    w.WriteValueSafe(pickup.transform.position);w.WriteValueSafe(pickup.transform.eulerAngles.y);
+                    w.WriteValueSafe(g.Data.traction);w.WriteValueSafe(pickup.Driving);w.WriteValueSafe(pickup.Cutting);
+                },true);
             }
+            if(remoteTruck && remoteTruck.gameObject.activeSelf)
+                remoteTruck.Mirror(truckGoal,truckHeading,truckLevel,truckTires,partnerDriving,partnerCutting,1-Mathf.Exp(-18*Time.unscaledDeltaTime));
             if(buddy && buddy.gameObject.activeSelf)
             {
                 float f=1-Mathf.Exp(-16*Time.unscaledDeltaTime);
@@ -244,6 +260,25 @@ namespace SmokeYourHeartOut
             {
                 r.ReadValueSafe(out Vector3 p);r.ReadValueSafe(out float yaw);
                 if(!(p.sqrMagnitude<1e9f && Mathf.Abs(yaw)<361))return;
+                r.ReadValueSafe(out int level);
+                if(level<0 || level>GameManager.MaxLevel(UpgradeType.Truck))return;
+                if(level>0)
+                {
+                    r.ReadValueSafe(out Vector3 pos);r.ReadValueSafe(out float angle);
+                    r.ReadValueSafe(out int tires);r.ReadValueSafe(out bool driving);r.ReadValueSafe(out bool cutting);
+                    if(!(pos.sqrMagnitude<1e9f && Mathf.Abs(angle)<361) || tires<0 || tires>4)return;
+                    truckLevel=level;truckTires=tires;truckGoal=pos;truckHeading=Quaternion.Euler(0,angle,0);
+                    partnerDriving=driving;partnerCutting=cutting;
+                    bool first=!remoteTruck || !remoteTruck.gameObject.activeSelf;
+                    if(!remoteTruck)remoteTruck=OrchardTruck.Partner(transform,!Guest);
+                    if(first)
+                    {
+                        remoteTruck.gameObject.SetActive(true);
+                        remoteTruck.Mirror(pos,truckHeading,level,tires,driving,cutting,1);
+                    }
+                    if(driving){if(buddy)buddy.gameObject.SetActive(false);return;}
+                }
+                else if(remoteTruck)remoteTruck.gameObject.SetActive(false);
                 goal=p;heading=Quaternion.Euler(0,yaw,0);
                 if(!buddy)buddy=Farmhand.Create(transform,Guest);
                 if(!buddy.gameObject.activeSelf){buddy.position=p;buddy.gameObject.SetActive(true);}
@@ -284,6 +319,7 @@ namespace SmokeYourHeartOut
                     Waiting=false;
                     if(courier>=0)
                     {
+                        g.Data.EnsureCargo();
                         g.Data.loads[courier]+=regular;
                         g.Data.rareLoads[courier]+=rare;
                         courier=-1;

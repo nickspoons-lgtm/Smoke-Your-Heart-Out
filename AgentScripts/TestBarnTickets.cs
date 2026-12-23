@@ -32,9 +32,9 @@ g.HUD.SetShop(true);
 for(int level=0;level<=3;level++)
 {
     buttons[9].onClick.Invoke();
-    if(!g.UseTobacco() || g.AdrenalineSeconds!=(15<<level) || d.tobacco!=0 || g.UseTobacco())throw new System.Exception("Timed boost "+level);
-    buttons[11].onClick.Invoke();
-    if(d.tobaccoLevel!=level+1)throw new System.Exception("Baco upgrade");
+    if(!g.UseTobacco() || g.AdrenalineSeconds!=(15<<level) || d.tobacco!=0)throw new System.Exception("Timed boost "+level);
+    if(level<3)buttons[11].onClick.Invoke();
+    if(d.tobaccoLevel!=System.Math.Min(level+1,3))throw new System.Exception("Baco upgrade");
     var tick=g.GetType().GetMethod("TickTobacco",flags);
     tick.Invoke(g,new object[]{g.AdrenalineSeconds});
     tick.Invoke(g,new object[]{SmokeYourHeartOut.GameManager.BreakDuration});
@@ -42,12 +42,24 @@ for(int level=0;level<=3;level++)
 g.BuyTicket();
 var saved=UnityEngine.JsonUtility.ToJson(d,true);
 var reload=UnityEngine.JsonUtility.FromJson<SmokeYourHeartOut.GameData>(saved);
-if(reload.barnTickets!=1 || reload.tobaccoLevel!=4)throw new System.Exception("Save");
+if(reload.barnTickets!=1 || reload.tobaccoLevel!=3)throw new System.Exception("Save");
 var old=UnityEngine.JsonUtility.FromJson<SmokeYourHeartOut.GameData>("{\"tobacco\":3,\"bong\":6}");
 if(old.barnTickets!=0 || old.tobaccoLevel!=0 || old.tobacco!=3 || old.bong!=6)throw new System.Exception("Old save");
 int before=d.vibes;
 g.BuyTobacco();
-if(g.UseTobacco() || !g.Boosted || !g.PermaBaco || before!=d.vibes || buttons[9].gameObject.activeInHierarchy || buttons[11].gameObject.activeInHierarchy)throw new System.Exception("Permanent boost");
+if(g.Boosted || before-d.vibes!=180 || !buttons[9].gameObject.activeInHierarchy || buttons[11].gameObject.activeInHierarchy)throw new System.Exception("Packet access");
+foreach(int expected in new[]{4,6,9})
+{
+    buttons[23].onClick.Invoke();
+    if(g.Tolerance!=expected)throw new System.Exception("Tolerance "+expected);
+}
+d.tobacco=10;
+for(int i=0;i<9;i++)
+{
+    if(!g.UseTobacco() || g.NicSick)throw new System.Exception("Early sickness");
+    g.GetType().GetMethod("TickTobacco",flags).Invoke(g,new object[]{g.AdrenalineSeconds});
+}
+if(!g.UseTobacco() || !g.NicSick)throw new System.Exception("No penalty");
 var result=new {d.barnTickets,d.vibes,d.tobaccoLevel,g.Boosted};
 d.tobaccoLevel=0; d.barnTickets=0;
 g.HUD.SetShop(false);

@@ -25,6 +25,7 @@ foreach(int i in new[]{17,16})
 {
     if(!buttons[i].interactable)throw new System.Exception("Locked");
     buttons[i].onClick.Invoke();
+    if(i==17?!d.carrotRow:!d.eyeDrops)throw new System.Exception("Shop click");
     g.BuyCoffeeSupply(i==17);
 }
 if(!d.eyeDrops || !d.carrotRow || d.vibes!=65000)throw new System.Exception("Payment");

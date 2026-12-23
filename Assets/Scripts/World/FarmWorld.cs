@@ -439,6 +439,7 @@ namespace SmokeYourHeartOut
             SupplyDoor = barn + Vector3.forward * 6.4f;
             Granary.Build(transform,new Vector3(-49.3f,0,-23));
             gameObject.AddComponent<SiloFleet>();
+            gameObject.AddComponent<BackMarket>();
             var rack=new GameObject("Jetpack stand");
             rack.transform.SetParent(transform,false);
             rack.AddComponent<FlightStand>();
@@ -446,7 +447,7 @@ namespace SmokeYourHeartOut
             Farmhouse.Build(transform,Farmhouse.Site);
             var workshop=new GameObject("Field test workshop");
             workshop.transform.SetParent(transform,false);workshop.AddComponent<TestWorkshop>();
-            Pickup=OrchardTruck.Park(transform,new Vector3(-27.06f,0f,-12.97f));
+            Pickup=OrchardTruck.Park(transform,new Vector3(-27.06f,0f,FarmCoop.Guest?-7.25f:-12.97f));
             OrchardCrates.Place(transform);
             PlaceModel("GardenTools", "Detailed Garden Tool Rack", new Vector3(-16f, 0f, -16.8f), Vector3.one, 180f, false);
             PlaceModel("FuelTank", "Detailed Farm Fuel Tank", new Vector3(-10f, 0f, -21f), Vector3.one, 90f, true);
@@ -480,7 +481,7 @@ namespace SmokeYourHeartOut
 
             const float segment = 4f;
             for (int i = -16; i <= 16; i++)
-                if (i != 0) PlaceModel("FieldFence", "Detailed Front Fence " + i, new Vector3(i * segment, 0f, Mathf.Abs(i)<=2 ? -13f : -33f), Vector3.one, 0f, true);
+                if (i != 0 && (i < -11 || i > -7)) PlaceModel("FieldFence", "Detailed Front Fence " + i, new Vector3(i * segment, 0f, Mathf.Abs(i)<=2 ? -13f : -33f), Vector3.one, 0f, true);
             PlaceModel("FieldGate", "Detailed Farm Gate", new Vector3(0f, 0f, -13f), Vector3.one, 0f, true);
             for (int i = 0; i < 6; i++)
             {

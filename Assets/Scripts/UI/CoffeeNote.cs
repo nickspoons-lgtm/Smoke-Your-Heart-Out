@@ -75,14 +75,14 @@ namespace SmokeYourHeartOut
             else if(game.CoffeeState==GameManager.Visit.Grounded)
             {
                 coffeeTitle.text="Grounded!";
-                coffeeList.text=!d.eyeDrops && !d.carrotRow?"They saw your eyes and the field.":!d.eyeDrops?"They noticed your red eyes.":"They saw the real crop.";
+                coffeeList.text=!d.eyeDrops && !d.carrotRow?"You’re grounded.":!d.eyeDrops?"They noticed your red eyes.":"They saw the real crop.";
                 coffeeHint.text=$"Lost {d.coffeeLoss:N0} vibes";
             }
             else
             {
                 coffeeTitle.text="Thanks for the coffee!";
                 coffeeList.text="Those carrots look great.\nLove, Mom & Dad";
-                coffeeHint.text="You kept your vibes.";
+                coffeeHint.text=d.carrotRow?"F at the row to clear carrots":"You kept your vibes.";
             }
         }
     }

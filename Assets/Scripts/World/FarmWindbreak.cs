@@ -26,6 +26,7 @@ namespace SmokeYourHeartOut
             float Rand(float lo,float hi) => Mathf.Lerp(lo,hi,(float)rng.NextDouble());
             void Place(float x,float z,float size)
             {
+                if(z<-35 && z>-40 && x<5)z-=5;
                 var tree = new GameObject("Windbreak",typeof(MeshFilter),typeof(MeshRenderer));
                 tree.transform.SetParent(transform,false);
                 tree.transform.localPosition = new(x,-.17f,z);

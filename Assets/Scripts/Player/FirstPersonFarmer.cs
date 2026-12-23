@@ -28,7 +28,7 @@ namespace SmokeYourHeartOut
                 _verticalVelocity=tap?6.4f:-1;
                 if(recharging)return;
                 secondJump=level>0;
-                thrust=level switch {2=>2,3=>5,4=>12,_=>0};
+                thrust=level switch {2=>.75f,3=>1.5f,4=>2.25f,5=>3,_=>0};
                 return;
             }
             if(recharging && !_spentInFlight)
@@ -40,14 +40,18 @@ namespace SmokeYourHeartOut
             if(tap && secondJump)
             {
                 secondJump=false;_spentInFlight=true;
-                _verticalVelocity=7.8f;
-                JuiceSystem.Instance.RobotChirp(1);
+                _verticalVelocity=5.6f;
             }
-            else if(held && level>=2 && (level>=5 || thrust>0))
+            else if(held && level>=2 && thrust>0)
             {
                 _spentInFlight=true;
-                if(level<5)thrust=Mathf.Max(0,thrust-dt);
-                _verticalVelocity=Mathf.MoveTowards(_verticalVelocity,transform.position.y>=85?0:7+level,dt*32);
+                thrust=Mathf.Max(0,thrust-dt);
+                _verticalVelocity=Mathf.MoveTowards(_verticalVelocity,3.6f,dt*12);
+                if(thrust<=.0001f)
+                {
+                    thrust=0;secondJump=false;
+                    _verticalVelocity=Mathf.Min(0,_verticalVelocity);
+                }
             }
             else _verticalVelocity+=Physics.gravity.y*dt;
         }
@@ -256,8 +260,7 @@ namespace SmokeYourHeartOut
                 }
                 else if(truck.Driving)
                 {
-                    if(Input.GetKeyDown(KeyCode.H))truck.Hotbox(game);
-                    truck.RequestCut(Input.GetKey(KeyCode.E));
+                    if(Input.GetKeyDown(KeyCode.E))truck.RequestCut(!truck.CutterOn);
                     truck.Drive(game,Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"),
                         Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime);
                 }
@@ -284,7 +287,7 @@ namespace SmokeYourHeartOut
             float speed = (Input.GetKey(KeyCode.LeftShift) ? 8.5f : 5.3f) * game.WalkingRate;
             Vector3 move = transform.TransformDirection(input) * speed;
             Vertical(game.Data.jetpack,_controller.isGrounded,Input.GetKeyDown(KeyCode.Space),Input.GetKey(KeyCode.Space),Time.deltaTime);
-            if(!_controller.isGrounded && game.Data.jetpack>=2)move*=1+.33f*game.Data.jetpack;
+            if(!_controller.isGrounded && game.Data.jetpack>=2)move*=1+.04f*game.Data.jetpack;
             move.y = _verticalVelocity; if((_controller.Move(move * Time.deltaTime)&CollisionFlags.Above)!=0)_verticalVelocity=0;
 
             float bob = input.sqrMagnitude > .1f && _controller.isGrounded ? Mathf.Sin(Time.time * (speed > 7f ? 14f : 9f)) * .025f : 0f;
@@ -300,9 +303,15 @@ namespace SmokeYourHeartOut
             Camera camera = View.GetComponent<Camera>(); camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, game.Boosted ? 84f : (speed > 7f ? 77f : 72f), Time.deltaTime * 6f);
 
             _actionCooldown -= Time.deltaTime * game.WorkRate;
+            if(BackMarket.Near(transform.position) && Input.GetKeyDown(KeyCode.F))
+            {
+                BackMarket.Use(game);
+                return;
+            }
             if(Input.GetKeyDown(KeyCode.F))
             {
-                if(TestWorkshop.AtConsole(transform.position))game.HUD.OpenTestBench(game);
+                if(game.CanClearCarrots)game.ClearCarrots();
+                else if(TestWorkshop.AtConsole(transform.position))game.HUD.OpenTestBench(game);
                 else if(game.HUD.FacingScroll(View))game.HUD.ReadScroll(game);
                 else if(game.World.Roulette.Near(transform.position))game.HUD.OpenRoulette(game);
                 else game.HUD.SetShop(true);
@@ -340,7 +349,7 @@ namespace SmokeYourHeartOut
                     else _actionCooldown=.18f;
                 }
                 else if (Input.GetKey(KeyCode.Q) && game.Dab()) _actionCooldown = _dabTotal;
-                else if (Input.GetKeyDown(KeyCode.T) && game.UseTobacco()) _actionCooldown = _smokeAnimationTotal;
+                else if (Input.GetKeyDown(KeyCode.T) && game.UseTobacco()) _actionCooldown = _smokeAnimationTotal * game.WorkRate;
             }
         }
 

@@ -21,9 +21,28 @@ namespace SmokeYourHeartOut
 
         void PlantCarrots()
         {
-            if(carrots)return;
+            if(carrots){carrots.ShowRow(true);return;}
             carrots=World.gameObject.AddComponent<CarrotRow>();
             carrots.Plant();
+        }
+
+        public bool CanClearCarrots
+        {
+            get
+            {
+                if(!Data.carrotRow || HUD.Visiting || CoffeeState==Visit.Expected || CoffeeState==Visit.Unscheduled)return false;
+                var p=Player.transform.position;
+                return Mathf.Abs(p.x+15)<28 && Mathf.Abs(p.z-FarmWorld.RowStart+FarmWorld.RowSpacing)<1.9f && Mathf.Abs(p.y)<2;
+            }
+        }
+        public void ClearCarrots()
+        {
+            if(!CanClearCarrots || Paused || RaidActive)return;
+            if(carrots)carrots.ShowRow(false);
+            Data.carrotRow=false;
+            HUD.Toast("Carrot row cleared.");
+            Notify();
+            SaveNow();
         }
 
         public void BuyCoffeeSupply(bool row)

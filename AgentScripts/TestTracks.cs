@@ -1,0 +1,22 @@
+using UnityEngine;
+using SmokeYourHeartOut;
+if(!SaveSystem.PreviewOnly)throw new System.Exception("Preview only");
+var g=GameManager.Instance;
+g.SetPaused(true);
+var fleet=g.World.GetComponent<SiloFleet>();
+var f=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+var b=((System.Array)fleet.GetType().GetField("team",f).GetValue(fleet)).GetValue(0);
+var belts=(MeshFilter[])b.GetType().GetField("belts").GetValue(b);
+var travel=(float[])b.GetType().GetField("travel").GetValue(b);
+var move=fleet.GetType().GetMethod("DriveTracks",f);
+var prev=belts[0].sharedMesh;
+move.Invoke(fleet,new object[]{b,.074f,0f});
+if(prev==belts[0].sharedMesh)throw new System.Exception("Treads stationary");
+var left=travel[0];var right=travel[1];
+move.Invoke(fleet,new object[]{b,0f,.02f});
+if(travel[0]==left || travel[1]==right)throw new System.Exception("Turns");
+var m=belts[1].sharedMesh;
+move.Invoke(fleet,new object[]{b,0f,0f});
+if(m!=belts[1].sharedMesh)throw new System.Exception("Idle rolling");
+g.SetPaused(false);
+"Forward, turning and stationary tracks passed"

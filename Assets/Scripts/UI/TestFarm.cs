@@ -87,7 +87,7 @@ namespace SmokeYourHeartOut
                 Go(p.x+7,p.z-7,-29);
             }
             Option(0,"Robot crew at silo",()=>{
-                var d=g.Data;d.fleet=6;d.silo=6;d.siloBud=0;
+                var d=g.Data;d.fleet=Mathf.Max(d.fleet,6);d.EnsureCargo();d.silo=6;d.siloBud=0;
                 g.World.GetComponent<SiloFleet>().Recall();
                 Go(-51.62f,-11.6f,180);
             });

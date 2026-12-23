@@ -28,6 +28,10 @@ try
     run(4);
     if(d.harvested!=0)throw new System.Exception("Travel");
     ask.Invoke(t,new object[]{true});
+    if(!t.CutterOn)throw new System.Exception("Enable cutter");
+    ask.Invoke(t,new object[]{!t.CutterOn});
+    if(t.CutterOn || t.Cutting)throw new System.Exception("Disable cutter");
+    ask.Invoke(t,new object[]{!t.CutterOn});
     for(int rank=1;rank<=4;rank++)
     {
         int before=d.harvested;

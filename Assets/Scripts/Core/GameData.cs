@@ -23,7 +23,7 @@ namespace SmokeYourHeartOut
         public bool eyeDrops, carrotRow;
         public int coffeeVisit, coffeeLoss;
         public int tobacco;
-        public int tobaccoLevel, tobaccoStreak;
+        public int tobaccoLevel, tobaccoStreak, tolerance;
         public float rushSeconds, tobaccoBreak, sickSeconds;
         public int barnTickets;
         public bool portablePress;
@@ -41,7 +41,16 @@ namespace SmokeYourHeartOut
         public int rig;
         public int tractor;
         public int combine,jetpack;
+        public bool marketOwned;
+        public int marketStock;
+        public float marketGrowth;
+        public long marketEarnings;
         public int fleet,silo,siloBud,siloGold;
+        public void EnsureCargo()
+        {
+            if(loads==null || loads.Length<fleet)System.Array.Resize(ref loads,fleet);
+            if(rareLoads==null || rareLoads.Length<fleet)System.Array.Resize(ref rareLoads,fleet);
+        }
         public int[] loads=new int[6],rareLoads=new int[6];
         public int Stored=>siloBud+siloGold;
         public int MachineTier => combine>0 ? 6+combine : tractor;
@@ -53,6 +62,6 @@ namespace SmokeYourHeartOut
         public int day = 1;
     }
 
-    public enum UpgradeType { Lungs, Rolling, Harvesting, Bong, Press, Rig, Tractor, HarvestCrate, JointCase, Tobacco, Truck, AutoRoller, Traction, PortablePress, Reach, Combine, Fleet, Silo, Jetpack }
+    public enum UpgradeType { Lungs, Rolling, Harvesting, Bong, Press, Rig, Tractor, HarvestCrate, JointCase, Tobacco, Truck, AutoRoller, Traction, PortablePress, Reach, Combine, Fleet, Silo, Jetpack, Tolerance }
     public enum SmokeTool { Joint, Bong, Rig }
 }

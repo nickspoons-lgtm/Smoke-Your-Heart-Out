@@ -38,6 +38,7 @@ namespace SmokeYourHeartOut
             return tractor;
         }
 
+        internal static float Cruise(int level)=>level<=6?7+level*2.5f:5f+(level-7)*.75f;
         EngineSmoke exhaust;
         private void Update()
         {
@@ -47,8 +48,8 @@ namespace SmokeYourHeartOut
 
             bool full=game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity;
             if(!full)_route.Plan(level);
-            float target=full || _route.Waiting ? 0 : (7+level*2.5f+CombineLevel*3)*(_route.Turning ? .72f : 1);
-            _speed=Mathf.MoveTowards(_speed,target,Time.deltaTime*12);
+            float target=full || _route.Waiting ? 0 : Cruise(level)*(_route.Turning ? .72f : 1);
+            _speed=Mathf.MoveTowards(_speed,target,Time.deltaTime*(reel?3:12));
             exhaust.SetLoad(!_route.Done,_speed);
             Vector3 previous=_route.Position;
             float previousHeading=_route.Heading;
@@ -70,7 +71,7 @@ namespace SmokeYourHeartOut
             }
             if (full || _route.Done) return;
             if(auger)auger.Rotate(-290*Time.deltaTime,0,0);
-            if(reel)reel.Rotate((170+CombineLevel*55)*Time.deltaTime,0,0);
+            if(reel)reel.Rotate((76+CombineLevel*14)*Time.deltaTime,0,0);
             _harvestTimer-=Time.deltaTime;
             if(_harvestTimer>0) return;
             int cut=game.Gather(transform.position,GameManager.TractorRange(level),GameManager.TractorBatch(level),out var first,out int gold);

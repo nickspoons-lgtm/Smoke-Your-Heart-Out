@@ -111,9 +111,9 @@ namespace SmokeYourHeartOut
             _resetWarning=Part(face,"New farm warning",Color.clear,0,0,1,1).gameObject;
             var warning=_resetWarning.transform;
             Legend(warning,$"Reset farm {SaveSystem.Slot}?",42,Ochre,.06f,.415f,.94f,.594f,true);
-            Legend(warning,"Only this slot loses its progress and upgrades.",27,Palette.Cream,.056f,.27f,.944f,.435f);
+            Legend(warning,"Erase this slot’s saved farm, even in test mode.",27,Palette.Cream,.056f,.27f,.944f,.435f);
             Key(warning,"Keep farm","Keep farm",.062f,.072f,.482f,.226f,false).onClick.AddListener(()=>ConfirmReset(false));
-            Key(warning,"Delete farm","Delete and restart",.518f,.072f,.938f,.226f,true).onClick.AddListener(()=>GameManager.Instance.NewGame());
+            Key(warning,"Delete farm","Delete and restart",.518f,.072f,.938f,.226f,true).onClick.AddListener(()=>GameManager.Instance.NewGame(true));
             ConfirmReset(false);
         }
     }

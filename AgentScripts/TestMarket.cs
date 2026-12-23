@@ -1,0 +1,23 @@
+using UnityEngine;
+using SmokeYourHeartOut;
+if(!SaveSystem.PreviewOnly)throw new System.Exception("Preview only");
+var g=GameManager.Instance;
+var d=g.Data;
+if(d.marketOwned || g.Player.enabled)throw new System.Exception("Fresh preview only");
+g.SetPaused(false);
+g.Player.transform.position=new Vector3(-51.62f,.08f,-18.4f);
+d.vibes=84000;
+BackMarket.Use(g);
+if(d.marketOwned)throw new System.Exception("Remote purchase");
+g.Player.transform.position=new Vector3(-36,.08f,-31);
+d.vibes=83999;
+BackMarket.Use(g);
+if(d.marketOwned || d.vibes!=83999)throw new System.Exception("Price");
+d.vibes=84000;
+BackMarket.Use(g);
+BackMarket.Use(g);
+if(!d.marketOwned || d.vibes!=0 || d.marketStock!=420)throw new System.Exception("Purchase");
+g.Player.transform.position=new Vector3(-42.7f,.25f,-37.4f);
+g.Player.transform.rotation=Quaternion.Euler(0,42,0);
+g.Player.View.localRotation=Quaternion.Euler(-4,0,0);
+new {d.marketStock,d.vibes,d.bud,d.siloBud,d.harvested,d.smoked}

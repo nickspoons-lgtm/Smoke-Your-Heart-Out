@@ -30,7 +30,12 @@ namespace SmokeYourHeartOut
         Vector3 lastCut;
         bool rare;
 
-        internal void RequestCut(bool held)=>requested=held;
+        public bool CutterOn=>requested;
+        internal void RequestCut(bool on)
+        {
+            requested=on && Driving && GameManager.Instance.Data.truck>=2;
+            if(!requested){sinceSample=0;cutter.Animate(false,0);}
+        }
 
         void Work(GameManager game,Vector3 pos,Quaternion heading,float step)
         {
@@ -74,8 +79,6 @@ namespace SmokeYourHeartOut
                 cutter.Equip(game.Data.truck);
                 cutter.FitTires(game.Data.traction,wheels);
             }
-            if(!Driving)Hotboxing=false;
-            else if(game && !game.Paused && !game.RaidActive)DrawSmoke(game);
             tailpipe.SetLoad(Driving,speed);
             if(!Driving)return;
             motor.mute=game==null || game.Paused;
@@ -173,7 +176,7 @@ namespace SmokeYourHeartOut
             {
                 Vector3 p=transform.TransformPoint(offset);
                 if(Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.43f,.39f,~0,QueryTriggerInteraction.Ignore))continue;
-                Hotboxing=false;Driving=false;
+                Driving=false;
                 requested=false;sinceSample=0;
                 cutter.Animate(false,0);
                 ReportCut(game);
