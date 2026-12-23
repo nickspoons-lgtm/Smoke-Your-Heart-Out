@@ -10,7 +10,9 @@ namespace SmokeYourHeartOut
             Dark=new(.045f,.028f,.04f,.7f), Felt=new(.021f,.241f,.157f,.75f),
             Cream=new(1,.86f,.52f), Scarlet=new(.81f,.043f,.032f,.8f);
         const float Step=360f/37;
-        Transform wheel,ball;
+        Material signInk;
+        Transform wheel,ball,dealerHead;
+        bool greeted;
         public Vector3 Center=>wheel.position;
         public bool Near(Vector3 p)=>(p-(Center-Y)).sqrMagnitude<6.76f;
         public static int Number(int slot)=>Order[slot];
@@ -42,7 +44,8 @@ namespace SmokeYourHeartOut
             text.font=Resources.Load<Font>("Fonts/Rye-Regular");
             text.fontSize=72;text.anchor=TextAnchor.MiddleCenter;text.color=Palette.Cream;
             var renderer=text.GetComponent<Renderer>();
-            renderer.sharedMaterial=text.font.material;
+            if(!signInk)signInk=new Material(Resources.Load<Shader>("PaintedLetters")){mainTexture=text.font.material.mainTexture};
+            renderer.sharedMaterial=signInk;
             text.text=value;
             var size=renderer.localBounds.size;
             text.characterSize*=Min(width/Max(.001f,size.x),height/Max(.001f,size.y));
@@ -57,6 +60,14 @@ namespace SmokeYourHeartOut
             Vector3 origin=Farmhouse.Table;
             StartBatch("The Lucky Harvest",origin,0);
             var basis=root.transform;
+            var dealer=Farmhand.Create(basis,true,true,dealer:true);
+            dealer.name="House dealer";
+            dealer.localPosition=new(.51f,.03f,-1.36f);
+            dealer.localRotation=Quaternion.Euler(0,-14,0);
+            dealerHead=dealer.Find("Head");
+            var body=dealer.gameObject.AddComponent<CapsuleCollider>();
+            body.center=Y*.86f;body.height=1.72f;body.radius=.3f;
+            dealer.gameObject.SetActive(true);
             var collider=root.AddComponent<BoxCollider>();
             collider.center=Y*.52f;collider.size=new(2.12f,1.055f,2.12f);
             for(int j=0;j<4;j++)
@@ -104,11 +115,10 @@ namespace SmokeYourHeartOut
                 }
                 else Beam(pos+Y*1.064f,new(.045f,.004f,.045f),Gold,Quaternion.Euler(0,45+30*j,0));
             }
-            foreach(int sign in new[]{-1,1})
-                Beam(new(.81f*sign,1.34f,-.79f),new(.055f,1.26f,.055f),Gold);
-            Beam(new(0,1.852f,-.79f),new(2.024f,.45f,.08f),Gold);
-            Beam(new(0,1.852f,-.738f),new(1.979f,.402f,.04f),Felt);
-            Label(basis,"ROULETTE",new(0,1.862f,-.71f),Quaternion.Euler(0,180,0),1.75f,.283f);
+            // Mount the sign on the parlor wall, clear of the dealer's face.
+            Beam(new(0,2.35f,-2.875f),new(2.92f,.58f,.08f),Gold);
+            Beam(new(0,2.35f,-2.823f),new(2.861f,.531f,.04f),Felt);
+            Label(basis,"ROULETTE",new(0,2.35f,-2.794f),Quaternion.Euler(0,180,0),2.48f,.361f);
             Label(basis,"F   PLAY",new(0,.873f,1.095f),Quaternion.Euler(0,180,0),.532f,.135f);
             Flush();
 
@@ -138,6 +148,19 @@ namespace SmokeYourHeartOut
         }
 
         float start,travel,ballStart,ballTravel,startRadius,startHeight;
+        void Update()
+        {
+            var game=GameManager.Instance;
+            if(!dealerHead || !game || !game.Started || game.Paused || game.RaidActive || !game.Player)return;
+            Vector3 p=game.Player.transform.position-Farmhouse.Table;
+            if(Abs(p.x)>4.6f || p.z>4 || p.z< -3 || p.y>2.8f){greeted=false;return;}
+            if(greeted || p.z>3.27f || game.HUD.PlayingRoulette || game.HUD.Visiting)return;
+            greeted=true;
+            var d=game.Data;
+            game.HUD.Speak(dealerHead,CounterLines.Casino[d.casinoVisits%CounterLines.Casino.Length],4.5f);
+            d.casinoVisits=(d.casinoVisits+1)%CounterLines.Casino.Length;
+        }
+
         public void BeginSpin(int slot)
         {
             var from=ball.position-Center;
@@ -164,6 +187,7 @@ namespace SmokeYourHeartOut
         protected override void OnDestroy()
         {
             if(ball)Destroy(ball.GetComponent<Renderer>().sharedMaterial);
+            if(signInk)Destroy(signInk);
             base.OnDestroy();
         }
     }

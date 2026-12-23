@@ -9,6 +9,7 @@ namespace SmokeYourHeartOut
         readonly Transform[] hips=new Transform[2], knees=new Transform[2], feet=new Transform[2];
         readonly Transform[] shoulders=new Transform[2], elbows=new Transform[2], eyes=new Transform[2];
         readonly List<Object> resources=new();
+        internal void OwnShadow(Material material)=>resources.Add(material);
         Transform head,torso;
         public Transform Grip {get;private set;}
         Vector3 last;
@@ -24,18 +25,18 @@ namespace SmokeYourHeartOut
             return t;
         }
 
-        public static Transform Create(Transform parent,bool host,bool clerk=false,bool deputy=false)
+        public static Transform Create(Transform parent,bool host,bool clerk=false,bool deputy=false,bool dealer=false)
         {
             var root=Joint(parent,host?"Host":"Farmhand",default);
             root.gameObject.SetActive(false);
             var actor=root.gameObject.AddComponent<Farmhand>();
             actor.attendant=clerk;
-            actor.Outfit(host,deputy);
+            actor.Outfit(host,deputy,dealer);
             return root;
         }
 
         // Bake the pattern pieces together by bone and fabric, preserving articulation.
-        void Outfit(bool host,bool deputy)
+        void Outfit(bool host,bool deputy,bool dealer)
         {
             var pieces=new Dictionary<(Transform,Material),FarmCraft>();
             FarmCraft Piece(Transform t,Material m)
@@ -55,8 +56,8 @@ namespace SmokeYourHeartOut
             {
                 var m=FarmWorld.Mat(c,sheen);resources.Add(m);return m;
             }
-            var shirt=Dye(deputy?new Color(.25f,.31f,.405f):attendant?host?new Color(.18f,.61f,.55f):new Color(.96f,.65f,.23f):host?new(.83f,.24f,.083f):new(.073f,.53f,.417f),!deputy);
-            var denim=Dye(deputy?new Color(.062f,.104f,.18f):attendant?host?new Color(.52f,.14f,.066f):new Color(.05f,.31f,.233f):host?new(.127f,.281f,.414f):new(.172f,.224f,.278f));
+            var shirt=Dye(dealer?new Color(.98f,.88f,.71f):deputy?new Color(.25f,.31f,.405f):attendant?host?new Color(.18f,.61f,.55f):new Color(.96f,.65f,.23f):host?new(.83f,.24f,.083f):new(.073f,.53f,.417f),!deputy&&!dealer);
+            var denim=Dye(dealer?new Color(.17f,.042f,.056f):deputy?new Color(.062f,.104f,.18f):attendant?host?new Color(.52f,.14f,.066f):new Color(.05f,.31f,.233f):host?new(.127f,.281f,.414f):new(.172f,.224f,.278f));
             var skin=Tint(host?new(.78f,.462f,.261f):new(.59f,.307f,.179f));
             var hair=Tint(host?new(.254f,.093f,.039f):new(.115f,.057f,.048f));
             var boot=Tint(new(.305f,.14f,.059f));
@@ -156,7 +157,16 @@ namespace SmokeYourHeartOut
             Piece(head,ink).Tube(14,v=>new(.106f*(v-.5f),-.127f+.016f*Pow(2*v-1,2),.189f),.006f,Vector3.forward);
             var hat=Joint(head,"Field hat",new(0,.132f,-.014f));
             hat.localRotation=Quaternion.Euler(-5,0,host?-4:5);
-            if(attendant)
+            if(dealer)
+            {
+                var felt=Dye(new(.033f,.24f,.145f));
+                Form(hat,felt,new(-.014f,.242f,.233f,0),new(.046f,.238f,.231f,0),new(.054f,.223f,.222f,0));
+                Oval(hat,felt,new(0,-.011f,.203f),new(.231f,.013f,.177f));
+                for(int s=-1;s<=1;s+=2)
+                    Oval(torso,ink,new(s*.049f,.452f,.176f),new(.052f,.041f,.022f),s*17);
+                Oval(torso,brass,new(0,.455f,.198f),Vector3.one*.022f);
+            }
+            else if(attendant)
             {
                 Form(hat,denim,new(-.02f,.24f,.236f,0),new(.071f,.226f,.22f,0),
                     new(.13f,.17f,.166f,0),new(.164f,.065f,.063f,0),new(.165f,0,0,0));
@@ -223,6 +233,24 @@ namespace SmokeYourHeartOut
                 knees[i].localRotation=Quaternion.Euler(7,0,0);
             }
             Grip.rotation=transform.rotation*Quaternion.Euler(64*(1-lift)-kick*17,0,0);
+        }
+
+        internal void Knockdown(float flinch,float buckle,float fall,float rest)
+        {
+            // The knees fold first, then one leg extends as the shoulders hit the dirt.
+            head.localRotation=Quaternion.Euler(-21*flinch+13*buckle+6*rest,23*fall,-12*rest);
+            torso.localRotation=Quaternion.Euler(-7*flinch,9*flinch,0);
+            for(int i=0;i<2;i++)
+            {
+                int s=i*2-1;
+                float bend=(i==0?23:6)*rest+39*buckle;
+                hips[i].localRotation=Quaternion.Euler(-bend+8*s*(1-fall),0,s*(9+5*fall));
+                knees[i].localRotation=Quaternion.Euler(2*bend+7*(1-fall),0,0);
+                feet[i].localRotation=Quaternion.Euler(-bend*.76f,s*21*rest,0);
+                eyes[i].localScale=new(1,.07f,1);
+                shoulders[i].localRotation=Quaternion.Euler(-8-57*flinch,0,s*(12+fall*(i==0?43:20)));
+                elbows[i].localRotation=Quaternion.Euler(-14-34*buckle-9*s,0,0);
+            }
         }
 
         void LateUpdate()

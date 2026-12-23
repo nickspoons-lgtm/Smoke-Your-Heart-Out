@@ -126,6 +126,9 @@ namespace SmokeYourHeartOut
             RoundedPart(Root,"Cap fin",new(.068f,.101f,-.124f),new(.044f,.012f,.01f),metal);
             Tube(Root,"Brake hoop",rubber,.012f,Z,new(-.102f,.022f,.112f),new(-.104f,.148f,.164f),
                 new(-.069f,.174f,.167f),new(.081f,.174f,.167f),new(.106f,.142f,.162f),new(.1f,.031f,.11f));
+            RoundedPart(Root,"Muffler",new(.122f,.065f,.104f),new(.054f,.054f,.074f),metal);
+            Disc(Root,new(.155f,.076f,.105f),.016f,.041f,metal);
+            Disc(Root,Outlet,.012f,.003f,rubber);
             RoundedPart(Root,"Brake paddle",new(0,.145f,.161f),new(.197f,.044f,.017f),paint);
             for(int i=-3;i<=3;i++)
                 RoundedPart(Root,"Brake vent",new(i*.025f,.146f,.151f),new(.014f,.025f,.004f),rubber)

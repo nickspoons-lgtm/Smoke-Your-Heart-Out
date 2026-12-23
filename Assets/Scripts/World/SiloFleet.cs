@@ -12,15 +12,30 @@ namespace SmokeYourHeartOut
         public const float Speed=3.2f;
         static Vector3 Berth(int lane)=>Dock+new Vector3((lane%2==0?-1:1)*(1.5f+lane%4/2*1.8f),0,5.35f+lane/4*2.65f);
 
-        public static void Collect(GameManager g)
+        // Run after shop shipments so the backpack never starves the inline press.
+        void LateUpdate()
+        {
+            var g=GameManager.Instance;
+            if(!g || !g.Started || g.Paused || g.RaidActive || (g.Coop && !g.Coop.Ready))return;
+            var d=g.Data;
+            if(!d.directDelivery || d.Stored+d.exchangeBud==0 || d.bud+d.goldenBud>=g.HarvestCapacity)return;
+            Collect(g,true);
+        }
+
+        public static void Collect(GameManager g,bool automatic=false)
         {
             var d=g.Data;
-            int count=GameManager.Transfer(ref d.siloBud,ref d.siloGold,ref d.bud,ref d.goldenBud,g.HarvestCapacity-d.bud-d.goldenBud);
+            int room=g.HarvestCapacity-d.bud-d.goldenBud;
+            // Leave the next shop shipment in the silo while shelves need filling.
+            if(automatic && d.pipeline>0 && d.marketOwned)
+                room=Mathf.Min(room,d.siloGold+Mathf.Max(0,d.siloBud-Mathf.Min(42,BackMarket.Available(d))));
+            int count=GameManager.Transfer(ref d.siloBud,ref d.siloGold,ref d.bud,ref d.goldenBud,room);
             int pickup=Mathf.Min(d.exchangeBud,Mathf.Max(0,g.HarvestCapacity-d.bud-d.goldenBud));
             d.exchangeBud-=pickup;
             d.bud+=pickup;
             count+=pickup;
-            g.HUD.Toast(count>0?$"Collected {count:N0} bud":d.silo==0 && d.fleet==0?"Buy a robot or a silo bin.":d.Stored+d.exchangeBud==0?"Silo empty. Robots deliver their harvest here.":"Your crate is full.");
+            if(count==0 && automatic)return;
+            if(!automatic)g.HUD.Toast(count>0?$"Collected {count:N0} bud":d.silo==0 && d.fleet==0?"Buy a robot or a silo bin.":d.Stored+d.exchangeBud==0?"Silo empty. Robots deliver their harvest here.":"Your crate is full.");
             g.Notify();
         }
 

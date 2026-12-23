@@ -126,7 +126,7 @@ namespace SmokeYourHeartOut
             t.enabled=false;
             t.transform.SetParent(parent,false);
             t.Build(true,blue);
-            t.GetComponent<BoxCollider>().enabled=false;
+            t.GetComponent<BoxCollider>().enabled=true;
             return t;
         }
         internal Transform driverSeat;

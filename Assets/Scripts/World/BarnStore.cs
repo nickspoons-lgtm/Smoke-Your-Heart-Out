@@ -476,13 +476,9 @@ namespace SmokeYourHeartOut
             wasInside=inside;
             if(!entering || !attendantHead)return;
             var data=game.Data;
-            if(data.farewellStep==0)
-            {
-                // A step coprime to 500 visits every line before repeating.
-                do data.farewellStep=Random.Range(51,449);
-                while(data.farewellStep%2==0 || data.farewellStep%5==0);
-            }
-            int line=data.shopVisits*data.farewellStep%CounterLines.All.Length;
+            // The old stride for 500 sayings could skip most of the new list.
+            // Five is coprime to 36 so every line plays before the first repeat.
+            int line=data.shopVisits*5%CounterLines.All.Length;
             data.shopVisits=(data.shopVisits+1)%CounterLines.All.Length;
             game.HUD.Speak(attendantHead,CounterLines.All[line],4.5f);
         }

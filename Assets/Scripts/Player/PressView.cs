@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SmokeYourHeartOut
 {
     // Bench-mounted mechanical press. All distances are in the same local frame as the lever pivot.
-    internal sealed class PressView
+    internal sealed partial class PressView
     {
         const float Bed = -.092f, Header = .482f, Stroke = .316f;
         static readonly Vector3 Pivot = new(.305f,.547f,0);
@@ -105,6 +105,11 @@ namespace SmokeYourHeartOut
                 var ink=i%2==0?enamel:paint;
                 Cast(disc,brass,c,new(.083f,.112f,.083f));
                 Cast(disc,ivory,c,new(.084f,.084f,.084f));
+                if(i==1)
+                {
+                    OpenTin(c,iron,ivory);
+                    continue;
+                }
                 Cast(disc,iron,c+Vector3.up*.065f,new(.086f,.026f,.086f));
                 Cast(disc,ink,c+Vector3.up*.079f,new(.070f,.005f,.070f));
                 Cast(collar,brass,c+Vector3.up*.081f,new(.060f,.005f,.060f));
@@ -227,6 +232,7 @@ namespace SmokeYourHeartOut
                 for(int i=0;i<4;i++)
                     Cast(box,iron,new(side*(.17f+i*.036f),-.145f,-.226f),new(.012f,.03f,.006f),0,-22);
             Tins(box,iron,brass,ivory,enamel,paint);
+            BuildScale(box,iron,chrome,ivory,paint);
             Bake(Root);
 
             plate=Group(Root,"Sliding head",Vector3.zero);

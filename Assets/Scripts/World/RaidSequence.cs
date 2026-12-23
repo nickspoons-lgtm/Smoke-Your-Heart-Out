@@ -41,6 +41,7 @@ namespace SmokeYourHeartOut
                 car.root.gameObject.SetActive(true);
                 car.siren.spatialBlend=.65f;
                 car.siren.volume=0;
+                car.siren.time=hour%2==0?.21f:5.9f;
                 car.siren.Play();
             }
             public void Quiet()
@@ -56,7 +57,7 @@ namespace SmokeYourHeartOut
                 float reverse=Mathf.SmoothStep(0,1,(elapsed-12)/6f);
                 MoveVehicle(car,Vector3.Lerp(Gate,Stop,approach-reverse));
                 SetSirenLights(car,.5f+.5f*Mathf.Sin(elapsed*8));
-                car.siren.volume=.16f*Mathf.Clamp01(elapsed*3)*Mathf.Clamp01(3-elapsed);
+                MixApproach(car.siren,elapsed,.155f,4.65f);
                 if(!warned && elapsed>=4)
                 {
                     warned=true;
@@ -90,6 +91,8 @@ namespace SmokeYourHeartOut
             while (timer < 7.25f)
             {
                 timer += Time.deltaTime;
+                MixApproach(lead.siren,timer,.18f,6.25f);
+                MixApproach(backup.siren,timer-.65f,.105f,6.5f);
                 float leadProgress = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,4.85f,timer));
                 float backupProgress = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,5.52f,timer));
                 MoveVehicle(lead,Vector3.Lerp(leadStart,new(6,0,-5.55f),leadProgress));
@@ -262,7 +265,21 @@ namespace SmokeYourHeartOut
             Light redLight = CreatePointLight(redBar, Palette.PoliceRed, colorOffset);
             Light blueLight = CreatePointLight(blueBar, Palette.PoliceBlue, colorOffset + .5f);
             AudioSource siren = root.gameObject.AddComponent<AudioSource>();
-            siren.clip = CreateSirenClip(); siren.loop = true; siren.volume = .34f; siren.spatialBlend = .32f; siren.minDistance = 8f; siren.maxDistance = 90f; siren.playOnAwake=false; if(sound)siren.Play();
+            siren.clip=Resources.Load<AudioClip>("Audio/CountySiren");
+            siren.loop=false;
+            siren.volume=0;
+            siren.playOnAwake=false;
+            siren.spatialBlend=.56f;
+            siren.minDistance=8f;
+            siren.maxDistance=90f;
+            siren.dopplerLevel=0;
+            if(sound)
+            {
+                bool second=colorOffset>0;
+                siren.pitch=second?.945f:1;
+                siren.time=second?3.72f:.07f;
+                siren.Play();
+            }
             return new PatrolVehicle { root = root, redMaterial = red, blueMaterial = blue, redLight = redLight, blueLight = blueLight, wheels = wheels, siren = siren };
         }
 
@@ -320,15 +337,15 @@ namespace SmokeYourHeartOut
             }
         }
 
-        private static AudioClip CreateSirenClip()
+        static float EffectsLevel=>JuiceSystem.Instance?JuiceSystem.Instance.SfxVolume:.8f;
+
+        // A single field recording, staggered between cars. Keep the tail out
+        // of the dialogue and let distance handle the far end of the approach.
+        static void MixApproach(AudioSource source,float time,float gain,float end)
         {
-            const int rate = 22050; const float duration = 2f; int samples = Mathf.RoundToInt(rate * duration); float[] data = new float[samples];
-            for (int i = 0; i < samples; i++)
-            {
-                float t = i / (float)rate; float switcher = Mathf.SmoothStep(0f, 1f, Mathf.PingPong(t * 1.8f, 1f)); float frequency = Mathf.Lerp(620f, 880f, switcher);
-                data[i] = (Mathf.Sin(Mathf.PI * 2f * frequency * t) * .13f + Mathf.Sin(Mathf.PI * 2f * frequency * .5f * t) * .035f) * (.88f + Mathf.Sin(t * Mathf.PI * 4f) * .12f);
-            }
-            AudioClip clip = AudioClip.Create("County Sheriff Siren", samples, 1, rate, false); clip.SetData(data, 0); return clip;
+            float arrival=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.74f,time));
+            float stop=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(end-1.47f,end,time));
+            source.volume=EffectsLevel*gain*arrival*stop;
         }
     }
 }

@@ -247,6 +247,9 @@ namespace SmokeYourHeartOut
 
         // Preview and harvest use the same ranked roots. Never consume inventory
         // or change the harvest bits until a swing is actually requested.
+        internal bool HasTarget(Transform eye,float range,int tool)=>
+            SelectBatch(eye.position,range,1,eye.forward,tool,0)>0;
+
         int SelectBatch(Vector3 position,float range,int limit,Vector3 forward,int tool,int sector)
         {
             if (_plantData == null || _world == null || limit <= 0) return 0;

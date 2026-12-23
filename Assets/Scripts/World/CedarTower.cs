@@ -18,8 +18,14 @@ namespace SmokeYourHeartOut
             Supports();
             Tank();
             Service();
+            FarmLadder.Fit(root.transform,new(0,0,2.7f),7.87f);
+            Beam(new(0,7.81f,2.38f),new(1.22f,.11f,.84f),Oak);
+            Solid(new(0,7.81f,2.38f),new(1.22f,.11f,.84f));
             var frame=root.transform;
             Flush();
+            // The tank, roof and braces share a static mesh. Preserve the open
+            // space between the legs for walking underneath.
+            root.AddComponent<MeshCollider>().sharedMesh=root.GetComponent<MeshFilter>().sharedMesh;
             StartBatch("Copper wind arrow",Vector3.zero,0);
             vane=root.transform;
             vane.SetParent(frame,false);
@@ -30,6 +36,7 @@ namespace SmokeYourHeartOut
                 for(int s=-1;s<=1;s+=2)
                     Beam(new(-.53f-.19f*i,.098f*s,0),new(.15f,.26f,.044f),Red,Quaternion.Euler(0,0,s*34));
             Rod(-Y*.1f,Y*.1f,.104f,Bronze);
+            Solid(new(.06f,0,0),new(2.22f,.27f,.105f));
             Flush();
             ReleaseBuffers();
         }

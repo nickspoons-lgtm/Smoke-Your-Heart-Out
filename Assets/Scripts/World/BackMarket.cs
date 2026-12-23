@@ -194,7 +194,7 @@ namespace SmokeYourHeartOut
             g.HUD.Toast(n>0?$"Stocked {n} {(dabs?"dabs":"bud")}":g.Data.marketStock+g.Data.marketDabs>=Capacity(g.Data)?"Counter full":"Reserve growing  •  7 bud/sec");
             g.Notify();
         }
-        Transform pipeLine,inlinePress,platen;
+        Transform pipeLine,inlinePress,platen,bypass;
         internal void UpdatePipe(GameData d,float dt)
         {
             if(!jarGlass)return;
@@ -202,8 +202,26 @@ namespace SmokeYourHeartOut
             if(!pipeLine)return;
             if(pipeLine.gameObject.activeSelf!=(d.pipeline>=1))pipeLine.gameObject.SetActive(d.pipeline>=1);
             if(inlinePress.gameObject.activeSelf!=(d.pipeline>=2))inlinePress.gameObject.SetActive(d.pipeline>=2);
-            pressMotion=Mathf.Max(0,pressMotion-dt);
-            if(d.pipeline==2)AnimatePress(1-pressMotion);
+            bypass.gameObject.SetActive(d.pipeline==1);
+            if(d.pipeline!=2)return;
+            if(pressMotion>0)
+            {
+                pressMotion=Mathf.Max(0,pressMotion-dt/(passingBud?1.85f:3.25f));
+                if(pressMotion==0)NextLoad();
+            }
+            AnimatePress(1-pressMotion);
+        }
+
+        // Coalesce new shipments while a load crosses the glass. Only show products
+        // actually sent. Give the opposite route first turn when both are waiting.
+        bool passingBud,queuedBud,queuedDabs;
+        void NextLoad()
+        {
+            if(!queuedBud && !queuedDabs)return;
+            passingBud=queuedBud && (!queuedDabs || !passingBud);
+            if(passingBud)queuedBud=false;
+            else queuedDabs=false;
+            pressMotion=1;
         }
 
         void BuildPipe()
@@ -238,7 +256,12 @@ namespace SmokeYourHeartOut
             }
             Segment(new(0,.92f,-49),new(0,.92f,-60),Vector3.right);
             tubes.Tube(18,t=>new(.8f-.8f*Mathf.Cos(t*1.5708f),.92f,-60-.8f*Mathf.Sin(t*1.5708f)),.203f,Vector3.up,24);
-            Segment(new(.8f,.92f,-60.8f),new(11.22f,.92f,-60.8f),Vector3.up);
+            Segment(new(.8f,.92f,-60.8f),new(2.37f,.92f,-60.8f),Vector3.up);
+            Segment(new(5.52f,.92f,-60.8f),new(11.22f,.92f,-60.8f),Vector3.up);
+            var straight=new FarmCraft();
+            straight.Tube(2,t=>new(2.37f+3.15f*t,.92f,-60.8f),.203f,Vector3.up,24);
+            bypass=FarmCraft.Mount(pipeLine,Remember(straight.Bake("Straight feed")),green,new(-53.12f,0,0));
+            bypass.gameObject.AddComponent<MeshCollider>().sharedMesh=bypass.GetComponent<MeshFilter>().sharedMesh;
             void Support(Vector3 p,Vector3 axis)
             {
                 RoundedPart(run,"Cast foot",p-Vector3.up*.85f,new(.58f,.145f,.58f),iron);
@@ -253,7 +276,7 @@ namespace SmokeYourHeartOut
             }
             foreach(float z in new[]{-26,-29,-49.2f,-52,-55,-58,-59.9f})
                 Support(new(0,.92f,z),Vector3.forward);
-            foreach(float x in new[]{1,3.9f,7.2f,10.7f})Support(new(x,.92f,-60.8f),Vector3.right);
+            foreach(float x in new[]{1,2.3f,7.2f,10.7f})Support(new(x,.92f,-60.8f),Vector3.right);
             Segment(new(10.45f,.92f,-60.8f),new(10.45f,.92f,-56.5f),Vector3.right);
             Segment(new(10.45f,.92f,-56.5f),new(10.45f,2.66f,-56.5f),Vector3.right);
             Segment(new(10.45f,2.66f,-56.5f),new(11.05f,2.66f,-57.15f),Vector3.up);
@@ -262,8 +285,22 @@ namespace SmokeYourHeartOut
             FarmCraft.Mount(run,Remember(tubes.Bake("Enamel pipeline")),green,default);
             FarmCraft.Mount(run,Remember(rims.Bake("Brass couplings")),brass,default);
             BatchDisplay(run);
+            foreach(var f in run.GetComponentsInChildren<MeshFilter>())
+                if(f.sharedMesh && f.sharedMesh.name=="Reserve display")
+                    f.gameObject.AddComponent<MeshCollider>().sharedMesh=f.sharedMesh;
             inlinePress=Group(pipeLine,"Inline press");
             inlinePress.localPosition=new(-47.6f,0,-60.8f);
+            // A swept offset joins the original buried line to the sliding inlet.
+            var riser=new FarmCraft();
+            riser.Tube(44,t=>{
+                float bend=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.06f,.82f,t));
+                return new(-3.15f+2.27f*t,.92f+.535f*bend,.478f*bend);
+            },.203f,Vector3.up,32);
+            var supply=FarmCraft.Mount(inlinePress,Remember(riser.Bake("Gooseneck feed")),green,default);
+            supply.gameObject.AddComponent<MeshCollider>().sharedMesh=supply.GetComponent<MeshFilter>().sharedMesh;
+            foreach(float x in new[]{-1.28f,-1.095f})
+                PrimitivePart(inlinePress,PrimitiveType.Cylinder,"Inlet union",new(x,1.455f,.478f),
+                    new(.465f,.043f,.465f),brass).localRotation=Quaternion.Euler(0,0,90);
             RoundedPart(inlinePress,"Anchor",new(0,.38f,0),new(2,.76f,1.35f),iron);
             var housing=Group(inlinePress,"Enclosed press cabinet");
             var shell=inlinePress.gameObject.AddComponent<BoxCollider>();
@@ -295,7 +332,7 @@ namespace SmokeYourHeartOut
             BatchDisplay(housing);
             RoundedPart(inlinePress,"Die",new(0,.815f,0),new(1.48f,.18f,1.19f),brass);
             RoundedPart(inlinePress,"Crown",new(0,2.3f,0),new(2,.57f,1.32f),green);
-            Letter(inlinePress,"CHEEFAS",new(0,2.3f,.68f),1.54f,Palette.Cream).transform.localRotation=Quaternion.Euler(0,180,0);
+            Letter(inlinePress,"FRESH DABS",new(0,2.3f,.68f),1.54f,Palette.Cream).transform.localRotation=Quaternion.Euler(0,180,0);
             for(int a=-1;a<=1;a+=2)
             for(int b=-1;b<=1;b+=2)
             {
@@ -332,7 +369,12 @@ namespace SmokeYourHeartOut
             int pressed=d.pipeline==2?Mathf.Clamp((sent+d.marketStock-d.marketDabs+1)/2,0,sent):0;
             d.marketStock+=sent-pressed;
             d.marketDabs+=pressed;
-            if(pressed>0)pressMotion=1;
+            if(d.pipeline==2)
+            {
+                queuedBud|=sent>pressed;
+                queuedDabs|=pressed>0;
+                if(pressMotion<=0)NextLoad();
+            }
         }
         void Update()
         {

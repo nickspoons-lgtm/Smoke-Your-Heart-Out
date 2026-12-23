@@ -125,37 +125,54 @@ namespace SmokeYourHeartOut
             for(int j=0;j<3;j++)for(int s=-1;s<=1;s+=2)
                 cream.Timber(new(x+s*.018f,1.45f+.032f*j,-.586f),new(.014f,.041f,.006f),-s*49);
             cream.Timber(new(x,1.539f,-.586f),new(.014f,.034f,.006f));
-            // Close the bindings around the page blocks and wrap the gilding
-            // over the spine so the bands stay continuous from either aisle.
-            var covers=new TimberBatch{PaneUV=true};
-            var bindings=new FarmCraft();
-            for(int i=0;i<4;i++)
+            // Cedar tray inside a walnut case, hinged at the back of the counter.
+            var walnut=new TimberBatch{PaneUV=true};
+            var cedar=new TimberBatch{PaneUV=true};
+            var wraps=new FarmCraft();
+            var bands=new FarmCraft();
+            var braid=new FarmCraft();
+            Vector3 box=new(1.68f,1.138f,-.88f);
+            var tilt=Quaternion.Euler(-17,0,0);
+            Vector3 Lid(float u,float v,float w)=>box+new Vector3(0,.145f,-.244f)+tilt*new Vector3(u,v,w);
+            walnut.Timber(box+Vector3.up*.026f,new(.84f,.052f,.52f));
+            cedar.Timber(box+Vector3.up*.068f,new(.79f,.048f,.47f));
+            walnut.Timber(Lid(0,.242f,0),new(.84f,.484f,.04f),0,-17);
+            cedar.Timber(Lid(0,.24f,.022f),new(.762f,.406f,.009f),0,-17);
+            walnut.Timber(Lid(0,.24f,.029f),new(.72f,.364f,.009f),0,-17);
+            var mark=Label("CIGARS",Lid(0,.241f,.036f),.525f);
+            mark.transform.localRotation=tilt*Quaternion.Euler(0,180,0);
+            for(int s=-1;s<=1;s+=2)
             {
-                float yaw=9*Sin(i*1.7f)+3;
-                var turn=Quaternion.Euler(0,yaw,0);
-                Vector3 Book(float a,float b,float c)=>new Vector3(1.68f+.023f*Sin(i*4),1.192f+i*.108f,-.872f)
-                    +turn*new Vector3(a,b,c);
-                Vector3 Spine(float a,float t,float r)=>Book(a,-r*Cos(t*PI),.172f+r*Sin(t*PI));
-                page.Timber(Book(0,0,-.012f),new(.555f,.078f,.356f),0,0,yaw);
-                for(int s=-1;s<=1;s+=2)
-                {
-                    covers.Timber(Book(0,.046f*s,-.019f),new(.59f,.016f,.389f),0,0,yaw);
-                    for(int j=0;j<2;j++)
-                    {
-                        float a=s*(.198f+j*.041f);
-                        hardware.Skin(1,14,(u,v)=>Spine(a+.013f*u,v,.056f));
-                    }
-                    gold.Timber(Book(s*.251f,.055f,-.019f),new(.003f,.003f,.314f),0,0,yaw);
-                    gold.Timber(Book(0,.055f,-.019f+s*.156f),new(.504f,.003f,.003f),0,0,yaw);
-                }
-                bindings.Skin(1,16,(u,v)=>Spine(.59f*(u-.5f),v,.054f));
-                black.Skin(1,8,(u,v)=>Spine(.28f*(u-.5f),.31f+.38f*v,.055f));
-                for(int j=0;j<2;j++)
-                    hardware.Skin(1,1,(u,v)=>Spine((.186f-j*.067f)*(u-.5f),.406f+j*.123f+.03f*v,.056f));
-                if(i==3)gold.Timber(Book(0,.057f,-.019f),new(.087f,.003f,.087f),0,0,yaw+45);
+                walnut.Timber(box+new Vector3(s*.405f,.092f,0),new(.03f,.106f,.52f));
+                walnut.Timber(box+new Vector3(0,.092f,s*.245f),new(.79f,.106f,.03f));
+                cedar.Timber(box+new Vector3(0,.061f,s*.261f),new(.838f,.007f,.004f));
+                cedar.Timber(Lid(0,.24f+s*.105f,.036f),new(.346f,.006f,.003f),0,-17);
+                hardware.Tube(1,t=>Lid(.28f*s+.092f*(t-.5f),0,.015f),.016f,Vector3.up);
+                hardware.Tube(1,t=>box+new Vector3(.39f*s,.121f,.26f+t*.007f),.011f,Vector3.up);
             }
-            Bake(covers,"Bound account books",FarmWorld.Mat(new(.55f,.267f,.15f),.09f,
-                Resources.Load<Texture2D>("Textures/Generated/SaddleLeather"),null,Vector2.one));
+            walnut.Timber(box+new Vector3(0,.108f,.265f),new(.115f,.075f,.013f));
+            hardware.Tube(1,t=>box+new Vector3(0,.11f,.27f+t*.012f),.025f,Vector3.up);
+            for(int i=-4;i<=4;i++)
+            {
+                Vector3 origin=box+new Vector3(.085f*i,.132f,.008f*Sin(i*2));
+                Vector3 Leaf(float a,float z,float r)=>origin+new Vector3(r*Cos(a),r*Sin(a),z);
+                wraps.Skin(24,18,(u,v)=>{
+                    float t=Clamp01((v-.886f)/.114f)*PI*.5f;
+                    return Leaf(u*2*PI,-.211f+.401f*Min(v/.886f,1)+.022f*Sin(t),
+                        .04f*Cos(t)*(1+.018f*Sin(17*v+i+u*PI*4)));
+                });
+                wraps.Skin(24,1,(u,v)=>Leaf(u*2*PI,-.211f,.04f*v));
+                for(int j=0;j<2;j++)
+                    braid.Skin(24,1,(u,v)=>Leaf(2*PI*u,.071f+j*.057f+.008f*v,.042f));
+                bands.Skin(24,1,(u,v)=>Leaf(2*PI*u,.075f+.056f*v,.0415f));
+                braid.Skin(18,1,(u,v)=>Leaf(PI*.5f+.35f*v*Cos(2*PI*u),.103f+.017f*v*Sin(2*PI*u),.0425f));
+                hardware.Tube(46,t=>Leaf(PI*(t*7+i),-.19f+.25f*t,.0402f),.00076f,Vector3.forward,5);
+            }
+            Bake(walnut,"Walnut humidor",FarmWorld.PbrMat(new(.45f,.233f,.124f),"farm_wood",.27f,0,new(1,.4f)));
+            Bake(cedar,"Cedar inlay",FarmWorld.PbrMat(new(.94f,.58f,.31f),"farm_wood",.14f,0,new(1,.4f)));
+            Finish(wraps,"Maduro leaf",new(.51f,.235f,.11f),.1f,"SaddleLeather");
+            Finish(bands,"Claret bands",new(.55f,.041f,.039f),.12f,"LedgerPaper");
+            Finish(braid,"Ivory edging",new(.98f,.81f,.53f),.23f,"LedgerPaper");
             Transform Finish(FarmCraft part,string name,Color tint,float polish,string texture,Vector3 pos=default)
             {
                 var m=FarmWorld.Mat(tint,polish,Resources.Load<Texture2D>("Textures/Generated/"+texture),null,Vector2.one);
@@ -173,7 +190,6 @@ namespace SmokeYourHeartOut
             Finish(green,"Worn sage enamel",new(.78f,.85f,.74f),.12f,"SageEnamel");
             Finish(hardware,"Blackened hardware",new(.188f,.16f,.135f),.34f,"HammerScale");
             Finish(black,"Japanned iron",new(.073f,.047f,.04f),.105f,"HammerScale");
-            Finish(bindings,"Calfskin spines",new(.31f,.088f,.046f),.09f,"SaddleLeather");
             Finish(iron,"Iron drawer pulls",new(.17f,.153f,.138f),.47f,"HammerScale");
             tillCrank=Finish(handle,"Till crank",new(.23f,.125f,.051f),.17f,"CedarGrain",pivot);
         }

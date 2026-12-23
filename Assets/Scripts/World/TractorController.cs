@@ -54,7 +54,7 @@ namespace SmokeYourHeartOut
             return tractor;
         }
 
-        internal static float Cruise(int level)=>level<=6?7+level*2.5f:5f+(level-7)*.75f;
+        internal static float Cruise(int level)=>level<=6?Mathf.Min(20.5f,7+level*2.5f):5f+(level-7)*.75f;
         EngineSmoke exhaust;
         private void Update()
         {

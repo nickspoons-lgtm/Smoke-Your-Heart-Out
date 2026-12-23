@@ -55,6 +55,25 @@ namespace SmokeYourHeartOut
             }
             else _verticalVelocity+=Physics.gravity.y*dt;
         }
+        FarmLadder climbing;
+        internal string LadderHint=>climbing?"W / S   Climb     Space   Let go":FarmLadder.Near(transform.position)?"F   Use ladder":"";
+        bool Climb(Vector3 input)
+        {
+            if(!climbing)
+            {
+                if(!Input.GetKeyDown(KeyCode.F))return false;
+                climbing=FarmLadder.Near(transform.position);
+                if(!climbing)return false;
+                _verticalVelocity=0;
+            }
+            else if(Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.F))
+            {
+                _verticalVelocity=Input.GetKeyDown(KeyCode.Space)?3.2f:0;
+                climbing=null;return true;
+            }
+            if(climbing.Step(_controller,input.z,Time.deltaTime))climbing=null;
+            return true;
+        }
         private float _pitch, _verticalVelocity, _actionCooldown;
         private Vector3 _cameraHome;
         private Transform _handsRoot;
@@ -134,7 +153,7 @@ namespace SmokeYourHeartOut
         private PruningShears _shears;
         private ChainSaw _saw;
         private float _cutDuration = .38f;
-        private bool _cutPending,_cutGold;
+        private bool _cutPending,_cutGold,_cutHit;
         private Vector3 _rowPosition = new(0,.12f,.45f);
         private Quaternion _rowRotation = Quaternion.identity;
         private float _rowPitch;
@@ -308,6 +327,7 @@ namespace SmokeYourHeartOut
             transform.Rotate(Vector3.up * mouseX); _pitch = Mathf.Clamp(_pitch - mouseY, -82f, 82f); View.localRotation = Quaternion.Euler(_pitch,0,0);
 
             Vector3 input = _travelHeld > 0 ? Vector3.zero : new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")); input = Vector3.ClampMagnitude(input,1f);
+            if(Climb(input))return;
             float speed = (Input.GetKey(KeyCode.LeftShift) ? 8.5f : 5.3f) * game.WalkingRate;
             Vector3 move = transform.TransformDirection(input) * speed;
             Vertical(game.Data.jetpack,_controller.isGrounded,Input.GetKeyDown(KeyCode.Space),Input.GetKey(KeyCode.Space),Time.deltaTime);
@@ -337,7 +357,7 @@ namespace SmokeYourHeartOut
                 if(game.CanClearCarrots)game.ClearCarrots();
                 else if(TestWorkshop.AtConsole(transform.position))game.HUD.OpenTestBench(game);
                 else if(game.HUD.FacingScroll(View))game.HUD.ReadScroll(game);
-                else if(game.World.Roulette.Near(transform.position))game.HUD.OpenRoulette(game);
+                else if(Farmhouse.NearCards(transform.position) || game.World.Roulette.Near(transform.position))game.HUD.OpenRoulette(game);
                 else game.HUD.SetShop(true);
                 return;
             }
@@ -354,17 +374,12 @@ namespace SmokeYourHeartOut
                 }
                 else if((game.AtPress && Input.GetKey(KeyCode.E)) || (game.Data.portablePress && Input.GetKey(KeyCode.Alpha4)))
                 {
-                    if(game.Press())_actionCooldown=BarnPress.Duration;
+                    if(game.Press(!Input.GetKey(KeyCode.E)))_actionCooldown=BarnPress.Duration;
                     else _actionCooldown=.25f;
                 }
-                else if (Input.GetKey(KeyCode.E) && game.Data.bud + game.Data.goldenBud < game.HarvestCapacity)
+                else if (Input.GetKey(KeyCode.E))
                 {
                     BeginHarvest(game);
-                }
-                else if (Input.GetKeyDown(KeyCode.E))
-                {
-                    JuiceSystem.Instance.StorageFull(false);
-                    game.HUD.Toast("Harvest crate full. Roll some joints or upgrade storage.");
                 }
                 else if (Input.GetKey(KeyCode.R) && game.Data.joints+game.Data.goldenJoints>=game.JointCapacity)
                 {
@@ -377,7 +392,7 @@ namespace SmokeYourHeartOut
                 else if (Input.GetKey(KeyCode.R) && game.Roll()) _actionCooldown = _rollTotal;
                 else if(Input.GetMouseButton(1) || Input.GetMouseButton(0))
                 {
-                    if(game.Smoke())_actionCooldown=game.SelectedSmokeTool==SmokeTool.Rig?_dabTotal:_smokeAnimationTotal;
+                    if(game.Smoke())_actionCooldown=game.SelectedSmokeTool==SmokeTool.PocketPress?BarnPress.Duration:game.SelectedSmokeTool==SmokeTool.Rig?_dabTotal:_smokeAnimationTotal;
                     else _actionCooldown=.18f;
                 }
                 else if (Input.GetKey(KeyCode.Q) && game.Dab()) _actionCooldown = _dabTotal;
@@ -488,7 +503,18 @@ namespace SmokeYourHeartOut
             // Resolve the crosshair now. Aiming elsewhere during the swing
             // must not move this cut onto a different plant.
             int gold=game.Data.goldenBud;
-            if(!game.HarvestNearest()){_actionCooldown=.10f;return;}
+            bool full=game.Data.bud+gold>=game.HarvestCapacity;
+            if(full && game.World.HasTarget(View,game.HandReach,game.Data.harvesting))
+            {
+                if(Input.GetKeyDown(KeyCode.E))
+                {
+                    JuiceSystem.Instance.StorageFull(false);
+                    game.HUD.Toast("Harvest crate full. Roll some joints or upgrade storage.");
+                }
+                return;
+            }
+            _cutHit=!full && (!FarmCoop.Guest || game.World.HasTarget(View,game.HandReach,game.Data.harvesting))
+                && game.HarvestNearest();
             _cutGold=game.Data.goldenBud>gold;
             _actionCooldown = GameManager.CutInterval(game.Data.harvesting,game.Data.clipperSpeed);
             PlayHarvestAnimation();
@@ -518,7 +544,7 @@ namespace SmokeYourHeartOut
             _ember.localScale=tobacco?new Vector3(.141f,.065f,.141f):new Vector3(.124f,.068f,.124f);
             _char.localScale=tobacco?new Vector3(.145f,.024f,.145f):new Vector3(.126f,.019f,.126f);
             var data=GameManager.Instance.Data;
-            _smokeAnimationTotal=tobacco?1.52f:usingBong?GameManager.BongSeconds(data.bong):GameManager.JointSeconds(data.lungs);
+            _smokeAnimationTotal=tobacco?1.52f:usingBong?GameManager.BongSeconds(data.BongTier):GameManager.JointSeconds(data.lungs);
             _drawPower=power;
             _exhaled=false;
             _plumeActive=false;
@@ -530,8 +556,8 @@ namespace SmokeYourHeartOut
 
         public void PlayDabAnimation()
         {
-            _dabAnimation = _dabTotal = GameManager.RigSeconds(GameManager.Instance.Data.rig);
-            _drawPower = 10+GameManager.Instance.Data.rig*2;
+            _dabAnimation = _dabTotal = GameManager.RigSeconds(GameManager.Instance.Data.RigTier);
+            _drawPower = 10+GameManager.Instance.Data.RigTier*2;
             _exhaled=false;
             _plumeActive=false;
             _harvestAnimation = _rollAnimation = _smokeAnimation = 0f;
@@ -558,6 +584,8 @@ namespace SmokeYourHeartOut
             _shears.Fork.gameObject.SetActive(ready && gear>0 && !saw);
             _saw.Root.gameObject.SetActive(_harvestAnimation>0 && saw);
             if (_harvestAnimation <= 0) _cutPending = false;
+            _bongProp.localScale=Vector3.one*(gameState.Data.BongTier>5?.606f:.51f);
+            _rigProp.localScale=Vector3.one*(gameState.Data.RigTier>4?.612f:.512f);
             _bongProp.gameObject.SetActive(_smokeAnimation > 0f && _usingBong);
             float grasp=0, support=0, pinch=0, guide=0, cradle=0, spread=0, folding=0;
             _rigProp.gameObject.SetActive(_dabAnimation > 0f);
@@ -639,7 +667,7 @@ namespace SmokeYourHeartOut
                 {
                     _cutPending = false;
                     if(saw)_saw.Rev(gear-GameManager.ForkLimit);
-                    _shears.Snip(_cutGold,saw?_saw.Contact:(Vector3?)null,saw?_saw.CutSpan:Vector3.zero);
+                    if(_cutHit)_shears.Snip(_cutGold,saw?_saw.Contact:(Vector3?)null,saw?_saw.CutSpan:Vector3.zero);
                 }
             }
             else if (_dabAnimation > 0f)
@@ -881,9 +909,13 @@ namespace SmokeYourHeartOut
                         child.gameObject.SetActive(false);
                 }
                 copy.gameObject.SetActive(true);
+                var body=copy.gameObject.AddComponent<CapsuleCollider>();
+                body.center=new(0,.25f,0);body.height=.67f;body.radius=.139f;
             }
-            Display(_bongProp,-1.57f,1.52f,.092f);
-            Display(_rigProp,.49f,1.48f,.093f);
+            Display(_bongProp,-2.28f,1.52f,.092f);
+            Display(_bongProp,-.82f,2.02f,.092f);
+            Display(_rigProp,.81f,1.48f,.093f);
+            Display(_rigProp,2.25f,1.97f,.093f);
         }
 
         private void BuildEquipmentProps()

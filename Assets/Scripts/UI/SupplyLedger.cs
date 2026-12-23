@@ -6,8 +6,8 @@ namespace SmokeYourHeartOut
     public sealed partial class GameHUD
     {
         static readonly string[] Goods = { "Iron lungs", "Quick fingers", "Pitchfork", "Bong", "Farm press",
-            "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach", "Combine", "Robots", "Silo", "Jetpack", "Bacco tolerance", "Clipper speed", "Pipeline" };
-        static readonly int[] Symbols = { 5, 0, 6, 1, 21, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19, 7, 6, 8, 12, 10, 6, 21 };
+            "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach", "Combine", "Robots", "Silo", "Jetpack", "Bacco tolerance", "Clipper speed", "Pipeline", "Delivery", "Large bong", "Large rig" };
+        static readonly int[] Symbols = { 5, 0, 6, 1, 21, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19, 7, 6, 8, 12, 10, 6, 21, 8, 1, 3 };
         static readonly int[] CatalogOrder = { 0,1,7,8,Reach,Clipper,9,11,Tolerance,10,Drops,Carrots };
         static readonly Color Pine = new Color32(23,62,52,255);
         static readonly Color Umber = new Color32(98,59,39,255);
@@ -18,9 +18,9 @@ namespace SmokeYourHeartOut
         readonly LedgerInk[] _ranks=new LedgerInk[Goods.Length];
         readonly SupplyRow[] _entries=new SupplyRow[Goods.Length];
         readonly FieldIllustration[] _stockArt=new FieldIllustration[Goods.Length];
-        const int Packet=9, Ticket=10, Boost=11, Drops=16, Carrots=17, Reach=18, Tolerance=23, Clipper=24, Pipe=25;
+        const int Packet=9, Ticket=10, Boost=11, Drops=16, Carrots=17, Reach=18, Tolerance=23, Clipper=24, Pipe=25, Delivery=26, BigBong=27, BigRig=28;
         static bool IsVisitItem(int i)=>i==Drops || i==Carrots;
-        static UpgradeType Product(int i)=>i==Pipe?UpgradeType.Pipeline:i==Clipper?UpgradeType.ClipperSpeed:i==Tolerance?UpgradeType.Tolerance:i==22?UpgradeType.Jetpack:i==20?UpgradeType.Fleet:i==21?UpgradeType.Silo:i==19?UpgradeType.Combine:i==Reach?UpgradeType.Reach:i==15?UpgradeType.PortablePress:i==Boost?UpgradeType.Tobacco:i==12?UpgradeType.Truck:i==13?UpgradeType.AutoRoller:i==14?UpgradeType.Traction:(UpgradeType)i;
+        static UpgradeType Product(int i)=>i==BigBong?UpgradeType.LargeBong:i==BigRig?UpgradeType.LargeRig:i==Delivery?UpgradeType.Delivery:i==Pipe?UpgradeType.Pipeline:i==Clipper?UpgradeType.ClipperSpeed:i==Tolerance?UpgradeType.Tolerance:i==22?UpgradeType.Jetpack:i==20?UpgradeType.Fleet:i==21?UpgradeType.Silo:i==19?UpgradeType.Combine:i==Reach?UpgradeType.Reach:i==15?UpgradeType.PortablePress:i==Boost?UpgradeType.Tobacco:i==12?UpgradeType.Truck:i==13?UpgradeType.AutoRoller:i==14?UpgradeType.Traction:(UpgradeType)i;
         static int Price(GameManager game,int i)=>i==Drops?GameManager.DropsPrice:i==Carrots?GameManager.CarrotPrice:i==Ticket?GameManager.TicketPrice:
             i==Packet?GameManager.TobaccoPrice:game.UpgradeCost(Product(i));
         int _inspected=-1;
@@ -71,7 +71,7 @@ namespace SmokeYourHeartOut
                 1=>"At the bench, X loads bud and Z collects joints. V pauses.",
                 7=>"Bud transfers automatically. Z collects joints at the bench.",
                 8=>"Automatic loading and collection. V pauses both.",
-                _=>"X loads and Z collects. C sets a reserve."
+                _=>"X loads and Z collects. C sets how much bud stays in your backpack."
             };
             return $"{GameManager.BinSize(rank):N0} slots per bin. {tip}";
         }
@@ -129,7 +129,7 @@ namespace SmokeYourHeartOut
             {
                 UpgradeType.AutoRoller=>RollerTip(next),
                 UpgradeType.Traction=>"Tires shorten braking distances and reduce sliding in turns, especially in drizzle.",
-                UpgradeType.PortablePress=>"Requires the farm press. Hold 4 in the field. Uses the farm press batch size.",
+                UpgradeType.PortablePress=>"Scroll to the press and click, or hold 4. Use E at the farm press.",
                 UpgradeType.Truck=>level==0?"Press G beside your pickup at the barn. M shows where you parked.":$"Toggle E while driving through crops to cut a {OrchardTruck.CutWidth(next)} m strip. Uses crate space.",
                 UpgradeType.Lungs=>GameManager.LungBatch(next)>pack?joints:"1   /   Hold right mouse. Each regular joint earns 1 vibe.",
                 UpgradeType.Rolling=>GameManager.RollBatch(next)>pack && pack<=crate?joints:
@@ -325,7 +325,7 @@ namespace SmokeYourHeartOut
                 UpgradeType.Press => $"{Change(GameManager.PressBatch)} bud per press",
                 UpgradeType.Rig => $"{Change(GameManager.DabBatch)} pressed / {GameManager.RigSeconds(next):0.##} s",
                 UpgradeType.Tractor => $"{Change(GameManager.TractorBatch)} plants every {GameManager.TractorInterval(next):0.##} s",
-                UpgradeType.PortablePress => "Hold 4 anywhere",
+                UpgradeType.PortablePress => "Scroll and click, or hold 4",
                 UpgradeType.HarvestCrate => $"{Change(GameManager.Instance.BudLimit)} bud capacity",
                 _ => $"{Change(GameManager.Instance.RollLimit)} joint capacity"
             };

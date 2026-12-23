@@ -90,11 +90,11 @@ Shader "SmokeYourHeartOut/BarnLight"
             float3 grain=tex2D(_MainTex,i.uv).rgb;
             if(abs(p.y-1.138)<.002 && n.y>.9)
             {
-                // Contact shadows from the register, open ledger and stack of books.
+                // Contact shadows from the register, open ledger and humidor.
                 float till=length(max(abs(p.xz-float2(-1.75,-.96))-float2(.39,.38),0));
                 float ledger=length(max(abs(p.xz-float2(0,-.728))-float2(.5,.33),0));
-                float books=length(max(abs(p.xz-float2(1.68,-.872))-float2(.28,.2),0));
-                ao*=.39+.61*smoothstep(0,.126,min(till,min(ledger,books)));
+                float humidor=length(max(abs(p.xz-float2(1.68,-.872))-float2(.398,.245),0));
+                ao*=.39+.61*smoothstep(0,.126,min(till,min(ledger,humidor)));
             }
             if(_Runner>.5)grain=weave(p.xz,grain.g);
             float3 sheen=0;

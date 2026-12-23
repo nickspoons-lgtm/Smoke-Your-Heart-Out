@@ -10,6 +10,7 @@ namespace SmokeYourHeartOut
         public bool Busy => elapsed<Duration;
         internal float CyclePhase => Busy ? elapsed/Duration : -1;
         float elapsed=Duration;
+        int batch;
         PressView machine;
         internal Transform Grip=>machine.Grip;
         Material wood, trim, paint, brass, lettering;
@@ -61,17 +62,25 @@ namespace SmokeYourHeartOut
             machine.Animate(0,false);
         }
 
-        internal void StartCycle()
+        internal void StartCycle(int amount)
         {
+            batch=amount;
             elapsed=0;
             machine.Animate(0,true);
         }
 
         void Update()
         {
-            if(!Busy) return;
-            elapsed=Mathf.Min(Duration,elapsed+Time.deltaTime*GameManager.Instance.WorkRate);
-            machine.Animate(elapsed/Duration,Busy);
+            var game=GameManager.Instance;
+            if(!game || !game.Started || game.Paused)return;
+            if(Busy)
+            {
+                elapsed=Mathf.Min(Duration,elapsed+Time.deltaTime*game.WorkRate);
+                machine.Animate(elapsed/Duration,Busy);
+            }
+            var data=game.Data;
+            int limit=GameManager.PressBatch(data.portablePress?Mathf.Max(1,data.press):data.press);
+            machine.Weigh(Mathf.Min(data.bud,limit),limit,data.concentrate,batch,CyclePhase);
         }
 
         void OnDestroy()

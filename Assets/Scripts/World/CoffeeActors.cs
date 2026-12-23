@@ -93,8 +93,26 @@ namespace SmokeYourHeartOut
                 var stripe=Cut(cup,welt);
                 foreach(float level in new[]{.071f,.085f})
                     stripe.Tube(48,t=>new Vector3(.115f*Sin(t*PI*2),level,.115f*Cos(t*PI*2)),.004f,Vector3.up);
-                Pad(stripe,new(0,-.003f,.106f),new(.045f,.044f,.006f));
-                Pad(Cut(cup,cream),new(0,-.003f,.113f),new(.016f,.028f,.005f),-28);
+                // Wrap each monogram around the taper. Local +X reads left from the front.
+                Vector3 Glaze(float x,float y)
+                {
+                    float r=.107f+y*.112f;
+                    return new(-r*Sin(x/.107f),y,r*Cos(x/.107f));
+                }
+                void Ink(float x,float y,float u,float v)=>stripe.Tube(8,t=>Glaze(Lerp(x,u,t),Lerp(y,v,t)),.009f,Vector3.forward);
+                Ink(-.037f,-.05f,-.037f,.043f);
+                if(mom)
+                {
+                    Ink(-.037f,.043f,0,-.011f);
+                    Ink(0,-.011f,.037f,.043f);
+                    Ink(.037f,.043f,.037f,-.05f);
+                }
+                else
+                {
+                    for(int sign=-1;sign<=1;sign+=2)
+                        Ink(-.037f,-.0035f+sign*.0465f,-.006f,-.0035f+sign*.0465f);
+                    stripe.Tube(24,t=>Glaze(-.006f+.047f*Sin(PI*t),-.0035f+.0465f*Cos(PI*t)),.009f,Vector3.forward);
+                }
             }
             Sew();
         }

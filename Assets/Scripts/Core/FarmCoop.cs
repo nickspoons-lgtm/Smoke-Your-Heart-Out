@@ -26,7 +26,7 @@ namespace SmokeYourHeartOut
         public bool Waiting {get;private set;}
         const ushort Port=27942;
         const int Block=4096;
-        enum Op:byte { Map,Welcome,Cuts,Pick,Grant,Profile,Progress,Pose,Raid }
+        enum Op:byte { Map,Welcome,Cuts,Pick,Grant,Profile,Progress,Pose,Raid,Stake,Funding,Settle }
         NetworkManager net;
         GameManager g;
         DayNightWeather weather;
@@ -80,7 +80,7 @@ namespace SmokeYourHeartOut
             }
             net.NetworkConfig=new NetworkConfig {
                 NetworkTransport=transport,EnableSceneManagement=false,ConnectionApproval=true,
-                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=42,TickRate=20
+                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=43,TickRate=20
             };
             if(!Guest)net.ConnectionApprovalCallback=(req,res)=>{
                 bool self=req.ClientNetworkId==NetworkManager.ServerClientId;
@@ -123,11 +123,65 @@ namespace SmokeYourHeartOut
             else message="Loading the shared field...";
         }
 
+        public int PartnerWallet { get; private set; }
+        int lent,borrowed;
+        System.Action<bool> pendingBet;
+
+        internal void Borrow(int amount,System.Action<bool> reply)
+        {
+            if(!connected || !Ready || borrowed!=0 || pendingBet!=null || amount<1 || amount>PartnerWallet)
+            {reply(false);return;}
+            pendingBet=reply;
+            Send(Op.Stake,w=>w.WriteValueSafe(amount));
+        }
+        internal void Settle(bool refund)
+        {
+            if(borrowed==0)return;
+            borrowed=0;
+            Send(Op.Settle,w=>w.WriteValueSafe(refund));
+        }
+        void CasinoMessage(Op op,FastBufferReader reader)
+        {
+            if(op==Op.Stake)
+            {
+                reader.ReadValueSafe(out int amount);
+                // Wallet owner debits once. Never use the balance from the pose for payment.
+                int paid=0;
+                if(Ready && g.Started && !g.RaidActive && lent==0 && amount>0 && amount<=g.Data.vibes)
+                {
+                    lent=paid=amount;g.Data.vibes-=amount;
+                    g.HUD.Toast($"Friend bet {amount:N0} of your vibes");
+                    g.Notify();
+                }
+                Send(Op.Funding,w=>w.WriteValueSafe(paid));
+            }
+            else if(op==Op.Funding)
+            {
+                reader.ReadValueSafe(out int paid);
+                if(pendingBet==null)return;
+                var reply=pendingBet;pendingBet=null;
+                borrowed=paid;
+                reply(paid>0);
+            }
+            else if(lent>0)
+            {
+                reader.ReadValueSafe(out bool refund);
+                if(refund)g.Data.vibes=(int)Math.Min(int.MaxValue,(long)g.Data.vibes+lent);
+                g.HUD.Toast(refund?$"Friend returned {lent:N0} vibes":$"Friend lost {lent:N0} of your vibes");
+                lent=0;
+                g.Notify();
+            }
+            if(Guest)Profile();else g.SaveNow();
+        }
+
         void Disconnected(ulong id)
         {
             if(!Guest && !connected){receiving=false;return;}
             if(!Guest && id!=peer)return;
             connected=false;
+            PartnerWallet=lent=borrowed=0;
+            var reply=pendingBet;pendingBet=null;reply?.Invoke(false);
+            if(g.HUD.PlayingRoulette)g.HUD.CloseRoulette(g);
             if(buddy)buddy.gameObject.SetActive(false);
             if(remoteTruck)remoteTruck.gameObject.SetActive(false);
             if(!Guest)
@@ -238,7 +292,7 @@ namespace SmokeYourHeartOut
                 var pickup=g.World.Pickup;
                 Send(Op.Pose,w=>{
                     w.WriteValueSafe(g.Player.transform.position);w.WriteValueSafe(g.Player.transform.eulerAngles.y);
-                    w.WriteValueSafe(g.Data.truck);
+                    w.WriteValueSafe(g.Data.vibes);w.WriteValueSafe(g.Data.truck);
                     if(g.Data.truck==0)return;
                     w.WriteValueSafe(pickup.transform.position);w.WriteValueSafe(pickup.transform.eulerAngles.y);
                     w.WriteValueSafe(g.Data.traction);w.WriteValueSafe(pickup.Driving);w.WriteValueSafe(pickup.Cutting);
@@ -259,10 +313,12 @@ namespace SmokeYourHeartOut
             if(!connected || sender!=peer)return;
             r.ReadValueSafe(out byte code);
             var op=(Op)code;
+            if(op==Op.Stake || op==Op.Funding || op==Op.Settle){CasinoMessage(op,r);return;}
             if(op==Op.Pose)
             {
                 r.ReadValueSafe(out Vector3 p);r.ReadValueSafe(out float yaw);
                 if(!(p.sqrMagnitude<1e9f && Mathf.Abs(yaw)<361))return;
+                r.ReadValueSafe(out int wallet);PartnerWallet=Math.Max(0,wallet);
                 r.ReadValueSafe(out int level);
                 if(level<0 || level>GameManager.MaxLevel(UpgradeType.Truck))return;
                 if(level>0)
@@ -363,7 +419,7 @@ namespace SmokeYourHeartOut
                 if(ack==serial)pendingBud=pendingGold=pendingBonus=0;
                 if(amount>0 && amount<=100000)
                 {
-                    if(amount>=GameData.Goal-g.Data.smoked)g.BeginRaid("Step away from the farm!");
+                    if(amount>=GameData.Goal-g.Data.smoked){g.Data.smoked=GameData.Goal;g.BeginRaid("Step away from the farm!");}
                     else g.Data.smoked+=amount;
                     g.Notify();
                 }

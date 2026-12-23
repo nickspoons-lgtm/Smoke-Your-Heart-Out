@@ -6,6 +6,9 @@ namespace SmokeYourHeartOut
     internal sealed partial class ChainSaw
     {
         public readonly Transform Root;
+        static readonly Vector3 Outlet=new(.176f,.076f,.105f);
+        readonly ParticleSystem exhaust;
+        readonly Material smoke;
         readonly Transform bar;
         readonly Material paint=Finish(new Color(.88f,.146f,.024f),0);
         readonly Material rubber=Finish(new Color(.042f,.051f,.062f),1);
@@ -33,6 +36,26 @@ namespace SmokeYourHeartOut
                 Sweep(0,0,1); // Set the chain teeth without creating a motor.
                 return;
             }
+            // The plume detaches from the moving bar but stays in the hand camera.
+            var fumes=new GameObject("Two-stroke exhaust");
+            fumes.transform.SetParent(parent,false);
+            exhaust=fumes.AddComponent<ParticleSystem>();
+            exhaust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main=exhaust.main;
+            main.maxParticles=28;main.startSpeed=0;main.playOnAwake=false;
+            main.simulationSpace=ParticleSystemSimulationSpace.Local;
+            var shape=exhaust.shape;shape.enabled=false;
+            var emission=exhaust.emission;emission.enabled=false;
+            var size=exhaust.sizeOverLifetime;size.enabled=true;
+            size.size=new ParticleSystem.MinMaxCurve(1,AnimationCurve.EaseInOut(0,.24f,1,1.6f));
+            var fade=exhaust.colorOverLifetime;fade.enabled=true;
+            var gradient=new Gradient();
+            gradient.SetKeys(new[]{new GradientColorKey(new(.37f,.42f,.49f),0),new GradientColorKey(new(.94f,.9f,.79f),1)},
+                new[]{new GradientAlphaKey(.58f,0),new GradientAlphaKey(.33f,.35f),new GradientAlphaKey(0,1)});
+            fade.color=gradient;
+            smoke=new Material(Resources.Load<Shader>("PaletteParticles")){mainTexture=ProceduralArt.SoftParticleTexture,color=Color.white};
+            fumes.GetComponent<ParticleSystemRenderer>().sharedMaterial=smoke;
+            exhaust.Play();
             motor=parent.gameObject.AddComponent<AudioSource>();
             motor.loop=true;
             motor.playOnAwake=false;
@@ -54,6 +77,15 @@ namespace SmokeYourHeartOut
         {
             settleAt=Time.unscaledTime+.34f;
             drive=.98f+.019f*tier;
+            Vector3 at=Root.localPosition+Root.localRotation*Outlet;
+            for(int i=0;i<6;i++)
+            {
+                float t=i*.2f;
+                exhaust.Emit(new ParticleSystem.EmitParams{position=at,
+                    velocity=Root.localRotation*Vector3.right*(.38f+.35f*t)+Vector3.up*(.4f+.53f*t)
+                        +Vector3.forward*(.094f*Mathf.Sin(4*i)),
+                    startLifetime=.31f+.14f*t,startSize=.082f+.068f*t},1);
+            }
             if(!motor.isPlaying)motor.Play();
         }
         public void TickMotor()
@@ -83,6 +115,7 @@ namespace SmokeYourHeartOut
         }
         public void Dispose()
         {
+            if(smoke)Object.Destroy(smoke);
             foreach(var mesh in owned)Object.Destroy(mesh);
             foreach(var obj in new Object[]{paint,rubber,metal,brass,ivory,whine})if(obj)Object.Destroy(obj);
         }

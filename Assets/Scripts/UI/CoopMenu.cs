@@ -26,14 +26,14 @@ namespace SmokeYourHeartOut
                 return line;
             }
             Label(FarmCoop.Guest?"Join a farm":"Your co-op farm",41,Palette.Cream,.83f);
-            Label("Two players   /   Same local network",24,Ochre,.714f);
+            Label("Friends can bet your vibes at the casino",24,Ochre,.714f);
             connection=Label("Starting...",23,Palette.Cream,.035f);
             if(!FarmCoop.Guest)
             {
                 play.GetComponentInChildren<Text>().text="Enter farm";
                 Label("Share your address and code with a friend.",23,Palette.Cream,.561f);
                 Label("Shared field and smoke goal",25,Ochre,.355f);
-                Label("Separate wallets, storage and upgrades",23,Palette.Cream,.234f);
+                Label("Separate storage and upgrades   /   LAN",23,Palette.Cream,.234f);
             }
             else
             {

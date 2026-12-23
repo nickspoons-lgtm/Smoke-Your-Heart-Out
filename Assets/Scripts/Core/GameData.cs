@@ -24,7 +24,7 @@ namespace SmokeYourHeartOut
         public bool eyeDrops, carrotRow;
         public int coffeeVisit, coffeeLoss;
         public int lastPatrolHour;
-        public int shopVisits, farewellStep;
+        public int shopVisits, farewellStep, casinoVisits;
         public int tobacco;
         public int clipperSpeed;
         public int tobaccoLevel, tobaccoStreak, tolerance;
@@ -40,7 +40,15 @@ namespace SmokeYourHeartOut
         public int lungs;
         public int rolling;
         public int harvesting, reach;
-        public int bong;
+        public int bong,largeBong,largeRig;
+        public bool smallBongSelected,smallRigSelected;
+        public int BongTier=>largeBong>0 && (!smallBongSelected || bong==0)?5+largeBong:bong;
+        public int RigTier=>largeRig>0 && (!smallRigSelected || rig==0)?4+largeRig:rig;
+        public void SplitGlass()
+        {
+            if(bong>5){largeBong=UnityEngine.Mathf.Clamp(bong-5,1,5);bong=5;}
+            if(rig>4){largeRig=UnityEngine.Mathf.Clamp(rig-4,1,4);rig=4;}
+        }
         public int press;
         public int rig;
         public int tractor;
@@ -58,6 +66,8 @@ namespace SmokeYourHeartOut
         public float marketGrowth;
         public float customerWait;
         public long marketEarnings;
+        public int marketSold;
+        public bool directDelivery;
         public int fleet,silo,siloBud,siloGold;
         public void EnsureCargo()
         {
@@ -75,6 +85,6 @@ namespace SmokeYourHeartOut
         public int day = 1;
     }
 
-    public enum UpgradeType { Lungs, Rolling, Harvesting, Bong, Press, Rig, Tractor, HarvestCrate, JointCase, Tobacco, Truck, AutoRoller, Traction, PortablePress, Reach, Combine, Fleet, Silo, Jetpack, Tolerance, ClipperSpeed, Pipeline }
-    public enum SmokeTool { Joint, Bong, Rig }
+    public enum UpgradeType { Lungs, Rolling, Harvesting, Bong, Press, Rig, Tractor, HarvestCrate, JointCase, Tobacco, Truck, AutoRoller, Traction, PortablePress, Reach, Combine, Fleet, Silo, Jetpack, Tolerance, ClipperSpeed, Pipeline, Delivery, LargeBong, LargeRig }
+    public enum SmokeTool { Joint, Bong, Rig, PocketPress }
 }

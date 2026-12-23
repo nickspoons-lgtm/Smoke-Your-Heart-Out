@@ -33,19 +33,20 @@ namespace SmokeYourHeartOut
                 text.text=title;
                 return text;
             }
-            Line("Roulette",55,.893f,.989f,Palette.Cream).font=Resources.Load<Font>("Fonts/Rye-Regular");
+            casinoTitle=Line("Roulette",55,.893f,.989f,Palette.Cream);casinoTitle.font=Resources.Load<Font>("Fonts/Rye-Regular");
             chips=Line("Balance",33,.826f,.9f,Ochre);
-            Line("Pick a color",23,.776f,.832f,Palette.Cream);
+            instruction=Line("Pick a color",23,.776f,.832f,Palette.Cream);
             for(int j=0;j<3;j++)
             {
                 int i=j;
                 var b=CreateButton(colors[i],card,colors[i],new(.045f+i*.31f,.683f),new(.335f+i*.31f,.773f),felt[i],Palette.Cream,30);
                 bets[i]=b;
-                b.onClick.AddListener(()=>{if(!spinning){choice=i;typing=false;settlement="";RefreshRoulette();}});
+                b.onClick.AddListener(()=>{if(!Locked){choice=i;typing=false;settlement="";RefreshRoulette();}});
             }
             odds=Line("Odds",25,.618f,.68f,Palette.Cream);
             wagerLabel=Line("Wager",40,.537f,.618f,Ochre);
-            Line("Type an amount or use the buttons",22,.487f,.544f,Palette.Cream);
+            stakeHelp=Line("Type an amount or use the buttons",22,.487f,.544f,Palette.Cream);
+            BuildCardControls(card);
             string[] sizes={"1","10","100","1k","10k","100k","1M"};
             int step=1;
             for(int col=0;col<sizes.Length;col++,step*=10)
@@ -75,15 +76,15 @@ namespace SmokeYourHeartOut
             }
             outcome=Line("Result",27,.143f,.218f,Palette.Cream);
             spinButton=CreateButton("Spin wheel",card,"Spin",new(.04f,.033f),new(.651f,.139f),Ochre,Pine,35);
-            spinButton.onClick.AddListener(SpinWheel);
+            spinButton.onClick.AddListener(StartWager);
             leaveButton=CreateButton("Leave table",card,"Esc   Leave",new(.663f,.033f),new(.958f,.139f),Palette.Cream,Pine,24);
-            leaveButton.onClick.AddListener(()=>{if(!spinning)CloseRoulette(GameManager.Instance);});
+            leaveButton.onClick.AddListener(()=>{if(!Locked)CloseRoulette(GameManager.Instance);});
         }
 
         void ChangeStake(int amount,int action=-1)
         {
-            if(spinning || !PlayingRoulette)return;
-            int balance=GameManager.Instance.Data.vibes;
+            if(Locked || !PlayingRoulette)return;
+            int balance=Wallet;
             long next=(long)stake+amount;
             if(action==0){next=1;halfStarted=false;}
             if(action==1){next=(halfStarted?stake:balance)/2;halfStarted=true;}
@@ -95,9 +96,16 @@ namespace SmokeYourHeartOut
 
         internal void OpenRoulette(GameManager game)
         {
+            bool upstairs=Farmhouse.NearCards(game.Player.transform.position);
             if(!game.Started || game.RaidActive || game.Paused || PlayingRoulette || game.World.Pickup.Driving ||
-                !game.World.Roulette.Near(game.Player.transform.position))return;
+                !upstairs && !game.World.Roulette.Near(game.Player.transform.position))return;
             if(!casino)BuildRoulette();
+            blackjack=upstairs;usingFriend=false;
+            dealerCards.Clear();playerCards.Clear();
+            cardArea.SetActive(blackjack);
+            foreach(var button in bets)button.gameObject.SetActive(!blackjack);
+            casinoTitle.text=blackjack?"Blackjack":"Roulette";
+            instruction.text=blackjack?"Dealer stands on 17":"Pick a color";
             var view=game.Player.View;
             var cam=view.GetComponent<Camera>();
             savedPosition=view.localPosition;savedRotation=view.localRotation;savedFov=cam.fieldOfView;
@@ -106,7 +114,7 @@ namespace SmokeYourHeartOut
             cam.fieldOfView=61;
             float distance=Mathf.Max(1.65f,3f/cam.aspect);
             view.rotation=Quaternion.Euler(74,180,0);
-            view.position=game.World.Roulette.Center-view.forward*distance+view.right*(distance*.246f*cam.aspect);
+            view.position=(blackjack?Farmhouse.CardTable:game.World.Roulette.Center)-view.forward*distance+view.right*(distance*.246f*cam.aspect);
             _hudRoot.SetActive(false);
             casino.SetActive(true);
             choice=-1;typing=halfStarted=false;settlement="";
@@ -117,7 +125,8 @@ namespace SmokeYourHeartOut
         internal void CloseRoulette(GameManager game)
         {
             if(!PlayingRoulette)return;
-            spinning=false;
+            if(handLive)EndHand(-1,"Forfeit");
+            spinning=waitingFunds=false;
             var view=game.Player.View;
             view.localPosition=savedPosition;view.localRotation=savedRotation;
             view.GetComponent<Camera>().fieldOfView=savedFov;
@@ -127,11 +136,16 @@ namespace SmokeYourHeartOut
             game.SetPaused(false);
         }
 
-        int Limit(int balance)=>choice<0?balance:Mathf.Min(balance,(int.MaxValue-balance)/(RouletteTable.Multiplier(choice)-1));
+        int Limit(int balance)
+        {
+            if(!blackjack && choice<0)return balance;
+            long room=int.MaxValue-GameManager.Instance.Data.vibes;
+            return (int)System.Math.Min(balance,blackjack?(2*room+1)/3:room/(RouletteTable.Multiplier(choice)-1));
+        }
         void RefreshRoulette()
         {
-            lastBalance=GameManager.Instance.Data.vibes;
-            chips.text=spinning?"Wheel in motion":$"{lastBalance:N0} vibes available";
+            lastBalance=Wallet;
+            chips.text=spinning?"Wheel in motion":$"{(usingFriend?"Friend":"You")}    {lastBalance:N0} vibes";
             for(int i=0;i<3;i++)
             {
                 var label=bets[i].GetComponentInChildren<Text>();
@@ -142,24 +156,34 @@ namespace SmokeYourHeartOut
             int multiplier=choice<0?0:RouletteTable.Multiplier(choice);
             odds.text=choice<0?"Choose red, black or green":$"{colors[choice]}   /   {(choice==2?"Zero only":"18 pockets")}   /   Pays {multiplier-1} to 1";
             wagerLabel.text=stake==1?"Bet   1 vibe":$"Bet   {stake:N0} vibes";
-            leaveButton.interactable=!spinning;
-            foreach(var button in stakeButtons)button.interactable=!spinning;
-            spinButton.interactable=!spinning && choice>=0 && stake>=1 && stake<=Limit(lastBalance);
-            spinButton.GetComponentInChildren<Text>().text=spinning?"Spinning…":"Spin";
+            var game=GameManager.Instance;
+            bool linked=game.Coop && game.Coop.ConnectedToPartner;
+            stakeHelp.gameObject.SetActive(!linked);
+            borrowButton.gameObject.SetActive(linked);
+            borrowButton.interactable=!Locked;
+            borrowButton.GetComponentInChildren<Text>().text=usingFriend?"Use My Vibes":"Borrow Cash From Friends";
+            leaveButton.interactable=!Locked;
+            foreach(var button in stakeButtons)button.interactable=!Locked;
+            spinButton.interactable=!Locked && (blackjack || choice>=0) && stake>=1 && stake<=Limit(lastBalance);
+            spinButton.GetComponentInChildren<Text>().text=spinning?"Spinning…":blackjack?"Deal":"Spin";
             outcome.text=spinning?"Bets closed":settlement!=""?settlement:
                 lastBalance<1?"Earn some vibes on the farm first.":choice<0?"":stake<1 || stake>Limit(lastBalance)?"Choose a valid stake.":$"Win returns {(long)stake*multiplier:N0} including your stake";
+            RefreshCards();
+            if(waitingFunds)outcome.text="Checking friend’s wallet...";
         }
 
         void SpinWheel()
         {
             if(!PlayingRoulette || spinning || choice<0)return;
             var game=GameManager.Instance;
-            if(game.RaidActive || stake<1 || stake>Limit(game.Data.vibes))return;
+            if(game.RaidActive)return;
             result=Random.Range(0,37);
             int net=RouletteTable.Net(result,choice,stake);
-            game.Data.vibes+=net;
+            if(usingFriend)game.Coop.Settle(net>0);
+            if(!usingFriend || net>0)game.Data.vibes+=net;
             spinning=true;typing=halfStarted=false;elapsed=nextClick=0;
             settlement=$"{RouletteTable.Number(result)}   {colors[RouletteTable.ColorIndex(result)]}     {(net>0?"+":"")}{net:N0} vibes";
+            if(usingFriend)settlement=net>0?$"Stake returned   /   +{net:N0} vibes":$"Friend lost {stake:N0} vibes";
             game.World.Roulette.BeginSpin(result);
             game.Notify();
             game.SaveNow();
@@ -189,14 +213,15 @@ namespace SmokeYourHeartOut
                 }
                 return;
             }
+            if(waitingFunds || handLive)return;
             if(Input.GetKeyDown(KeyCode.Escape)){CloseRoulette(game);return;}
-            if(lastBalance!=game.Data.vibes)RefreshRoulette();
+            if(lastBalance!=Wallet || borrowButton.gameObject.activeSelf!=(game.Coop && game.Coop.ConnectedToPartner))RefreshRoulette();
             foreach(char c in Input.inputString)
             {
                 if(c>='0' && c<='9')
                 {
                     long value=(typing?stake*10L:0)+c-'0';
-                    stake=(int)System.Math.Min(value,int.MaxValue/2);
+                    stake=(int)System.Math.Min(value,int.MaxValue);
                 }
                 else if(c=='\b')stake/=10;
                 else continue;

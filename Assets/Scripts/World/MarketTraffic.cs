@@ -76,6 +76,8 @@ namespace SmokeYourHeartOut
                 // temporarily runs dry. The shop update pauses with gameplay.
                 if(d.customerWait>0)
                 {
+                    // Existing saves may still have a ten-minute wait pending.
+                    d.customerWait=Mathf.Min(d.customerWait,90);
                     float consumed=Mathf.Min(d.customerWait,dt);
                     d.customerWait-=consumed;
                     dt-=consumed;
@@ -85,15 +87,17 @@ namespace SmokeYourHeartOut
                 visitors=d.marketStock+d.marketDabs>=420?2:1;
             }
             timer+=dt;
-            // The east bay clears first, leaving the road open for the second truck.
+            // A full reverse arc takes 3.3 s. Give the east truck another second
+            // to straighten out before the west truck backs into its lane.
+            const float convoyGap=4.3f;
             bool finished=true;
             for(int i=0;i<visitors;i++)
-                finished &= Advance(g,visitors==1?soloLane:1-i,timer-1.8f*i);
+                finished &= Advance(g,visitors==1?soloLane:1-i,timer-convoyGap*i);
             if(finished)
             {
                 soloLane=1-soloLane;
                 ResetVisit();
-                d.customerWait=Random.Range(1,601);
+                d.customerWait=Random.Range(1,91);
             }
         }
         bool Advance(GameManager g,int lane,float elapsed)
@@ -135,6 +139,7 @@ namespace SmokeYourHeartOut
                     int sold=bud+dabs;
                     int income=bud*5+dabs*8;
                     d.marketDabs-=dabs;d.marketStock-=bud;d.vibes+=income;d.marketEarnings+=income;
+                    g.CreditSale(sold);
                     parcel.gameObject.SetActive(sold>0);
                     if((g.Player.transform.position-Window).sqrMagnitude<225)
                         g.HUD.Speak(driver.Find("Head"),sold>0?$"Thanks!   +{income:N0} vibes":"Maybe next time",2.2f);

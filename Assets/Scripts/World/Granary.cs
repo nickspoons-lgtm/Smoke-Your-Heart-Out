@@ -80,16 +80,25 @@ namespace SmokeYourHeartOut
                     ladder.Timber(p+new Vector3(.22f*Mathf.Sin(a),1.28f+.22f*Mathf.Cos(a),2.045f),new(.204f,.044f,.043f),-45*j);
                     if(j%2==0) rails.Timber(p+new Vector3(0,1.28f,2.035f),new(.458f,.03f,.03f),j*45);
                 }
-                float lx=x+.928f*side;
+                // The west ladder faces away from the dispatch desk and pipe.
+                float lx=x+.928f;
+                FarmLadder.Fit(transform,new(lx,0,side*1.946f),7.44f,side<0?180:0);
+                rails.Timber(new(lx,7.38f,side*1.713f),new(1.12f,.12f,.79f));
+                var landing=gameObject.AddComponent<BoxCollider>();
+                landing.center=new(lx,7.38f,side*1.713f);landing.size=new(1.12f,.12f,.79f);
+                var climb=gameObject.AddComponent<BoxCollider>();
+                climb.center=new(lx,3.65f,side*1.946f);climb.size=new(.6f,7.3f,.076f);
                 for(int s=-1;s<=1;s+=2)
                 {
-                    ladder.Timber(new(lx+s*.286f,4.4f,1.946f),new(.053f,7.97f,.066f));
+                    ladder.Timber(new(lx+s*.286f,4.4f,side*1.946f),new(.053f,7.97f,.066f));
                     for(int k=0;k<6;k++)
-                        rails.Timber(new(lx+s*.286f,.889f+1.23f*k,1.51f),new(.052f,.069f,.886f));
+                        rails.Timber(new(lx+s*.286f,.889f+1.23f*k,side*1.51f),new(.052f,.069f,.886f));
                 }
                 for(int j=0;j<24;j++)
-                    ladder.Timber(new(lx,.579f+j*.309f,1.946f),new(.576f,.04f,.056f));
+                    ladder.Timber(new(lx,.579f+j*.309f,side*1.946f),new(.576f,.04f,.056f));
             }
+            var bridge=gameObject.AddComponent<BoxCollider>();
+            bridge.center=new(0,7.3f,1.634f);bridge.size=new(3.11f,.19f,.726f);
             rails.Timber(new(0,7.3f,1.634f),new(3.11f,.19f,.726f));
             for(int side=-1;side<=1;side+=2)
             {

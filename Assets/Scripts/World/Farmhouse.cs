@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SmokeYourHeartOut
 {
-    public sealed class Farmhouse : MonoBehaviour
+    public sealed partial class Farmhouse : MonoBehaviour
     {
         readonly TimberBatch siding=new(), trim=new(), deck=new(), tile=new(), slate=new(),
             brick=new(), teal=new(), greenery=new(), blooms=new(), panes=new(){ PaneUV=true };
@@ -153,9 +153,7 @@ namespace SmokeYourHeartOut
         {
             for(int i=-18;i<=18;i++)
                 deck.Timber(new(i*.26f,.727f,0),new(.256f,.066f,7.3f));
-            deck.Timber(new(0,3.95f,0),new(9.4f,.18f,7.1f));
-            for(int i=-4;i<=4;i++)
-                deck.Timber(new(i,3.79f,0),new(.12f,.18f,7));
+            CardRoom();
             for(int side=-1;side<=1;side+=2)
             {
                 Solid(new(side*4.7f,2.8f,0),new(.2f,4.2f,7.2f));
@@ -165,7 +163,7 @@ namespace SmokeYourHeartOut
                 teal.Timber(new(side*2.7f,1.19f,3.36f),new(3.88f,.88f,.08f));
                 deck.Timber(new(side*2.7f,1.65f,3.32f),new(3.88f,.08f,.14f));
                 Window(new(side*2.7f,2.55f,-3.36f),1.43f,1.45f,0);
-                Window(new(side*4.55f,2.55f,0),1.55f,1.44f,-side*90);
+                if(side<0)Window(new(side*4.55f,2.55f,0),1.55f,1.44f,-side*90);
                 trim.Timber(new(side*.8f,1.9f,3.42f),new(.16f,2.48f,.44f));
                 var lamp=new GameObject("Parlor pendant").AddComponent<Light>();
                 lamp.transform.SetParent(transform,false);
