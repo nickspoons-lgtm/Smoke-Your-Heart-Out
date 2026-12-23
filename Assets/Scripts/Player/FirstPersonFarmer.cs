@@ -103,9 +103,7 @@ namespace SmokeYourHeartOut
         private int _drawPower;
         private bool _exhaled;
         private float _rollTotal;
-        private const float DabTime=.7f;
-        private static float RollTime(GameData d) => Mathf.Max(.13f,1.25f/(1+d.rolling*.35f));
-        private static float DrawTime(GameData d) => Mathf.Max(.16f,1.4f/(1+d.lungs*.35f));
+        private float _dabTotal;
         private PruningShears _shears;
         private ChainSaw _saw;
         private float _cutDuration = .38f;
@@ -338,10 +336,10 @@ namespace SmokeYourHeartOut
                 else if (Input.GetKey(KeyCode.R) && game.Roll()) _actionCooldown = _rollTotal;
                 else if(Input.GetMouseButton(1) || Input.GetMouseButton(0))
                 {
-                    if(game.Smoke())_actionCooldown=game.SelectedSmokeTool==SmokeTool.Rig?DabTime:_smokeAnimationTotal;
+                    if(game.Smoke())_actionCooldown=game.SelectedSmokeTool==SmokeTool.Rig?_dabTotal:_smokeAnimationTotal;
                     else _actionCooldown=.18f;
                 }
-                else if (Input.GetKey(KeyCode.Q) && game.Dab()) _actionCooldown = DabTime;
+                else if (Input.GetKey(KeyCode.Q) && game.Dab()) _actionCooldown = _dabTotal;
                 else if (Input.GetKeyDown(KeyCode.T) && game.UseTobacco()) _actionCooldown = _smokeAnimationTotal;
             }
         }
@@ -412,7 +410,7 @@ namespace SmokeYourHeartOut
         internal float HandPhase(int slot)
         {
             if (slot == 0 && Rolling) return 1 - _rollAnimation / _rollTotal;
-            if (slot == 3 && _dabAnimation > 0) return 1 - _dabAnimation / DabTime;
+            if (slot == 3 && _dabAnimation > 0) return 1 - _dabAnimation / _dabTotal;
             if (_smokeAnimation > 0 && slot == (_usingBong ? 1 : 0))
                 return 1 - _smokeAnimation / _smokeAnimationTotal;
             return -1;
@@ -420,13 +418,13 @@ namespace SmokeYourHeartOut
 
         public void PlayRollAnimation()
         {
-            _rollAnimation = _rollTotal = RollTime(GameManager.Instance.Data);
+            _rollAnimation = _rollTotal = GameManager.RollSeconds(GameManager.Instance.Data.rolling);
             _harvestAnimation = _smokeAnimation = _dabAnimation = 0f;
         }
 
         private void BeginHarvest(GameManager game)
         {
-            _actionCooldown = Mathf.Max(.13f,1.1f/(1+game.Data.harvesting*.35f));
+            _actionCooldown = GameManager.HarvestSeconds(game.Data.harvesting);
             PlayHarvestAnimation();
             _cutDuration = Mathf.Min(.38f,_actionCooldown/game.WorkRate);
             _cutPending = true;
@@ -453,7 +451,8 @@ namespace SmokeYourHeartOut
                 pinch - _joint.localRotation * Vector3.Scale(_filter.localPosition,_joint.localScale);
             _ember.localScale=tobacco?new Vector3(.141f,.065f,.141f):new Vector3(.124f,.068f,.124f);
             _char.localScale=tobacco?new Vector3(.145f,.024f,.145f):new Vector3(.126f,.019f,.126f);
-            _smokeAnimationTotal=tobacco?1.52f:DrawTime(GameManager.Instance.Data);
+            var data=GameManager.Instance.Data;
+            _smokeAnimationTotal=tobacco?1.52f:usingBong?GameManager.BongSeconds(data.bong):GameManager.JointSeconds(data.lungs);
             _drawPower=power;
             _exhaled=false;
             _smokeAnimation = _smokeAnimationTotal;
@@ -464,7 +463,7 @@ namespace SmokeYourHeartOut
 
         public void PlayDabAnimation()
         {
-            _dabAnimation = DabTime;
+            _dabAnimation = _dabTotal = GameManager.RigSeconds(GameManager.Instance.Data.rig);
             _drawPower = 10+GameManager.Instance.Data.rig*2;
             _exhaled=false;
             _harvestAnimation = _rollAnimation = _smokeAnimation = 0f;
@@ -536,7 +535,7 @@ namespace SmokeYourHeartOut
             else if (_dabAnimation > 0f)
             {
                 _dabAnimation = Mathf.Max(0f, _dabAnimation - clock);
-                float p = 1f - _dabAnimation / DabTime;
+                float p = 1f - _dabAnimation / _dabTotal;
                 Exhale(p,true);
                 float lift = ActionHold(p, .17f, .82f);
                 _rigProp.localPosition = Vector3.Lerp(new Vector3(.48f, -.76f, .86f), new Vector3(.118f, -.19f, .665f), lift);

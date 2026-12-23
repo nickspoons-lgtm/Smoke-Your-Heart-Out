@@ -17,8 +17,9 @@ namespace SmokeYourHeartOut
         Text _catalogKind;
         GameObject _tag;
         Text _offer,_wallet,_price,_status,_note;
-        readonly Text[] tierNames=new Text[8],tierDetails=new Text[8],tierCosts=new Text[8];
-        readonly Image[] paperRows=new Image[8];
+        static readonly int TierRows=GameManager.MaxLevel(UpgradeType.Bong);
+        readonly Text[] tierNames=new Text[TierRows],tierDetails=new Text[TierRows],tierCosts=new Text[TierRows];
+        readonly Image[] paperRows=new Image[TierRows];
         Button _order,_mainPage,_secondPage;
         public bool LedgerOpen=>ShopOpen && _side<=1;
         internal bool SupplyPageOpen(GameManager game)=>LedgerOpen && _side==0 && (game.AtCounter || game.DisplaySide==1);
@@ -78,7 +79,7 @@ namespace SmokeYourHeartOut
             _secondPage=CreateButton("Accessories",t,"Accessories",new(.503f,.811f),new(.952f,.884f),Ochre,Pine,25);
             _mainPage.onClick.AddListener(()=>TurnPage(MainOffer[_side]));
             _secondPage.onClick.AddListener(()=>TurnPage(SecondOffer(_side)));
-            for(int i=0;i<8;i++)
+            for(int i=0;i<TierRows;i++)
             {
                 float y=.77f-i*.069f;
                 paperRows[i]=CreateImage("Price list",t,Color.clear,new(.032f,y-.064f),new(.979f,y),default,default);
@@ -117,7 +118,7 @@ namespace SmokeYourHeartOut
             string doneLabel(int current,int cap)=>current>=cap?"All upgrades fitted":
                 current==0?"Base model and upgrades":$"Fitted    {current} / {cap}";
             var sheet=(RectTransform)_tag.transform;
-            float height=.85f-.054f*(8-max);
+            float height=Mathf.Min(.92f,.85f-.054f*(8-max));
             sheet.anchorMin=new(.521f,.5f-height*.5f);
             sheet.anchorMax=new(.954f,.5f+height*.5f);
             float rowH=Mathf.Min(.127f,.55f/max);
@@ -129,7 +130,7 @@ namespace SmokeYourHeartOut
             _secondPage.gameObject.SetActive(alt>=0);
             _secondPage.GetComponentInChildren<Text>().text=_side==8?"Robot fleet":_side==5?"Combine":_side==4?"Tires   /   Traction":"Pocket press";
             _secondPage.image.color=item==alt?Ochre:Palette.Cream;
-            for(int i=0;i<8;i++)
+            for(int i=0;i<TierRows;i++)
             {
                 int rank=i;
                 if(rank>=max)

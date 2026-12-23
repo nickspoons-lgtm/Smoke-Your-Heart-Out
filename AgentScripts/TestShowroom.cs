@@ -34,10 +34,6 @@ UnityEngine.GameObject.Find("Turn ledger page").GetComponent<UnityEngine.UI.Butt
 if(!UnityEngine.GameObject.Find("Iron lungs"))throw new System.Exception("Missing page 1");
 if(d.harvesting!=8)throw new System.Exception("Tools");
 open(-33,-12.12f,2);
-g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.AutoRoller);
-if(d.autoRoller!=0)throw new System.Exception("Early roller");
-d.smoked=840000;
-open(-33,-12.12f,2);
 for(int i=0;i<8;i++)buy();
 if(d.autoRoller!=8)throw new System.Exception("Roller");
 open(-39.18f,-12.22f,3);
@@ -67,17 +63,19 @@ if(d.vibes!=balance || d.truck!=1 || d.traction!=1)throw new System.Exception("R
 g.HUD.SetShop(false);
 g.HUD.SetShop(true);
 if(g.HUD.ShopOpen)throw new System.Exception("Owned truck opened catalog");
-d.smoked=31499999;
+d.vibes=31499999;
 open(-13.42f,-13.1f,5);
 g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Tractor);
 if(d.tractor!=0)throw new System.Exception("Early tractor");
-d.smoked=31500000;
+d.vibes=31500000;
 open(-13.42f,-13.1f,5);
 buy();
+if(d.vibes!=0)throw new System.Exception("Tractor debit");
+d.vibes=100000;
 open(-18.98f,-12.58f,6);
 buy();
 open(-21,-12.58f,7);
 buy();
-if(d.bong!=1 || d.rig!=1 || d.tractor!=1 || d.smoked!=31500000)throw new System.Exception("Glass or tractor");
+if(d.bong!=1 || d.rig!=1 || d.tractor!=1 || d.smoked!=0)throw new System.Exception("Glass or tractor");
 g.HUD.SetShop(false);g.SetPaused(true);
-"All seven equipment catalogs, location restrictions, pricing, prerequisites and truck tires and tractor gate passed"
+"All seven equipment catalogs, location restrictions, pricing, prerequisites and truck tires and tractor price passed"

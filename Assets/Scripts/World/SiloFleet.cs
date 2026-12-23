@@ -275,7 +275,7 @@ namespace SmokeYourHeartOut
                 }
                 if(b.cycle>0)
                 {
-                    b.cycle=MaxCycle(b.cycle,Time.deltaTime*(1.24f+.155f*d.fleet));
+                    b.cycle=MaxCycle(b.cycle,Time.deltaTime*(1.46f+.24f*d.fleet));
                     Pose(b,b.open,b.cycle);
                     if(b.cycle>=.77f || b.cycle==0)Fill(b,stock,limit);
                     continue;
@@ -315,8 +315,8 @@ namespace SmokeYourHeartOut
                     continue;
                 }
                 if(b.open<1 || Time.time<b.delay)continue;
-                int batch=Mathf.Min(Mathf.Min(limit,room)-stock,2*d.fleet*d.fleet);
-                float reach=1.2f+d.fleet*.74f;
+                int batch=Mathf.Min(Mathf.Min(limit,room)-stock,3*d.fleet*d.fleet);
+                float reach=1.2f+d.fleet*.95f;
                 if(FarmCoop.Guest)
                 {
                     if(!g.Coop || g.Coop.Waiting)continue;

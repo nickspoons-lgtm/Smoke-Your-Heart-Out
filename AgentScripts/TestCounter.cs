@@ -15,7 +15,7 @@ if(data.vibes!=29 || data.harvestCrate!=1 || !effects[7].text.Contains("16 \u219
     throw new System.Exception("Crate comparison");
 g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Press);
 if(data.vibes!=29 || data.press!=0 || buttons[5]!=null)throw new System.Exception("Press price");
-data.vibes=20000000;
+data.vibes=30000000;
 refresh.Invoke(g.HUD,new object[]{g});
 if(buttons[5]!=null)throw new System.Exception("Rig not unlocked");
 int purchases=2;

@@ -47,7 +47,7 @@ namespace SmokeYourHeartOut
 
             bool full=game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity;
             if(!full)_route.Plan(level);
-            float target=full || _route.Waiting ? 0 : (6+level*2+CombineLevel*2)*(_route.Turning ? .72f : 1);
+            float target=full || _route.Waiting ? 0 : (7+level*2.5f+CombineLevel*3)*(_route.Turning ? .72f : 1);
             _speed=Mathf.MoveTowards(_speed,target,Time.deltaTime*12);
             exhaust.SetLoad(!_route.Done,_speed);
             Vector3 previous=_route.Position;

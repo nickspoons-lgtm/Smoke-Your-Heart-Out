@@ -14,5 +14,5 @@ int AtMinute(int minute)
     return hi;
 }
 for(int i=1;i<=120;i++)AtMinute(i);
-if(GameManager.TractorGate!=31500000 || SiloFleet.Capacity(6)!=goal/10)throw new System.Exception("Machine progression");
-new {goal,coffee=AtMinute(60),fullNight=AtMinute(120),quarter=DayNightWeather.ClockMinutes(goal/4),half=DayNightWeather.ClockMinutes(goal/2),tractor=DayNightWeather.ClockMinutes(GameManager.TractorGate)}
+if(SiloFleet.Capacity(6)!=goal/10)throw new System.Exception("Machine progression");
+new {goal,coffee=AtMinute(60),fullNight=AtMinute(120),quarter=DayNightWeather.ClockMinutes(goal/4),half=DayNightWeather.ClockMinutes(goal/2)}

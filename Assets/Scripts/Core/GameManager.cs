@@ -152,13 +152,20 @@ namespace SmokeYourHeartOut
         public float HandReach=>HarvestRange(Data.harvesting)+ReachBonus(Data.reach);
         internal static float HarvestRange(int level) => level >= 8 ? 16 : level == 7 ? 11 : 3.5f + level * .75f;
         internal static float TractorRange(int level) => level>6 ? 14+3*(level-6) : level >= 6 ? 14 : level == 5 ? 10 : 4 + level;
-        internal static int RollBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>10, 4=>24, 5=>64, 6=>256, 7=>1024, _=>4200 };
-        internal static int LungBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>8, 4=>18, 5=>48, 6=>168, 7=>560, _=>2100 };
-        internal static int BongBatch(int level) => level switch { 0=>0, 1=>3, 2=>6, 3=>12, 4=>24, 5=>60, 6=>210, 7=>700, _=>2625 };
-        internal static int PressBatch(int level) => level switch { 0=>0, 1=>8, 2=>20, 3=>56, 4=>210, 5=>840, _=>4200 };
+        internal static int RollBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>10, 4=>24, 5=>64, 6=>256, 7=>1024, 8=>4200, 9=>8400, _=>16800 };
+        internal static int LungBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>8, 4=>18, 5=>48, 6=>168, 7=>560, 8=>2100, 9=>6300, _=>16800 };
+        internal static int BongBatch(int level) => level switch { 0=>0, 1=>3, 2=>6, 3=>12, 4=>24, 5=>60, 6=>210, 7=>700, 8=>2625, 9=>5250, _=>10500 };
+        internal static int PressBatch(int level) => level switch { 0=>0, 1=>8, 2=>20, 3=>56, 4=>210, 5=>840, 6=>4200, 7=>10500, _=>21000 };
         internal static int DabBatch(int level) => PressBatch(level);
+
+        // Timings are shared by input, hand animations and the equipment catalogs.
+        internal static float RollSeconds(int level)=>Mathf.Max(.12f,1.25f*Mathf.Pow(.79f,level));
+        internal static float JointSeconds(int level)=>Mathf.Max(.14f,1.4f*Mathf.Pow(.795f,level));
+        internal static float BongSeconds(int level)=>Mathf.Max(.12f,1.08f*Mathf.Pow(.78f,level-1));
+        internal static float RigSeconds(int level)=>Mathf.Max(.14f,.7f*Mathf.Pow(.8f,level-1));
+        internal static float HarvestSeconds(int level)=>Mathf.Max(.12f,.76f*Mathf.Pow(.79f,level));
         internal static int TractorBatch(int level) => level switch { 0=>0, 1=>48, 2=>80, 3=>120, 4=>180, 5=>256, 6=>384, 7=>560, 8=>780, 9=>1080, _=>1500 };
-        internal static float TractorInterval(int level) => level>6 ? .25f-.025f*(level-6) : Mathf.Max(.25f, .84f - level * .1f);
+        internal static float TractorInterval(int level) => level>6 ? .20f-.025f*(level-6) : Mathf.Max(.20f, .68f - level * .08f);
 
         internal int Gather(Vector3 origin, float range, int limit, out Vector3 first, out int gold)
         {
@@ -335,14 +342,14 @@ namespace SmokeYourHeartOut
             if (Data.smoked + amount >= GameData.Goal) { BeginRaid(usingBong ? "Put the bong down!" : "Step away from that last joint!"); return true; }
             if (usingBong) Data.bud -= amount; else if (goldenJoint) Data.goldenJoints--; else Data.joints -= amount;
             CreditSmoke(amount);
-            int earned = goldenJoint ? MillionPlantFieldRenderer.GoldenVibes : amount * (usingBong ? 1 : 2); Data.vibes = (int)Math.Min(int.MaxValue,(long)Data.vibes+earned);
+            int earned = goldenJoint ? MillionPlantFieldRenderer.GoldenVibes : amount; Data.vibes = (int)Math.Min(int.MaxValue,(long)Data.vibes+earned);
             int visualPower = Mathf.Clamp(Mathf.CeilToInt(Mathf.Log10(amount + 1f) * 4f), 1, 20);
             Player.PlaySmokeAnimation(usingBong, goldenJoint, visualPower);
             JuiceSystem.Instance.PlaySmoke(usingBong);
             JuiceSystem.Instance.Punch(.2f, 10f + visualPower * .4f, Palette.Sky);
             string used = goldenJoint ? $"GOLDEN JOINT  ×{amount:N0}" : usingBong ? $"{amount:N0} BUD" :
                 amount == 1 ? "1 JOINT" : $"{amount:N0} JOINTS";
-            HUD.PopCenter($"{used}  ·  +{earned:N0} VIBES", goldenJoint ? Palette.Gold : Palette.Sky);
+            HUD.PopCenter($"{used}  ·  +{earned:N0} {(earned==1?"VIBE":"VIBES")}", goldenJoint ? Palette.Gold : Palette.Sky);
             Notify(); return true;
         }
 
@@ -458,13 +465,13 @@ namespace SmokeYourHeartOut
         // One entry per purchasable rank. Rank zero buys the device or first upgrade.
         static readonly System.Collections.Generic.Dictionary<UpgradeType,int[]> Prices = new()
         {
-            [UpgradeType.Lungs] = new[] { 600, 2_200, 8_000, 30_000, 105_000, 340_000, 1_050_000, 3_150_000 },
-            [UpgradeType.Rolling] = new[] { 500, 1_800, 6_800, 25_000, 90_000, 300_000, 900_000, 2_700_000 },
-            [UpgradeType.Harvesting] = new[] { 1_000, 3_600, 13_000, 46_000, 150_000, 480_000, 1_440_000, 4_320_000 },
-            [UpgradeType.Bong] = new[] { 4_200, 12_500, 37_500, 95_000, 210_000, 420_000, 840_000, 1_680_000 },
-            [UpgradeType.Press] = new[] { 18_000, 54_000, 162_000, 405_000, 900_000, 1_800_000 },
-            [UpgradeType.Rig] = new[] { 24_000, 72_000, 180_000, 450_000, 990_000, 2_100_000 },
-            [UpgradeType.Tractor] = new[] { TractorGate, 240_000, 400_000, 640_000, 960_000, 1_500_000 },
+            [UpgradeType.Lungs] = new[] { 600, 2_200, 8_000, 30_000, 105_000, 340_000, 560_000, 910_000, 1_540_000, 2_590_000 },
+            [UpgradeType.Rolling] = new[] { 500, 1_800, 6_800, 25_000, 90_000, 300_000, 480_000, 780_000, 1_260_000, 2_100_000 },
+            [UpgradeType.Harvesting] = new[] { 500, 3_600, 13_000, 46_000, 150_000, 480_000, 1_440_000, 4_320_000 },
+            [UpgradeType.Bong] = new[] { 4_200, 12_500, 37_500, 95_000, 210_000, 420_000, 650_000, 1_000_000, 1_550_000, 2_400_000 },
+            [UpgradeType.Press] = new[] { 18_000, 54_000, 162_000, 405_000, 630_000, 980_000, 1_540_000, 2_450_000 },
+            [UpgradeType.Rig] = new[] { 24_000, 72_000, 180_000, 450_000, 720_000, 1_120_000, 1_750_000, 2_800_000 },
+            [UpgradeType.Tractor] = new[] { 31_500_000, 240_000, 400_000, 640_000, 960_000, 1_500_000 },
             [UpgradeType.HarvestCrate] = new[] { 420, 1_450, 5_000, 18_000, 60_000, 180_000, 540_000, 1_620_000 },
             [UpgradeType.JointCase] = new[] { 360, 1_200, 4_200, 15_000, 50_000, 150_000, 450_000, 1_350_000 },
             [UpgradeType.Tobacco] = new[] { 3_600, 36_000, 300_000, 1_500_000 },
@@ -473,10 +480,10 @@ namespace SmokeYourHeartOut
             [UpgradeType.Traction] = new[] { 18_000, 65_000, 240_000, 850_000 },
             [UpgradeType.PortablePress] = new[] { 720_000 },
             [UpgradeType.Reach] = new[] { 540, 4_200, 27_000, 150_000, 630_000 },
-            [UpgradeType.Combine] = new[] { 1_800_000, 850_000, 1_350_000, 2_200_000 },
-            [UpgradeType.Fleet] = new[] { 42_000, 112_000, 280_000, 560_000, 1_120_000, 2_240_000 },
-            [UpgradeType.Silo] = new[] { 12_000, 42_000, 126_000, 315_000, 735_000, 1_470_000 },
-            [UpgradeType.Jetpack] = new[] { 36_000, 108_000, 270_000, 630_000, 1_260_000 },
+            [UpgradeType.Combine] = new[] { 2_560_000, 850_000, 1_350_000, 2_200_000 },
+            [UpgradeType.Fleet] = new[] { 210_000, 315_000, 525_000, 840_000, 1_260_000, 2_100_000 },
+            [UpgradeType.Silo] = new[] { 42_000, 84_000, 168_000, 336_000, 735_000, 1_470_000 },
+            [UpgradeType.Jetpack] = new[] { 84_000, 168_000, 336_000, 672_000, 1_344_000 },
         };
         public int UpgradeCost(UpgradeType type)=>PriceAt(type,UpgradeLevel(type));
         public static int PriceAt(UpgradeType type,int level)
@@ -486,32 +493,16 @@ namespace SmokeYourHeartOut
         }
         public static int MaxLevel(UpgradeType type)=>Prices[type].Length;
 
-        public const int TractorGate=GameData.Goal*3/4;
-        public bool TractorLocked=>Data.tractor==0 && Data.smoked<TractorGate;
-        // Money can come from rare finds or roulette. Major equipment also requires field progress.
+        // The six tractor purchases total 35,240,000 vibes. The first combine
+        // replaces that machine, bringing the total investment to 37,800,000.
         public string DeviceRequirement(UpgradeType type)
         {
-            if(UpgradeLevel(type)>0)return "";
-            if(type==UpgradeType.Fleet && Data.silo<1)return "Buy the first silo bin first.";
+            if(type==UpgradeType.Fleet && Data.fleet<MaxLevel(type) && Data.silo<=Data.fleet)
+                return $"Buy silo bin {Data.fleet+1} for robot {Data.fleet+1}.";
             if(type==UpgradeType.Combine && Data.tractor<MaxLevel(UpgradeType.Tractor))return "Finish the tractor upgrades first.";
             if(type==UpgradeType.Traction && Data.truck==0)return "Buy the pickup first.";
             if((type==UpgradeType.Rig || type==UpgradeType.PortablePress) && Data.press==0)return "Buy the barn press first.";
-            int milestone=type switch
-            {
-                UpgradeType.Bong=>1_000,
-                UpgradeType.AutoRoller=>4_200,
-                UpgradeType.Press=>10_500,
-                UpgradeType.Rig=>21_000,
-                UpgradeType.Silo=>42_000,
-                UpgradeType.Jetpack=>84_000,
-                UpgradeType.Fleet=>210_000,
-                UpgradeType.PortablePress=>420_000,
-                UpgradeType.Truck=>840_000,
-                UpgradeType.Tractor=>TractorGate,
-                UpgradeType.Combine=>GameData.Goal*9/10,
-                _=>0
-            };
-            return Data.smoked<milestone ? $"Smoke {milestone-Data.smoked:N0} more plants to unlock." : "";
+            return "";
         }
         public void BuyUpgrade(UpgradeType type)
         {
