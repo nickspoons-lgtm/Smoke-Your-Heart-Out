@@ -24,6 +24,34 @@ namespace SmokeYourHeartOut
             g.Notify();
         }
 
+        readonly string[] greetings={
+            "Nice boots. Do they come in tracks?", "My other arm is a bottle opener.",
+            "One eye on the job. That's all I have.", "Psst. I found another plant.",
+            "I named this row Kevin.", "Got a minute? I need an oil change.",
+            "Snip happens.", "Did you hear that? My good knee!",
+            "I'm saving up for a second eye.", "Fresh rust. Just polished it.",
+            "I dream in straight lines.", "You smell like my basket.",
+            "I counted the leaves. Lost count.", "You take five. I'll take six.",
+            "Beep twice if you need a lift.", "Watch your toes. I only brake for frogs.",
+            "Should've been a lawn mower.", "Nice sunset. Mind if I save it?",
+            "The scarecrow winked first.", "I'm on my third set of scissors.",
+            "That cloud looks like a wrench.", "Want to race to the silo?",
+            "Tell the tractor I said beep.", "My warranty ran out on Tuesday.",
+            "I left you the tall one."
+        };
+        readonly System.Random chatter=new();
+        int remainingLines;
+        string NextGreeting()
+        {
+            bool restart=remainingLines==0;
+            if(restart)remainingLines=greetings.Length;
+            // The last line of the previous shuffle is at index zero.
+            int index=chatter.Next(restart?1:0,remainingLines);
+            int last=--remainingLines;
+            (greetings[index],greetings[last])=(greetings[last],greetings[index]);
+            return greetings[last];
+        }
+
         class Worker
         {
             public Transform body,head,hinge,sprig;
@@ -306,8 +334,7 @@ namespace SmokeYourHeartOut
                 {
                     b.greeted=true;nextChirp=Time.time+3.8f;
                     JuiceSystem.Instance.RobotChirp(i%6);
-                    string greeting=(i%6) switch {0=>"Beep! Nice to see you.",1=>"Mind the treads!",2=>"Snip, snip!",3=>"On my way, boss.",4=>"Looking sharp!",_=>"Ready for another row."};
-                    g.HUD.Speak(b.head,d.Stored>=Capacity(d.silo)?"Silo full! Need a hand.":b.returning?"Delivery coming through!":greeting,2.46f);
+                    g.HUD.Speak(b.head,d.Stored>=Capacity(d.silo)?"Silo full! Need a hand.":b.returning?"Delivery coming through!":NextGreeting(),2.85f);
                 }
                 int stock=d.loads[i]+d.rareLoads[i];
                 int room=Capacity(d.silo)-d.Stored;

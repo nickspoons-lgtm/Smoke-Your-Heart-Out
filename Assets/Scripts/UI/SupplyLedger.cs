@@ -6,8 +6,8 @@ namespace SmokeYourHeartOut
     public sealed partial class GameHUD
     {
         static readonly string[] Goods = { "Iron lungs", "Quick fingers", "Pitchfork", "Bong", "Farm press",
-            "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach", "Combine", "Robots", "Silo", "Jetpack", "Bacco tolerance", "Clipper speed" };
-        static readonly int[] Symbols = { 5, 0, 6, 1, 21, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19, 7, 6, 8, 12, 10, 6 };
+            "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach", "Combine", "Robots", "Silo", "Jetpack", "Bacco tolerance", "Clipper speed", "Pipeline" };
+        static readonly int[] Symbols = { 5, 0, 6, 1, 21, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19, 7, 6, 8, 12, 10, 6, 21 };
         static readonly int[] CatalogOrder = { 0,1,7,8,Reach,Clipper,9,11,Tolerance,10,Drops,Carrots };
         static readonly Color Pine = new Color32(23,62,52,255);
         static readonly Color Umber = new Color32(98,59,39,255);
@@ -18,9 +18,9 @@ namespace SmokeYourHeartOut
         readonly LedgerInk[] _ranks=new LedgerInk[Goods.Length];
         readonly SupplyRow[] _entries=new SupplyRow[Goods.Length];
         readonly FieldIllustration[] _stockArt=new FieldIllustration[Goods.Length];
-        const int Packet=9, Ticket=10, Boost=11, Drops=16, Carrots=17, Reach=18, Tolerance=23, Clipper=24;
+        const int Packet=9, Ticket=10, Boost=11, Drops=16, Carrots=17, Reach=18, Tolerance=23, Clipper=24, Pipe=25;
         static bool IsVisitItem(int i)=>i==Drops || i==Carrots;
-        static UpgradeType Product(int i)=>i==Clipper?UpgradeType.ClipperSpeed:i==Tolerance?UpgradeType.Tolerance:i==22?UpgradeType.Jetpack:i==20?UpgradeType.Fleet:i==21?UpgradeType.Silo:i==19?UpgradeType.Combine:i==Reach?UpgradeType.Reach:i==15?UpgradeType.PortablePress:i==Boost?UpgradeType.Tobacco:i==12?UpgradeType.Truck:i==13?UpgradeType.AutoRoller:i==14?UpgradeType.Traction:(UpgradeType)i;
+        static UpgradeType Product(int i)=>i==Pipe?UpgradeType.Pipeline:i==Clipper?UpgradeType.ClipperSpeed:i==Tolerance?UpgradeType.Tolerance:i==22?UpgradeType.Jetpack:i==20?UpgradeType.Fleet:i==21?UpgradeType.Silo:i==19?UpgradeType.Combine:i==Reach?UpgradeType.Reach:i==15?UpgradeType.PortablePress:i==Boost?UpgradeType.Tobacco:i==12?UpgradeType.Truck:i==13?UpgradeType.AutoRoller:i==14?UpgradeType.Traction:(UpgradeType)i;
         static int Price(GameManager game,int i)=>i==Drops?GameManager.DropsPrice:i==Carrots?GameManager.CarrotPrice:i==Ticket?GameManager.TicketPrice:
             i==Packet?GameManager.TobaccoPrice:game.UpgradeCost(Product(i));
         int _inspected=-1;

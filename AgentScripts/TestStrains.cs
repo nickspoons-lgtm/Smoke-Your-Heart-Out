@@ -16,17 +16,18 @@ foreach(int percent in new[]{0,5,30,60,85})
 {
     d.smoked=GameData.Goal*percent/100;
     if(Field.StrainSeason(d.smoked)!=stage || (percent>0 && Field.StrainSeason(d.smoked-1)!=stage-1))throw new System.Exception("Threshold");
-    int mask=0;
-    for(int i=0;i<17;i++)
+    foreach(int row in new[]{1,314,315,505,839,840,1020,1469,1470,1660,2099})
+    for(int i=0;i<4;i++)
     {
-        int id=(stage*20+11)*FarmWorld.PlantsPerRow+1025+i*5;
+        int id=row*FarmWorld.PlantsPerRow+1000+i*5+stage;
         int grade=Field.Strain(id,stage);
-        mask|=1<<grade;
+        int ceiling=Mathf.Min(stage,row<315?0:row<840?1:row<1470?2:3);
+        if(grade>ceiling || (row==505 || row==1020 || row==1660 || row==2099) && grade!=ceiling)
+            throw new System.Exception($"Depth {row} grade {grade}");
         p.transform.position=(Vector3)grid[id]+new Vector3(0,-.11f,-.72f);
         if(!g.HarvestNearest() || !g.World.IsHarvested(id) || d.vibes!=(total+=grade))throw new System.Exception("Harvest "+id);
         checks++;
     }
-    if(mask!=new[]{1,3,7,14,12}[stage])throw new System.Exception("Distribution "+stage+" "+mask);
     if(Field.Strain(FarmWorld.OriginalPlot(87341),stage)!=0)throw new System.Exception("Golden");
     stage++;
 }

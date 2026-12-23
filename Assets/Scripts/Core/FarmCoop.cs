@@ -80,7 +80,7 @@ namespace SmokeYourHeartOut
             }
             net.NetworkConfig=new NetworkConfig {
                 NetworkTransport=transport,EnableSceneManagement=false,ConnectionApproval=true,
-                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=41,TickRate=20
+                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=42,TickRate=20
             };
             if(!Guest)net.ConnectionApprovalCallback=(req,res)=>{
                 bool self=req.ClientNetworkId==NetworkManager.ServerClientId;

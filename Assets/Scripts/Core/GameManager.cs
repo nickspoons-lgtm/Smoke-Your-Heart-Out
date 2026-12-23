@@ -138,6 +138,8 @@ namespace SmokeYourHeartOut
         public void StartGame()
         {
             if(Coop && !Coop.Ready)return;
+            Data.RestorePipeline();
+            if(Data.pipeline>0)World.GetComponent<BackMarket>().UpdatePipe(Data,0);
             if(Data.tractor>0)World.EnsureTractor();
             if(Data.tobaccoLevel>3)
             {
@@ -514,7 +516,7 @@ namespace SmokeYourHeartOut
 
         public int UpgradeLevel(UpgradeType type) => type switch
         {
-            UpgradeType.ClipperSpeed => Data.clipperSpeed, UpgradeType.Reach => Data.reach, UpgradeType.Lungs => Data.lungs, UpgradeType.Rolling => Data.rolling,
+            UpgradeType.Pipeline=>Data.pipeline, UpgradeType.ClipperSpeed => Data.clipperSpeed, UpgradeType.Reach => Data.reach, UpgradeType.Lungs => Data.lungs, UpgradeType.Rolling => Data.rolling,
             UpgradeType.Harvesting => Data.harvesting, UpgradeType.Bong => Data.bong,
             UpgradeType.Press => Data.press, UpgradeType.Rig => Data.rig,
             UpgradeType.Jetpack=>Data.jetpack, UpgradeType.Fleet => Data.fleet, UpgradeType.Silo => Data.silo, UpgradeType.Combine => Data.combine, UpgradeType.Tractor => Data.tractor, UpgradeType.HarvestCrate => Data.harvestCrate,
@@ -544,6 +546,7 @@ namespace SmokeYourHeartOut
             [UpgradeType.Combine] = new[] { 290_000, 115_000, 150_000, 345_000 },
             [UpgradeType.Fleet] = new[] { 32_000 },
             [UpgradeType.Silo] = new[] { 8_500, 14_000, 18_000, 33_000, 52_000, 145_000 },
+            [UpgradeType.Pipeline] = new[] { 120_000, 180_000 },
             [UpgradeType.Jetpack] = new[] { 18_000, 24_000, 28_000, 48_000, 140_000 },
         };
         public int UpgradeCost(UpgradeType type)=>PriceAt(type,UpgradeLevel(type));
@@ -558,7 +561,8 @@ namespace SmokeYourHeartOut
         // brings the total investment to 944,000.
         public string DeviceRequirement(UpgradeType type)
         {
-            if(type==UpgradeType.Fleet && Data.silo==0)
+            if(type==UpgradeType.Pipeline && !Data.marketOwned)return "Buy Cheefas Spot first.";
+            if((type==UpgradeType.Fleet || type==UpgradeType.Pipeline) && Data.silo==0)
                 return "Buy the first silo bin.";
             if(type==UpgradeType.Combine && Data.tractor<MaxLevel(UpgradeType.Tractor))return "Finish the tractor upgrades first.";
             if(type==UpgradeType.Traction && Data.truck==0)return "Buy the pickup first.";
@@ -581,6 +585,10 @@ namespace SmokeYourHeartOut
                 case UpgradeType.Harvesting: Data.harvesting++; break; case UpgradeType.Bong: Data.bong++; break;
                 case UpgradeType.Press: Data.press++; break; case UpgradeType.Rig: Data.rig++; break;
                 case UpgradeType.Jetpack: Data.jetpack++;break;
+                case UpgradeType.Pipeline:
+                    Data.pipeline++;
+                    World.GetComponent<BackMarket>().UpdatePipe(Data,0);
+                    break;
                 case UpgradeType.Silo: Data.silo++; break;
                 case UpgradeType.Fleet: Data.fleet++; Data.EnsureCargo(); break;
                 case UpgradeType.Combine: Data.combine++; World.EnsureTractor(); break;
@@ -599,6 +607,8 @@ namespace SmokeYourHeartOut
                     break;
             }
             JuiceSystem.Instance.Punch(.14f, 5f, Palette.LeafLight); HUD.Toast(type==UpgradeType.Fleet?$"Robot #{Data.fleet} deployed.":$"{type} upgraded!"); Notify();
+            if(type is UpgradeType.Tractor or UpgradeType.Combine or UpgradeType.Pipeline or UpgradeType.Silo)
+                SavePurchase();
         }
 
         public string RaidWarning { get; private set; }
@@ -633,6 +643,10 @@ namespace SmokeYourHeartOut
             StateChanged?.Invoke();
         }
 
+        internal void SavePurchase()
+        {
+            if(!FarmCoop.Enabled && !Testing && !SaveNow())HUD.Toast("Purchase active. Could not save the farm.");
+        }
         internal bool SaveNow()
         {
             if(Instance!=this)return false;

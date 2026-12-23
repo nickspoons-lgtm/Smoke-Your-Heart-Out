@@ -10,6 +10,27 @@ namespace SmokeYourHeartOut
         public bool ShopOpen => _shopRoot != null && _shopRoot.activeSelf;
         public bool PauseOpen => _pauseRoot != null && _pauseRoot.activeSelf;
 
+        Text goodbye;
+        float goodbyeUntil;
+        internal void Farewell(string message)
+        {
+            if(!goodbye)
+            {
+                var panel=CreatePanel("Farm Supply farewell",_hudRoot.transform,Palette.WithAlpha(Palette.Ink,.91f),
+                    new(.26f,.266f),new(.74f,.357f),default,default).transform;
+                panel.gameObject.AddComponent<CanvasGroup>().blocksRaycasts=false;
+                CreateText("Speaker",panel,"FARM SUPPLY",18,Palette.Gold,TextAnchor.MiddleCenter,
+                    FontStyle.Bold,new(.02f,.6f),new(.98f,1));
+                goodbye=CreateText("Parting words",panel,"",26,Palette.Cream,TextAnchor.MiddleCenter,
+                    FontStyle.Normal,new(.025f,.055f),new(.975f,.64f));
+                goodbye.resizeTextForBestFit=true;
+                goodbye.resizeTextMinSize=15;
+                goodbye.resizeTextMaxSize=26;
+            }
+            goodbye.text=message;
+            goodbyeUntil=Time.time+4.25f;
+            goodbye.transform.parent.gameObject.SetActive(true);
+        }
         Text sheriffLine;
         internal void SheriffWarning(string message)
         {
@@ -572,6 +593,7 @@ namespace SmokeYourHeartOut
         // Sample after the hand and press updates so their poses and the belt agree.
         private void LateUpdate()
         {
+            if(goodbye && Time.time>=goodbyeUntil)goodbye.transform.parent.gameObject.SetActive(false);
             var game = GameManager.Instance;
             if (!game || !_hudRoot || !_hudRoot.activeInHierarchy || !game.Player || !game.World) return;
             UpdatePickups(Time.time);

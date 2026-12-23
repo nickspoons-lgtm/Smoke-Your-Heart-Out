@@ -12,10 +12,10 @@ namespace SmokeYourHeartOut
         Text route, count;
         Texture2D crop;
         Color32[] pixels;
-        readonly Color32[] pigments=new Color32[26*34];
-        int revision=-1;
+        readonly Color32[] pigments=new Color32[4*26*34];
+        int revision=-1, mappedSeason=-1;
         float nextScan,opened;
-        Vector2 player,nearest,engine,harvester,pickup;
+        Vector2 player,nearest,engine,harvester,pickup,enginePin,headerPin;
         float yaw;
         bool found,tractor,combine,parked;
         Text truckLabel,combineLabel;
@@ -69,6 +69,10 @@ namespace SmokeYourHeartOut
                 pigments[n*34+j]=n==0 ? Color.Lerp(new Color32(187,121,69,255),paper,.5f+shade) :
                     Color.Lerp(new Color32(135,164,67,255),new Color32(16,80,53,255),n*.037f-shade);
             }
+            Color32[] dyes={default,new(230,124,35,255),new(187,55,54,255),new(132,75,182,255)};
+            for(int grade=1;grade<=3;grade++)
+            for(int k=0;k<26*34;k++)
+                pigments[grade*26*34+k]=Color.Lerp(pigments[k],dyes[grade],(k/34)*.033f);
             Place<RawImage>("Crop coverage",L,B,X,Y).texture=crop;
             symbols=Place<FieldChart>("Survey marks",0,0,W,H);
             symbols.overlay=true;
@@ -117,18 +121,31 @@ namespace SmokeYourHeartOut
             symbols.parked=truck && game.Data.truck>0 && !truck.Driving;
             truckLabel.gameObject.SetActive(symbols.parked);
             if(symbols.parked) symbols.pickup=Map(truck.transform.position);
+            // The two machines and the player can all be inside a single map icon.
+            Vector2 Pin(Vector2 actual,float direction)
+            {
+                if((actual-player).sqrMagnitude<36*36 || (symbols.combine && symbols.tractor &&
+                    (symbols.engine-symbols.harvester).sqrMagnitude<32*32))
+                    return new(Mathf.Clamp(actual.x+direction*34,L+9,L+X-9),Mathf.Min(B+Y-12,actual.y+29));
+                return actual;
+            }
+            symbols.enginePin=Pin(symbols.engine,-1);
+            symbols.headerPin=Pin(symbols.harvester,1);
             symbols.SetVerticesDirty();
             if(Time.unscaledTime<nextScan)return;
             nextScan=Time.unscaledTime+.17f;
-            if(revision!=data.Revision)
+            int season=MillionPlantFieldRenderer.StrainSeason(game.Data.smoked);
+            if(revision!=data.Revision || mappedSeason!=season)
             {
+                mappedSeason=season;
                 revision=data.Revision;
                 int standing=0;
                 for(int i=0;i<pixels.Length;i++)
                 {
                     int n=data.cover[i], row=i/DistantRows.Width;
                     standing+=n;
-                    pixels[i]=pigments[n*34+(i*37+row*13)%17+(row%4==0?17:0)];
+                    int grade=MillionPlantFieldRenderer.PatchGrade(i%DistantRows.Width,row,season);
+                    pixels[i]=pigments[(grade*26+n)*34+(i*37+row*13)%17+(row%4==0?17:0)];
                 }
                 crop.SetPixels32(pixels);crop.Apply(false);
                 count.text=$"{standing:N0} standing";
@@ -225,12 +242,14 @@ namespace SmokeYourHeartOut
                     Box(p.x-14,p.y+4,28,6,ink);
                 }
                 Header(new(432,58));
-                Header(harvester);
+                if(headerPin!=harvester)Line(harvester,headerPin,3,ink);
+                Header(headerPin);
             }
             if(tractor)
             {
-                Box(engine.x-11,engine.y-10,22,20,ink);
-                Box(engine.x-8,engine.y-7,16,14,new Color32(255,154,37,255));
+                if(enginePin!=engine)Line(engine,enginePin,3,ink);
+                Box(enginePin.x-11,enginePin.y-10,22,20,ink);
+                Box(enginePin.x-8,enginePin.y-7,16,14,new Color32(255,154,37,255));
             }
             Vector2 f=new(Mathf.Sin(yaw),Mathf.Cos(yaw)),side=Vector2.Perpendicular(f);
             Tri(player+f*25,player-f*13+side*15,player-f*13-side*15,ink);

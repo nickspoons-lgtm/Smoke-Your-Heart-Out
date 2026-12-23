@@ -423,7 +423,7 @@ namespace SmokeYourHeartOut
 
         private bool BuildProductionBarnyard()
         {
-            if (Resources.Load<GameObject>("Models/PixelModernFarm/MachineryShed") == null) return false;
+            if (Resources.Load<GameObject>("Models/PixelModernFarm/FieldFence") == null) return false;
 
             Vector3 barn = new(-36f,0,-22f);
             Hayloft.Build(transform,barn);
@@ -436,7 +436,8 @@ namespace SmokeYourHeartOut
             var rack=new GameObject("Jetpack stand");
             rack.transform.SetParent(transform,false);
             rack.AddComponent<FlightStand>();
-            PlaceModel("MachineryShed", "Production Equipment Workshop", new Vector3(-19f, 0f, -22f), Vector3.one * 1.12f, 180f, true);
+            for(int i=-1;i<=1;i++)
+                PlaceModel("FieldFence","Equipment yard rail "+i,new Vector3(-19f+4*i,0,-22),Vector3.one,0,true);
             Farmhouse.Build(transform,Farmhouse.Site);
             if (WorkshopAccess.Allowed)
             {
@@ -636,12 +637,8 @@ namespace SmokeYourHeartOut
             var data=GameManager.Instance.Data;
             if(data.tractor<1)return;
             bool paired=data.combine>0;
-            if(!_tractor)_tractor=TractorController.Create(transform,_tractorPaint,0,paired?-1:0);
-            // Keep the existing tractor when a second machine joins. Give it
-            // the half it is already working and start the combine opposite.
-            if(paired && _tractor.Sector==0)
-                _tractor.AssignSector(_tractor.transform.position.z<TractorRoute.Midpoint?-1:1);
-            if(!paired && _tractor.Sector!=0)_tractor.AssignSector(0);
+            if(!_tractor)_tractor=TractorController.Create(transform,_tractorPaint,0,-1);
+            _tractor.gameObject.SetActive(true);
             if(_combine && _combine.CombineLevel!=data.combine)
             {
                 _combine.gameObject.SetActive(false);

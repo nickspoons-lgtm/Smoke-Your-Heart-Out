@@ -14,7 +14,7 @@ d.vibes++;
 g.BuyUpgrade(UpgradeType.Tractor);
 if(d.tractor!=1 || d.vibes!=0)throw new System.Exception("Tractor price");
 var original=Object.FindFirstObjectByType<TractorController>();
-d.vibes=746000;
+d.vibes=734000;
 System.Action<string> click=s=>GameObject.Find(s).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 click("Accessories");
 g.BuyUpgrade(UpgradeType.Combine);
@@ -25,14 +25,14 @@ if(d.tractor!=6 || d.vibes!=290000)throw new System.Exception("Tractor tiers");
 click("Accessories");
 g.BuyUpgrade(UpgradeType.Combine);
 if(d.combine!=1 || d.vibes!=0)throw new System.Exception("Combine purchase");
-d.vibes=640000;
+d.vibes=610000;
 for(int i=1;i<4;i++)g.BuyUpgrade(UpgradeType.Combine);
 if(d.combine!=4 || d.vibes!=0)throw new System.Exception("Combine tiers");
 g.HUD.SetShop(false);g.SetPaused(true);
 var machines=Object.FindObjectsByType<TractorController>(FindObjectsSortMode.None);
 var second=machines.Single(t=>t.CombineLevel==4);
 if(machines.Length!=2 || !machines.Contains(original) || original.CombineLevel!=0 ||
-   original.Sector!=-1 || second.Sector!=1 || original.transform.position.z>=TractorRoute.Midpoint ||
-   second.transform.position.z<TractorRoute.Midpoint)throw new System.Exception("Pair routing");
+   original.Sector!=-1 || second.Sector!=1 || original.transform.position.x>=0 || original.transform.position.magnitude>14 ||
+   second.transform.position.x<=0 || second.transform.position.magnitude>14)throw new System.Exception("Pair routing");
 d.harvestCrate=8;
 new {d.tractor,d.combine,tractorPos=original.transform.position,combinePos=second.transform.position}

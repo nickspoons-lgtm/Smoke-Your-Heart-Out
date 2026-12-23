@@ -117,9 +117,9 @@ namespace SmokeYourHeartOut
         }
         void OnDestroy(){foreach(var item in owned)if(item)Destroy(item);}
 
-        internal static int Capacity(GameData d)=>d.marketTier==0?420:d.marketTier>=3?1680:840;
+        internal static int Capacity(GameData d)=>(d.marketTier==0?420:840)+(d.pipeline>0?840:0);
         internal static int Available(GameData d)=>Mathf.Clamp(Capacity(d)-d.marketStock-d.marketDabs,0,d.marketReserve);
-        internal static int NextPrice(GameData d)=>!d.marketOwned?Price:d.marketTier==0?36000:d.marketTier==1?84000:d.marketTier==2?120000:d.marketTier==3?180000:0;
+        internal static int NextPrice(GameData d)=>!d.marketOwned?Price:d.marketTier==0?36000:d.marketTier==1?84000:0;
         public static string Hint(GameData d)=>d.marketOwned?"F   Cheefas Spot catalog":$"F   Cheefas Spot   /   {Price:N0} vibes";
         static bool CanUse(GameManager g)=>Near(g.Player.transform.position) && (!g.Paused || g.HUD.MarketOpen)
             && !g.RaidActive && g.Started && (!g.Coop || g.Coop.Ready);
@@ -127,8 +127,7 @@ namespace SmokeYourHeartOut
         {
             if(!CanUse(g))return;
             var d=g.Data;
-            if(d.marketTier==2 && d.silo==0){g.HUD.Toast("Buy a silo bin first.");return;}
-            if(d.marketOwned && d.marketTier>=4){g.HUD.Toast($"Cheefas Spot earned {d.marketEarnings:N0} vibes.");return;}
+            if(d.marketOwned && d.marketTier>=2){g.HUD.Toast($"Cheefas Spot earned {d.marketEarnings:N0} vibes.");return;}
             int cost=NextPrice(d);
             if(d.vibes<cost){g.HUD.Toast($"Need {cost-d.vibes:N0} more vibes.");return;}
             d.vibes-=cost;
@@ -140,9 +139,10 @@ namespace SmokeYourHeartOut
             else
             {
                 d.marketTier++;
-                g.HUD.Toast(d.marketTier==1?"Counter and reserve now hold 840 each.":d.marketTier==2?"Automatic restocking installed.":d.marketTier==3?"Silo pipe connected.":"Inline press installed.");
+                g.HUD.Toast(d.marketTier==1?"Counter and reserve now hold 840 each.":"Automatic restocking installed.");
             }
             g.Notify();
+            g.SavePurchase();
         }
         static int Transfer(GameData d,bool dabs=false,bool automatic=false,int limit=int.MaxValue)
         {
@@ -160,14 +160,15 @@ namespace SmokeYourHeartOut
             g.Notify();
         }
         Transform pipeLine,inlinePress,platen;
-        void UpdatePipe(GameData d,float dt)
+        internal void UpdatePipe(GameData d,float dt)
         {
-            if(d.marketTier>=3 && !pipeLine)BuildPipe();
+            if(!jarGlass)return;
+            if(d.pipeline>=1 && !pipeLine)BuildPipe();
             if(!pipeLine)return;
-            if(pipeLine.gameObject.activeSelf!=(d.marketTier>=3))pipeLine.gameObject.SetActive(d.marketTier>=3);
-            if(inlinePress.gameObject.activeSelf!=(d.marketTier>=4))inlinePress.gameObject.SetActive(d.marketTier>=4);
+            if(pipeLine.gameObject.activeSelf!=(d.pipeline>=1))pipeLine.gameObject.SetActive(d.pipeline>=1);
+            if(inlinePress.gameObject.activeSelf!=(d.pipeline>=2))inlinePress.gameObject.SetActive(d.pipeline>=2);
             pressMotion=Mathf.Max(0,pressMotion-dt*1.15f);
-            platen.localPosition=Vector3.up*(1.56f-.39f*Mathf.Sin(pressMotion*Mathf.PI));
+            platen.localPosition=Vector3.up*(1.65f-.39f*Mathf.Sin(pressMotion*Mathf.PI));
         }
 
         void BuildPipe()
@@ -181,15 +182,21 @@ namespace SmokeYourHeartOut
             var tubes=new FarmCraft();
             var rims=new FarmCraft();
             void Segment(Vector3 from,Vector3 to,Vector3 guide)=>tubes.Tube(2,t=>Vector3.Lerp(from,to,t),.203f,guide,24);
-            // Both asphalt edges (-38, -46) sit above the uninterrupted buried section.
-            Segment(new(0,.92f,-24),new(0,.92f,-35),Vector3.right);
-            Segment(new(0,.22f,-35.7f),new(0,-1.4f,-35.7f),Vector3.right);
-            Segment(new(0,-1.4f,-35.7f),new(0,-1.4f,-48.3f),Vector3.right);
+            // Slip below the fence at -33 and the road from -38 to -46.
+            // Wrap the outlet around the west tank so it can be followed from the dispenser.
+            Segment(new(0,1.38f,-20.94f),new(-2.32f,1.38f,-20.94f),Vector3.up);
+            Segment(new(-2.32f,1.38f,-20.94f),new(-2.32f,.92f,-25.52f),Vector3.right);
+            Segment(new(-2.32f,.92f,-25.52f),new(0,.92f,-25.52f),Vector3.up);
+            foreach(var corner in new Vector3[]{new(-2.32f,1.38f,-20.94f),new(-2.32f,.92f,-25.52f),new(0,.92f,-25.52f)})
+                PrimitivePart(run,PrimitiveType.Sphere,"Return elbow",corner,Vector3.one*.5f,brass);
+            Segment(new(0,.92f,-25.52f),new(0,.92f,-29.5f),Vector3.right);
+            Segment(new(0,.22f,-30.2f),new(0,-1.4f,-30.2f),Vector3.right);
+            Segment(new(0,-1.4f,-30.2f),new(0,-1.4f,-48.3f),Vector3.right);
             Segment(new(0,-1.4f,-48.3f),new(0,.22f,-48.3f),Vector3.right);
             for(int side=-1;side<=1;side+=2)
             {
                 int sign=side;
-                float z=-42+7*sign;
+                float z=sign>0?-29.5f:-49;
                 tubes.Tube(18,t=>new(0,.22f+.7f*Mathf.Cos(t*1.5708f),z-sign*.7f*Mathf.Sin(t*1.5708f)),.203f,Vector3.right,24);
                 RoundedPart(run,"Ground sleeve",new(0,.065f,z-sign*.7f),new(.86f,.19f,.86f),iron);
                 PrimitivePart(run,PrimitiveType.Cylinder,"Brass seal",new(0,.185f,z-sign*.7f),new(.56f,.05f,.56f),brass);
@@ -209,15 +216,48 @@ namespace SmokeYourHeartOut
                     PrimitivePart(run,PrimitiveType.Cylinder,"Stud",point,new(.048f,.098f,.048f),iron).localRotation=Quaternion.FromToRotation(Vector3.up,axis);
                 }
             }
-            foreach(float z in new[]{-25,-28,-31,-34.8f,-49.2f,-52,-55,-58,-59.9f})
+            foreach(float z in new[]{-26,-29,-49.2f,-52,-55,-58,-59.9f})
                 Support(new(0,.92f,z),Vector3.forward);
             foreach(float x in new[]{1,3.9f,7.2f,10.7f})Support(new(x,.92f,-60.8f),Vector3.right);
+            Segment(new(10.45f,.92f,-60.8f),new(10.45f,.92f,-56.5f),Vector3.right);
+            Segment(new(10.45f,.92f,-56.5f),new(10.45f,2.66f,-56.5f),Vector3.right);
+            Segment(new(10.45f,2.66f,-56.5f),new(11.05f,2.66f,-57.15f),Vector3.up);
+            foreach(float y in new[]{.92f,2.66f})
+                PrimitivePart(run,PrimitiveType.Sphere,"Intake elbow",new(10.45f,y,-56.5f),Vector3.one*.49f,brass);
             FarmCraft.Mount(run,Remember(tubes.Bake("Enamel pipeline")),green,default);
             FarmCraft.Mount(run,Remember(rims.Bake("Brass couplings")),brass,default);
             BatchDisplay(run);
             inlinePress=Group(pipeLine,"Inline press");
             inlinePress.localPosition=new(-47.6f,0,-60.8f);
-            Block(inlinePress,"Anchor",new(0,.38f,0),new(2,.76f,1.35f),iron,true);
+            Block(inlinePress,"Anchor",new(0,.38f,0),new(2,.76f,1.35f),iron);
+            var housing=Group(inlinePress,"Enclosed press cabinet");
+            var shell=inlinePress.gameObject.AddComponent<BoxCollider>();
+            shell.center=new(0,1.33f,0);shell.size=new(2.13f,2.66f,1.48f);
+            // Four overlapping face plates surround a real, open inspection port.
+            Block(housing,"Back",new(0,1.36f,-.665f),new(2.08f,1.49f,.11f),iron);
+            Block(housing,"Apron",new(0,.875f,.676f),new(2.07f,.45f,.11f),green);
+            Block(housing,"Lintel",new(0,1.93f,.676f),new(2.07f,.29f,.11f),green);
+            Block(housing,"Roof seal",new(0,2.066f,0),new(2.08f,.11f,1.45f),iron);
+            Block(housing,"Glass viewport",new(0,1.44f,.684f),new(.85f,.69f,.026f),jarGlass);
+            var enamel=Keep(FarmWorld.Mat(new Color(.92f,.759f,.395f),.21f));
+            enamel.EnableKeyword("_EMISSION");
+            enamel.SetColor("_EmissionColor",new Color(.51f,.28f,.075f));
+            for(int side=-1;side<=1;side+=2)
+            {
+                Block(housing,"Boxed side",new(side*.984f,1.36f,0),new(.12f,1.46f,1.39f),green);
+                Block(housing,"Door",new(side*.721f,1.44f,.676f),new(.638f,.72f,.11f),green);
+                RoundedPart(housing,"Window gasket",new(side*.431f,1.44f,.737f),new(.079f,.77f,.052f),iron);
+                RoundedPart(housing,"Window trim",new(0,1.44f+side*.353f,.737f),new(.925f,.074f,.052f),iron);
+                RoundedPart(housing,"Hinge",new(-.921f,1.44f+side*.354f,.75f),new(.094f,.223f,.067f),brass);
+                for(int end=-1;end<=1;end+=2)
+                    PrimitivePart(housing,PrimitiveType.Cylinder,"Bezel screw",new(side*.432f,1.44f+end*.352f,.766f),new(.045f,.014f,.045f),brass).localRotation=Quaternion.Euler(90,0,0);
+                for(int i=0;i<5;i++)
+                    RoundedPart(housing,"Vent",new(side*1.05f,1.5f+i*.086f,0),new(.028f,.045f,.72f),iron);
+            }
+            RoundedPart(housing,"Latch",new(.84f,1.44f,.751f),new(.095f,.337f,.09f),brass);
+            RoundedPart(housing,"Status lamp",new(.681f,1.831f,.752f),new(.188f,.072f,.028f),enamel);
+            RoundedPart(housing,"Lower jaw",new(0,1.075f,.29f),new(1.14f,.17f,.55f),brass);
+            BatchDisplay(housing);
             RoundedPart(inlinePress,"Die",new(0,.815f,0),new(1.48f,.18f,1.19f),brass);
             RoundedPart(inlinePress,"Crown",new(0,2.3f,0),new(2,.57f,1.32f),green);
             Letter(inlinePress,"CHEEFAS",new(0,2.3f,.68f),1.54f,Palette.Cream).transform.localRotation=Quaternion.Euler(0,180,0);
@@ -229,6 +269,7 @@ namespace SmokeYourHeartOut
             }
             platen=Group(inlinePress,"Hydraulic ram");
             RoundedPart(platen,"Heated platen",default,new(1.42f,.19f,1.12f),iron);
+            RoundedPart(platen,"Heated edge",new(0,-.044f,.568f),new(1.1f,.077f,.024f),enamel);
             PrimitivePart(platen,PrimitiveType.Cylinder,"Piston",new(0,.47f,0),new(.43f,.49f,.43f),brass);
         }
 
@@ -242,7 +283,7 @@ namespace SmokeYourHeartOut
             d.marketReserve=Mathf.Min(baseSize,d.marketReserve+grown);
             // The original restocker can still fill its own shelves when the line runs dry.
             if(d.marketTier>=2)Transfer(d,automatic:true,limit:Mathf.Max(0,baseSize-d.marketStock-d.marketDabs));
-            if(d.marketTier<3 || d.silo==0)return;
+            if(d.pipeline<1 || d.silo==0)return;
             batchClock+=dt;
             if(batchClock<1)return;
             batchClock-=Mathf.Floor(batchClock);
@@ -252,7 +293,7 @@ namespace SmokeYourHeartOut
             d.siloBud-=sent;
             d.exchangeBud+=sent;
             d.marketReserve-=sent;
-            int pressed=d.marketTier==4?Mathf.Clamp((sent+d.marketStock-d.marketDabs+1)/2,0,sent):0;
+            int pressed=d.pipeline==2?Mathf.Clamp((sent+d.marketStock-d.marketDabs+1)/2,0,sent):0;
             d.marketStock+=sent-pressed;
             d.marketDabs+=pressed;
             if(pressed>0)pressMotion=1;
@@ -273,7 +314,7 @@ namespace SmokeYourHeartOut
             TickSupply(d,dt);
             UpdatePipe(d,dt);
             Visit(g,dt);
-            int key=d.marketStock+2000*d.marketDabs+4000000*d.marketTier;
+            int key=d.marketStock+2000*d.marketDabs+4000000*(d.marketTier+3*d.pipeline);
             if(previous!=key)
             {
                 previous=key;

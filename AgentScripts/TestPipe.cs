@@ -21,10 +21,18 @@ d.marketReserve=840;d.marketStock=d.marketDabs=420;
 g.HUD.OpenMarket(g);
 if(find("Buy market upgrade").interactable)throw new System.Exception("Missing silo");
 click("Leave market");
+g.Player.transform.position=new Vector3(-53.12f,.08f,-18.4f);
+g.HUD.SetShop(true);
+click("Pipeline");
+if(find("Buy display item").interactable)throw new System.Exception("Missing bin");
 d.silo=3;d.siloBud=840;d.siloGold=1;
-g.HUD.OpenMarket(g);
-click("Buy market upgrade");
-if(d.vibes!=180000 || d.marketTier!=3)throw new System.Exception("Pipe price");
+d.marketTier=0;
+click("Pipeline");
+if(!find("Buy display item").interactable)throw new System.Exception("Unexpected prerequisite");
+d.marketTier=2;
+g.Notify();
+click("Buy display item");
+if(d.vibes!=180000 || d.pipeline!=1 || !GameObject.Find("Buried road crossing"))throw new System.Exception("Pipe price");
 var m=Object.FindFirstObjectByType<BackMarket>();
 var f=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
 System.Action<float> tick=dt=>{
@@ -33,8 +41,8 @@ System.Action<float> tick=dt=>{
 };
 tick(1);
 if(!GameObject.Find("Buried road crossing") || GameObject.Find("Inline press") || d.marketStock!=462 || d.marketDabs!=420 || d.siloBud!=798)throw new System.Exception("Pipe flow");
-click("Buy market upgrade");
-if(d.vibes!=0 || d.marketTier!=4)throw new System.Exception("Press price");
+click("Buy display item");
+if(d.vibes!=0 || d.pipeline!=2)throw new System.Exception("Press price");
 for(int i=0;i<21;i++)tick(1);
 if(!GameObject.Find("Inline press") || d.marketDabs!=840 || d.marketStock!=840 || d.exchangeBud!=840 || d.siloGold!=1 || d.siloBud!=0)throw new System.Exception("Shelf balance");
 d.siloBud=1;tick(1);
@@ -42,8 +50,8 @@ if(d.siloBud!=1 || d.exchangeBud!=840)throw new System.Exception("Overflow");
 d.siloBud=0;d.marketStock-=10;tick(1);
 if(d.marketStock!=830 || d.siloGold!=1)throw new System.Exception("Starved");
 var saved=JsonUtility.FromJson<GameData>(JsonUtility.ToJson(d));
-if(saved.exchangeBud!=840 || saved.marketTier!=4)throw new System.Exception("Save");
-click("Leave market");
+if(saved.exchangeBud!=840 || saved.pipeline!=2)throw new System.Exception("Save");
+g.HUD.SetShop(false);
 g.SetPaused(true);
 SiloFleet.Collect(g);
 if(d.bud!=2 || d.goldenBud!=1 || d.exchangeBud!=838)throw new System.Exception("Pickup");
@@ -60,4 +68,10 @@ try
         throw new System.Exception("Bulk sale "+d.marketEarnings);
 }
 finally{g.SetPaused(true);}
-new {d.marketEarnings,d.marketTier,d.marketStock,d.marketDabs,d.exchangeBud,d.goldenBud}
+for(int rank=3;rank<=4;rank++)
+{
+    var old=new GameData{marketOwned=true,marketTier=rank};
+    old.RestorePipeline();old.RestorePipeline();
+    if(old.pipeline!=rank-2 || old.marketTier!=2)throw new System.Exception("Old save");
+}
+new {d.pipeline,d.marketEarnings,d.marketTier,d.marketStock,d.marketDabs,d.exchangeBud,d.goldenBud}

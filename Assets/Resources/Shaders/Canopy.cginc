@@ -1,14 +1,16 @@
 #ifndef SYHO_CANOPY
 #define SYHO_CANOPY
-float4 _StrainPatch;
+float4 _StrainPatch, _StrainRows;
 float _StrainSeason;
 half FarmStrain(float2 root)
 {
     if(_StrainSeason<.5)return 0;
     float2 cell=floor(root/_StrainPatch.xy+float2(_StrainPatch.z,-_StrainPatch.w/_StrainPatch.y)+.5);
-    float2 patchCell=floor(cell/float2(5,6));
+    float2 patchCell=floor(cell/_StrainRows.w);
     float groupId=fmod(dot(patchCell,float2(7,13))+patchCell.x*patchCell.y*3,17.0);
-    return clamp(_StrainSeason-floor((groupId+.01)/6),0,3);
+    float row=(patchCell.y-round(groupId)*(_StrainSeason>=4?1:2))*_StrainRows.w;
+    float3 unlocked=step(_StrainRows.xyz,row.xxx);
+    return min(_StrainSeason,unlocked.x+unlocked.y+unlocked.z);
 }
 half3 StrainTint(half3 baseColor,half strain,half blend)
 {

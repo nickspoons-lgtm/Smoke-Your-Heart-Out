@@ -96,14 +96,13 @@ namespace SmokeYourHeartOut
                 button.gameObject.SetActive(!automatic);
                 button.interactable=d.marketOwned && BackMarket.Available(d)>0;
             }
-            marketPurchase.interactable=cost>0 && d.vibes>=cost && (d.marketTier!=2 || d.silo>0);
+            marketPurchase.interactable=cost>0 && d.vibes>=cost;
             priceLabel.color=marketPurchase.interactable?Pine:Palette.Cream;
-            string item=!d.marketOwned?"Buy Cheefas Spot":d.marketTier==0?"Double storage":d.marketTier==1?"Auto restock":d.marketTier==2?"Silo pipe":"Inline press";
+            string item=!d.marketOwned?"Buy Cheefas Spot":d.marketTier==0?"Double storage":"Auto restock";
             priceLabel.text=cost==0?$"Sales   {d.marketEarnings:N0} vibes":$"{item}   /   {cost:N0} vibes";
             marketNote.text=!d.marketOwned?"Includes 420 reserve. Customers buy from the counter.":
-                d.marketTier==2?(d.silo==0?"Buy a silo bin first. The pipe adds 840 spaces for robot bud.":"Pipe adds 840 spaces. Each bud sent earns one back at the silo."):
-                d.marketTier>=3?(d.marketTier==3?"Press balances bud and dabs. ":"Bud and dab line. ")+$"Feed {d.siloBud:N0}   /   Pickup {d.exchangeBud:N0}":
-
+                d.pipeline>0?(d.pipeline==1?"Bud line. Add the press at the silo. ":"Bud and dab line. ")+$"Feed {d.siloBud:N0}   /   Pickup {d.exchangeBud:N0}":
+                automatic?"Buy a pipeline at the silo to add 840 spaces for robot deliveries.":
                 free==0?"Counter full. Close the catalog to serve customers.":
                 d.marketReserve==0?"Close the catalog to grow 7 reserve per second.":
                 "Half uses half the available stock. Fill uses all that fits.";

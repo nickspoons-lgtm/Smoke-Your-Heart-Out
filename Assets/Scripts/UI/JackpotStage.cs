@@ -44,13 +44,13 @@ namespace SmokeYourHeartOut
                 var top=CreatePanel("Balcony",overlay.transform,Color.black,new(0,.946f),Vector2.one,default,default);
                 CreateText("Skip",top.transform,"Space    Skip",20,Palette.Cream,TextAnchor.MiddleRight,FontStyle.Normal,new(.6f,0),new(.975f,1));
                 string[] speech={
-                    "Zero! Give it up for the world’s most relentless gambler!",
+                    "Give it up for the world’s most relentless gambler!",
                     "You’d stop at nothing for that jackpot. A second mortgage?",
                     "Signed. The kids’ college fund? All in.",
                     "A deal with the devil? You made him throw in a free drink.",
                     "And finally, both your kneecaps. Take a bow if you can.",
                     "Sure, the jackpot will go straight to paying off your debts.",
-                    "But who cares about the vibes"
+                    "But who cares about the vibes when you have the rush of winning"
                 };
                 for(float t=0;t<speech.Length*CaptionSeconds && !g.RaidActive;t+=Time.unscaledDeltaTime)
                 {

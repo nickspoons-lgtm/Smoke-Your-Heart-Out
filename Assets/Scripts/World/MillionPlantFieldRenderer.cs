@@ -197,15 +197,24 @@ namespace SmokeYourHeartOut
         }
 
         internal int HarvestBonus {get;private set;}
-        // Match the five-by-six plant patches in Canopy.cginc.
+        // Each patch is one five-by-five cell on the field map.
+        static readonly Vector4 StrainRows=new(FarmWorld.CropRows*15/100,FarmWorld.CropRows*40/100,
+            FarmWorld.CropRows*70/100,DistantRows.Scale);
         public static int StrainSeason(int smoked)=>smoked>=TotalPlants*85/100?4:
             smoked>=TotalPlants*60/100?3:smoked>=TotalPlants*30/100?2:smoked>=TotalPlants/20?1:0;
+        internal static int PatchGrade(int x,int z,int season)
+        {
+            if(season<=0)return 0;
+            // Stagger the edges, then thicken the premium patches late in the game.
+            int delay=(x*7+z*13+x*z*3)%17;
+            int row=(z-delay*(season>=4?1:2))*DistantRows.Scale;
+            int grade=row>=StrainRows.z?3:row>=StrainRows.y?2:row>=StrainRows.x?1:0;
+            return Mathf.Min(season,grade);
+        }
         public static int Strain(int index,int season)
         {
             if(index<0 || season==0 || IsGoldenIndex(index))return 0;
-            int x=index%Columns/5,z=index/Columns/6;
-            int patch=(x*7+z*13+x*z*3)%17;
-            return Mathf.Clamp(season-patch/6,0,3);
+            return PatchGrade(index%Columns/DistantRows.Scale,index/Columns/DistantRows.Scale,season);
         }
 
         internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward,int tool=0,int sector=0)
@@ -246,10 +255,10 @@ namespace SmokeYourHeartOut
             int columnRadius = Mathf.CeilToInt(range / SpacingX) + 1;
             float radiusSquared = range * range;
 
-            int firstRow=Mathf.Max(sector>0?_rows/2:0,centerRow-rowRadius);
-            int endRow=Mathf.Min(sector<0?_rows/2:_rows,centerRow+rowRadius+1);
+            int firstRow=Mathf.Max(0,centerRow-rowRadius);
+            int endRow=Mathf.Min(_rows,centerRow+rowRadius+1);
             for (int row = firstRow; (!manual || sweep) && row < endRow; row++)
-            for (int column = Mathf.Max(0, centerColumn - columnRadius); column <= Mathf.Min(Columns - 1, centerColumn + columnRadius); column++)
+            for (int column = Mathf.Max(sector>0?Columns/2:0, centerColumn - columnRadius); column <= Mathf.Min((sector<0?Columns/2:Columns) - 1, centerColumn + columnRadius); column++)
             {
                 int localIndex = row * Columns + column;
                 if (localIndex==target || localIndex >= TotalPlants || _plantData[localIndex].w <= 0f) continue;
@@ -329,6 +338,7 @@ namespace SmokeYourHeartOut
             Camera camera = Camera.main;
             if (!camera) return;
             Shader.SetGlobalVector("_StrainPatch",new Vector4(SpacingX,SpacingZ,(Columns-1)*.5f,FarmWorld.RowStart));
+            Shader.SetGlobalVector("_StrainRows",StrainRows);
             Shader.SetGlobalFloat("_StrainSeason",StrainSeason(GameManager.Instance.Data.smoked));
             PreviewCut();
             _canopy.Refresh(camera.transform.position,_mesh,_plantData,Columns,_startZ);

@@ -8,6 +8,8 @@ namespace SmokeYourHeartOut
         public int CombineLevel {get;private set;}
         Transform reel,auger;
         private TractorRoute _route;
+        bool approaching;
+        float arrival;
         private readonly float[] _spin=new float[4];
         private float _harvestTimer, _speed, _steer;
         private Transform[] _wheels;
@@ -20,7 +22,11 @@ namespace SmokeYourHeartOut
             Sector=sector;
             _route=new TractorRoute(transform.parent.GetComponent<FarmWorld>().IsHarvested,sector);
             _route.Plan(Tier);
-            transform.SetPositionAndRotation(_route.Position,Quaternion.Euler(0,_route.Heading,0));
+            // Even on a partially cleared farm, deliver at the lane before heading out.
+            Vector3 gate=new(sector*(CombineLevel>0?7f:4f),.02f,3f);
+            approaching=Vector3.Distance(gate,_route.Position)>14;
+            transform.SetPositionAndRotation(approaching?gate:_route.Position,Quaternion.Euler(0,_route.Heading,0));
+            arrival=5;
             _speed=_steer=0;
         }
 
@@ -57,7 +63,29 @@ namespace SmokeYourHeartOut
             if(level<=0 || game.RaidActive || !game.Started || game.Paused) return;
 
             bool full=game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity;
+            if(_route.Done && Sector<0 && game.Data.combine==0)AssignSector(1);
             if(!full)_route.Plan(level);
+            if(arrival>0)
+            {
+                arrival-=Time.deltaTime;
+                exhaust.SetLoad(false,0);
+                return;
+            }
+            if(approaching && !full)
+            {
+                Vector3 delta=_route.Position-transform.position;
+                if(delta.sqrMagnitude>.04f)
+                {
+                    transform.rotation=Quaternion.LookRotation(-delta,Vector3.up);
+                    float travelStep=Cruise(level)*Time.deltaTime;
+                    transform.position=Vector3.MoveTowards(transform.position,_route.Position,travelStep);
+                    foreach(var tire in _wheels)tire.Rotate(Vector3.right,travelStep*Mathf.Rad2Deg/tire.localScale.x,Space.Self);
+                    exhaust.SetLoad(true,Cruise(level));
+                    return;
+                }
+                approaching=false;
+            }
+            if(approaching)return;
             float target=full || _route.Waiting ? 0 : Cruise(level)*(_route.Turning ? .72f : 1);
             _speed=Mathf.MoveTowards(_speed,target,Time.deltaTime*(reel?3:12));
             exhaust.SetLoad(!_route.Done,_speed);

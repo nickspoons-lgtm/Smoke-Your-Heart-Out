@@ -385,10 +385,31 @@ namespace SmokeYourHeartOut
             point.type=LightType.Point;point.range=5;point.intensity=1.1f;
             point.color=new Color(1,.704f,.407f);lamps.Add(point);
         }
+        bool wasInside;
+        void CheckExit(GameManager game)
+        {
+            if(!game.Started || game.Paused || game.RaidActive || game.HUD.Visiting)return;
+            bool inside=Contains(game.Player.transform.position);
+            bool leaving=wasInside && !inside;
+            wasInside=inside;
+            if(!leaving)return;
+            var data=game.Data;
+            if(data.farewellStep==0)
+            {
+                // A step coprime to 500 visits every line before repeating.
+                do data.farewellStep=Random.Range(51,449);
+                while(data.farewellStep%2==0 || data.farewellStep%5==0);
+            }
+            int line=data.shopVisits*data.farewellStep%CounterLines.All.Length;
+            data.shopVisits=(data.shopVisits+1)%CounterLines.All.Length;
+            game.HUD.Farewell(CounterLines.All[line]);
+        }
+
         void LateUpdate()
         {
             var g=GameManager.Instance;
             if(!g || !g.Player)return;
+            CheckExit(g);
             bool near=(g.Player.transform.position-transform.position).sqrMagnitude<625;
             foreach(var lamp in lamps)if(lamp.enabled!=near)lamp.enabled=near;
         }

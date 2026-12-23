@@ -10,8 +10,8 @@ namespace SmokeYourHeartOut
         public const float Last=FarmWorld.RowStart+(FarmWorld.CropRows-1)*MillionPlantFieldRenderer.SpacingZ;
         const int Rows=FarmWorld.CropRows, Columns=FarmWorld.PlantsPerRow;
         const float Width=MillionPlantFieldRenderer.SpacingX, Depth=MillionPlantFieldRenderer.SpacingZ;
-        public const float Midpoint=FarmWorld.RowStart+(Rows*.5f-.5f)*Depth;
-        readonly int firstRow,endRow;
+        const int firstRow=0,endRow=Rows;
+        readonly int side;
         readonly int[] left=new int[Rows],right=new int[Rows];
         readonly System.Func<int,bool> cut;
         int lane,lanes,step,advance=1,direction=1;
@@ -27,10 +27,15 @@ namespace SmokeYourHeartOut
         public TractorRoute(System.Func<int,bool> harvested,int sector=0)
         {
             cut=harvested;
-            firstRow=sector>0?Rows/2:0;
-            endRow=sector<0?Rows/2:Rows;
-            if(sector!=0)Position=new(-Edge,.02f,FarmWorld.RowStart+firstRow*Depth);
-            for(int i=0;i<Rows;i++)right[i]=Columns-1;
+            side=sector;
+            direction=sector<0?-1:1;
+            Heading=-direction*90;
+            if(sector!=0)Position=new(sector*6,.02f,FarmWorld.RowStart+3);
+            for(int i=0;i<Rows;i++)
+            {
+                left[i]=sector>0?Columns/2:0;
+                right[i]=sector<0?Columns/2-1:Columns-1;
+            }
         }
 
         float Center(int band)
@@ -66,7 +71,10 @@ namespace SmokeYourHeartOut
                 for(int band=0;band<lanes;band++)
                 {
                     if(!Limits(band,out float a,out float b))continue;
-                    Position=new(a,.02f,Center(band));
+                    // Work outwards from the barn lane. Leave room for the other cab.
+                    float start=direction>0?a:b;
+                    if(side!=0)start=side*Mathf.Max(Mathf.Abs(start),reach*.68f);
+                    Position=new(start,.02f,Center(band));
                     ready=true;
                     lane=band;
                     break;
