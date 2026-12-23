@@ -1,6 +1,11 @@
 Shader "SmokeYourHeartOut/RagPaper"
 {
-    Properties { _MainTex ("Fiber", 2D) = "white" {} }
+    Properties
+    {
+        _MainTex ("Fiber", 2D) = "white" {}
+        _Crust ("Char", 2D) = "white" {}
+        _Heat ("Draw",Range(0,1))=.35
+    }
     SubShader
     {
         Tags { "RenderType"="Opaque" }
@@ -10,7 +15,8 @@ Shader "SmokeYourHeartOut/RagPaper"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            sampler2D _MainTex;
+            sampler2D _MainTex,_Crust;
+            half _Heat;
             float _FarmNight;
             struct V { float4 pos:SV_POSITION; float3 n:TEXCOORD0; float3 local:TEXCOORD1; float2 uv:TEXCOORD2; };
             V vert(appdata_base v)
@@ -48,10 +54,14 @@ Shader "SmokeYourHeartOut/RagPaper"
                 paper=lerp(paper,half3(.35,.137,.036),smoothstep(.349,.449,burn));
                 float coal=burn+.006*sin(309*i.local.x+102*i.local.z);
                 float ash=smoothstep(.422,.439,coal);
-                half3 crust=lerp(half3(.071,.039,.028),half3(.47,.405,.37),smoothstep(.41,.85,seed)*fleck);
+                float2 map=float2(i.local.x+i.local.z*.41,y+.21*i.local.z);
+                half carbon=tex2D(_Crust,map*4.18+.32).r;
+                half3 crust=lerp(half3(.064,.039,.028),half3(.65,.598,.53),carbon*1.2);
                 paper=lerp(paper,crust,ash);
                 float fissure=1-smoothstep(.002,.008,abs(coal-.457-.012*fleck));
-                paper+=half3(.87,.131,.009)*fissure*(.42+.58*seed);
+                half cracks=(1-smoothstep(.05,.32,carbon))*ash;
+                half bleed=exp2(-abs(coal-.446)*55);
+                paper+=half3(1,.245,.023)*(.2+.98*_Heat)*(.49*fissure+.83*cracks+.48*bleed);
                 return half4(paper*lerp(half3(1,.968,.934),half3(.61,.68,.84),_FarmNight),1);
             }
             ENDCG

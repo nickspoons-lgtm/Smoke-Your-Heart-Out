@@ -78,6 +78,7 @@ namespace SmokeYourHeartOut
             }
         }
         private GameObject _belt, _reticle;
+        private CanvasGroup sightOpacity;
         FieldIllustration sights;
         internal void ShowCutFocus(bool active,int strain=0)
         {
@@ -171,6 +172,13 @@ namespace SmokeYourHeartOut
                 bool show=Input.GetKey(KeyCode.M) && !game.Paused;
                 if (show && !_chart) _chart=FieldChart.Create(_hudRoot.transform);
                 if (_chart) _chart.gameObject.SetActive(show);
+            }
+            if(sightOpacity && game.Player)
+            {
+                var farmer=game.Player;
+                float phase=Mathf.Max(farmer.HandPhase(0),Mathf.Max(farmer.HandPhase(1),farmer.HandPhase(3)));
+                float raised=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.18f,Mathf.Min(phase,1-phase)));
+                sightOpacity.alpha=1-raised;
             }
             if (Time.unscaledTime >= _nextReadoutRefresh)
             {
@@ -407,6 +415,7 @@ namespace SmokeYourHeartOut
 
             sights=FieldIllustration.Add(hud, 4, new(.47f,.45f), new(.53f,.55f));
             _reticle=sights.gameObject;
+            sightOpacity=_reticle.AddComponent<CanvasGroup>();
         }
 
         private Image _raidFade;
@@ -495,7 +504,7 @@ namespace SmokeYourHeartOut
             _objectiveText.text = $"{Mathf.Max(0, GameData.Goal - d.smoked):N0} left to smoke";
             _progressFill.rectTransform.anchorMax = new(Mathf.Clamp01(d.smoked / (float)GameData.Goal), 1f);
             _resourcesText.text = (game.Coop?"Team   ":"")+$"{d.harvested:N0} cut     /     {d.smoked:N0} smoked";
-            _vibesText.text = $"{d.vibes:N0} vibes     /     T   Boost  \u00d7{d.tobacco}";
+            _vibesText.text = $"{d.vibes:N0} {(d.vibes==1?"vibe":"vibes")}     /     T   Boost  \u00d7{d.tobacco}";
             int load=d.bud+d.goldenBud;
             bool full=load>=game.HarvestCapacity;
             _rollFill.transform.parent.gameObject.SetActive(d.autoRoller>0);

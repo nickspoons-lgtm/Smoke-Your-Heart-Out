@@ -80,6 +80,7 @@ namespace SmokeYourHeartOut
             _roll?.Dispose();
             _shears?.Dispose();
             _saw?.Dispose();
+            crust?.Dispose();
             if (_tipSmoke != null) Destroy(_tipSmoke.sharedMaterial);
             if(_beakerAir)Destroy(_beakerAir);
             if(_rigAir)Destroy(_rigAir);
@@ -111,6 +112,8 @@ namespace SmokeYourHeartOut
         private Transform _rigProp, _rigBanger, _rigVapor, _rigCarbCap;
         private Vector3 _leftArmHome, _rightArmHome;
         private Transform _char, _filter;
+        private EmberCrust crust;
+        private Material burntWrap;
         private FarmerHand _leftHand, _rightHand;
         private Material _handPaint, _denim;
         private Mesh _leftSleeve, _rightSleeve;
@@ -395,6 +398,9 @@ namespace SmokeYourHeartOut
             Material goldPaper = FarmWorld.Mat(Palette.Gold, .28f, ProceduralArt.PaintedTexture("Golden Rolling Paper", Color.Lerp(Color.white, Palette.Gold, .22f), Palette.Orange, 171));
             goldPaper.EnableKeyword("_EMISSION"); if (goldPaper.HasProperty("_EmissionColor")) goldPaper.SetColor("_EmissionColor", Palette.Gold * .28f);
             Material ember = _emberHeat = new Material(Resources.Load<Shader>("LiveCoal"));
+            var flakes=Resources.Load<Texture2D>("Textures/Generated/Cinder");
+            ember.mainTexture=flakes;
+            paper.SetTexture("_Crust",flakes);
             ember.SetColor("_EmissionColor",new Color(.94f,.19f,.02f));
             Transform leftHand = BuildArm("Left Hand", new Vector3(-.57f, -.72f, .35f), new Vector3(15f, 20f, 9f), sleeve, skin);
             Transform rightHand = BuildArm("Right Hand", new Vector3(.57f, -.72f, .35f), new Vector3(17f, -20f, -8f), sleeve, skin);
@@ -417,10 +423,13 @@ namespace SmokeYourHeartOut
             _jointRenderer = wrapper.GetComponent<MeshRenderer>();
             _jointRenderer.sharedMaterial = _jointPaperMaterial = paper;
             _goldJointMaterial = goldPaper;
-            _ember = PropPart(_joint, PrimitiveType.Sphere, "Glowing Tip", new(0,.497f,0),
+            crust=new EmberCrust(_handsRoot);
+            _ember = MeshProp(_joint, crust.Cap, "Glowing Tip", new(0,.497f,0),
                 new(.124f,.068f,.124f), ember);
+            burntWrap=new Material(ember);
+            burntWrap.SetFloat("_Band",1);
             _char=PropPart(_joint, PrimitiveType.Cylinder, "Charred paper", new(0,.456f,0),
-                new(.126f,.019f,.126f), FarmWorld.Mat(new Color(.18f,.092f,.058f)));
+                new(.126f,.019f,.126f), burntWrap);
             // A continuous wrap with an open paper spiral and folded core at the lip.
             var fold=new FarmCraft();
             fold.Tube(80,t=>{
@@ -497,6 +506,7 @@ namespace SmokeYourHeartOut
         public void PlaySmokeAnimation(bool usingBong, bool goldenJoint, int power, bool tobacco=false)
         {
             _tobaccoDraw=tobacco;
+            crust.Begin();
             _wrapper.sharedMesh=tobacco?_blunt:ProceduralArt.JointMesh;
             _filter.gameObject.SetActive(!tobacco);
             _char.gameObject.SetActive(tobacco||goldenJoint);
@@ -712,7 +722,13 @@ namespace SmokeYourHeartOut
                 float emberPulse = (.45f+.55f*ActionHold(p,.32f,.51f)) * lift;
                 _emberHeat.SetColor("_EmissionColor", (_usingGoldenJoint ? new Color(1,.53f,.02f) :
                     new Color(1,.24f,.019f))*(.25f+emberPulse*1.7f));
-                if (!_usingBong) Wisp(_ember.position,lift,.248f);
+                if (!_usingBong)
+                {
+                    _jointPaperMaterial.SetFloat("_Heat",emberPulse);
+                    if(_char.gameObject.activeSelf)burntWrap.SetColor("_EmissionColor",_emberHeat.GetColor("_EmissionColor"));
+                    crust.Shed(_ember,p);
+                    Wisp(_ember.TransformPoint(0,.41f,0),lift,.248f);
+                }
                 if (_usingBong)
                 {
                     _bongProp.localPosition = Vector3.Lerp(new Vector3(.34f, -.78f, .86f), new Vector3(.076f, -.215f, .692f), lift);
