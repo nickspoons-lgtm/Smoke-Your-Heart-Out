@@ -7,7 +7,7 @@ namespace SmokeYourHeartOut
     {
         static readonly string[] Goods = { "Iron lungs", "Quick fingers", "Pitchfork", "Bong", "Farm press",
             "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach", "Combine", "Robots", "Silo", "Jetpack", "Tolerance" };
-        static readonly int[] Symbols = { 5, 0, 6, 1, 2, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19, 7, 6, 8, 12, 10 };
+        static readonly int[] Symbols = { 5, 0, 6, 1, 21, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19, 7, 6, 8, 12, 10 };
         static readonly int[] CatalogOrder = { 0,1,7,8,Reach,9,11,10,Drops,Carrots,Tolerance };
         static readonly Color Pine = new Color32(23,62,52,255);
         static readonly Color Umber = new Color32(98,59,39,255);
@@ -59,7 +59,7 @@ namespace SmokeYourHeartOut
                 _receiptUntil=0;
                 ExplainSupply(game);
             }
-            if(_inspected<0 || (Symbols[_inspected]>3 && _inspected!=2 && _inspected!=6))return;
+            if(_inspected<0 || (Symbols[_inspected]>3 && _inspected!=4 && _inspected!=2 && _inspected!=6))return;
             float phase=Mathf.Repeat(Time.unscaledTime*.65f,1.32f);
             _stockArt[_inspected].AnimateTool(phase>1?-1:phase,false,_inspected==1);
         }

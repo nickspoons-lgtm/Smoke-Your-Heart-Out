@@ -18,7 +18,7 @@ namespace SmokeYourHeartOut
         readonly Mesh mesh;
         readonly float mirror;
         bool built;
-        float lastCurl=-1,lastPinch=-1,lastCradle=-1;
+        float lastCurl=-1,lastPinch=-1,lastCradle=-1,lastNeck=-1;
         static readonly Color skin=new(.53f,.307f,.223f,0);
         static readonly Color warm=new(.545f,.268f,.204f,0);
         static readonly Color nail=new(.653f,.384f,.297f,1f);
@@ -78,6 +78,9 @@ namespace SmokeYourHeartOut
         void Digit(int index,float curl,float pinch)
         {
             bool thumb=index==4;
+            // The narrow neck seats diagonally across the fingers. The long index
+            // finger hooks around it while the little finger stays extended.
+            if(!thumb)curl+=lastNeck*(index==0?.16f:index==1?.026f:index==3?-.05f:0);
             float x=(index-1.5f)*.226f;
             float width=thumb?.145f:Widths[index];
             float length=thumb?.55f:Lengths[index];
@@ -134,10 +137,10 @@ namespace SmokeYourHeartOut
             }
         }
 
-        public void Pose(float curl,float pinch,float cradle=0)
+        public void Pose(float curl,float pinch,float cradle=0,float neck=0)
         {
-            if(Mathf.Abs(lastCurl-curl)<.002f && Mathf.Abs(lastPinch-pinch)<.002f && Mathf.Abs(lastCradle-cradle)<.002f) return;
-            lastCurl=curl;lastPinch=pinch;lastCradle=cradle;
+            if(Mathf.Abs(lastNeck-neck)<.002f && Mathf.Abs(lastCurl-curl)<.002f && Mathf.Abs(lastPinch-pinch)<.002f && Mathf.Abs(lastCradle-cradle)<.002f) return;
+            lastCurl=curl;lastPinch=pinch;lastCradle=cradle;lastNeck=neck;
             points.Clear();
             Palm(-.56f,.375f,.32f,0,.54f);
             Palm(-.34f,.372f,.31f,0,.75f);
@@ -152,6 +155,15 @@ namespace SmokeYourHeartOut
             mesh.SetVertices(points);
             if(!built)
             {
+                // Bind texture coordinates to the relaxed hand once. The skin
+                // grain and creases then move with the flexing vertices.
+                var map=new List<Vector3>(points.Count);
+                for(int i=0;i<points.Count;i++)
+                {
+                    Vector3 p=points[i];
+                    map.Add(new Vector3(p.x*mirror,p.z,p.y));
+                }
+                mesh.SetUVs(0,map);
                 mesh.SetColors(colors);
                 mesh.SetTriangles(faces,0);
                 mesh.bounds=new Bounds(Vector3.zero,Vector3.one*2.5f);

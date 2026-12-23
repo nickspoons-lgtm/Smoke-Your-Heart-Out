@@ -105,6 +105,7 @@ namespace SmokeYourHeartOut
         private void Update()
         {
             if (!Started || RaidActive || Paused) return;
+            if(portableRemaining>0)portableRemaining=Mathf.Max(0,portableRemaining-Time.deltaTime*WorkRate);
             AdvanceRoller(Time.deltaTime);
             Data.playSeconds += Time.deltaTime;
             Data.day = Mathf.FloorToInt(Data.playSeconds / 180f) + 1;
@@ -374,8 +375,8 @@ namespace SmokeYourHeartOut
         public float PressDistance => Vector3.Distance(Player.transform.position, World.PressTable.transform.position);
         public bool PortableLocked=>Data.press==0;
         public bool CanPressHere=>AtPress || Data.portablePress;
-        float portableUntil;
-        public float PortablePhase=>portableUntil>Time.time?Mathf.Clamp01(1-(portableUntil-Time.time)/BarnPress.Duration):-1;
+        float portableRemaining;
+        public float PortablePhase=>portableRemaining>0?Mathf.Clamp01(1-portableRemaining/BarnPress.Duration):-1;
         public bool AtPress => AtBarn && PressDistance <= 2.25f;
 
         public bool Press()
@@ -391,7 +392,7 @@ namespace SmokeYourHeartOut
             if (cost < 1) { HUD.Toast("Harvest fresh bud for the press."); return false; }
             Data.bud -= cost; Data.concentrate += cost;
             if(AtPress)World.PressTable.StartCycle();
-            else portableUntil=Time.time+BarnPress.Duration;
+            else portableRemaining=BarnPress.Duration;
             JuiceSystem.Instance.PlayPress();
             JuiceSystem.Instance.Punch(.16f, 8f, Palette.Orange); HUD.PopCenter($"+{cost:N0} PRESSED", Palette.Orange); Notify(); return true;
         }

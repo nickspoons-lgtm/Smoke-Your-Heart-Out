@@ -98,7 +98,7 @@ namespace SmokeYourHeartOut
             _phase = phase;
             _golden = golden;
             _rolling = rolling;
-            _pulse = phase < 0 ? 0 : _kind == 2 ? PressView.Force(phase) : Mathf.Sin(phase*Mathf.PI);
+            _pulse = phase < 0 ? 0 : _kind == 21 ? PressView.Force(phase) : Mathf.Sin(phase*Mathf.PI);
             SetVerticesDirty();
         }
 
@@ -514,7 +514,10 @@ namespace SmokeYourHeartOut
                     Stroke(40,30,75,30,3,Color.white);
                     Tube(31,10,85,10,4,Glass);
                     Tube(46,89,70,89,6,Glass);
-                    Stroke(53,80,53,51,4,Color.white);
+                    Stroke(48,80,68,80,7,new Color32(8,101,91,255));
+                    Stroke(48,84,68,84,2,Honey);
+                    Stroke(48,76,68,76,2,Honey);
+                    Stroke(53,75,53,51,4,Color.white);
                     Stroke(45,18,53,23,3,Glass);
                     Tube(42,36,23,56,9,Glass);
                     Stroke(39,34,60,16,4,Glass);
@@ -532,7 +535,7 @@ namespace SmokeYourHeartOut
                         Disc(x,19+t*56,4*Mathf.Sin(t*Mathf.PI),Color.white);
                     }
                     break;
-                case 2:
+                case 21:
                     Tube(21,18,21,69,10,Glass);
                     Tube(79,18,79,69,10,Glass);
                     float plate=42-16*_pulse;
@@ -550,6 +553,23 @@ namespace SmokeYourHeartOut
                     Stroke(50,73,42+16*_pulse,78,5,Rust);
                     Disc(50,73,3,Ink);
                     break;
+                case 2:
+                    float close=_phase<0?0:PocketPress.Travel(_phase);
+                    float swing=Mathf.Lerp(.76f,.055f,close);
+                    Vector2 End(float r)=>new(19+Mathf.Cos(swing)*r,39+Mathf.Sin(swing)*r);
+                    Vector2 lid=End(44),grip=End(74);
+                    Color vermilion=new Color32(236,83,43,255);
+                    Tube(16,23,68,23,19,vermilion);
+                    Stroke(28,33,63,33,6,Palette.Cream);
+                    Tube(19,39,lid.x,lid.y,15,vermilion);
+                    Stroke(20,43,lid.x,lid.y+4,3,Palette.Cream);
+                    Tube(lid.x,lid.y,grip.x,grip.y,9,Honey);
+                    Disc(18,33,10,Ink);
+                    Disc(18,33,7,Honey);
+                    Disc(18,33,3,Ink);
+                    Stroke(31,23,57,23,9,Ink);
+                    for(int led=0;led<4;led++)Disc(35+led*6,23,2.2f,close*4>led?Honey:Palette.Cream);
+                    break;
                 case 3:
                     Color violet=new Color32(182,143,252,255);
                     Color lilac=new Color32(230,216,255,255);
@@ -566,7 +586,8 @@ namespace SmokeYourHeartOut
                     Disc(56,31,23,Ink); Disc(56,31,19,lilac);
                     Taper(56,39,8,68,26,Ink,Ink);
                     Taper(56,41,5,64,19,violet,lilac);
-                    Tube(38,67,74,67,4,lilac);
+                    Tube(38,67,74,67,5,violet);
+                    Stroke(38,69,74,69,2,Honey);
                     Stroke(42,29,69,29,9,violet);
                     Stroke(46,23,65,23,8,violet);
                     Tube(44,40,67,59,6,Glass);

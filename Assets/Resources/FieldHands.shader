@@ -11,7 +11,7 @@ Shader "SmokeYourHeartOut/Field Hands"
             #pragma fragment frag
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
-            struct v2f {float4 pos:SV_POSITION; half3 normal:TEXCOORD0; half3 view:TEXCOORD1; half4 paint:COLOR;};
+            struct v2f {float4 pos:SV_POSITION; half3 normal:TEXCOORD0; half3 view:TEXCOORD1; half4 paint:COLOR; float3 rest:TEXCOORD2;};
             v2f vert(appdata_full v)
             {
                 v2f o;
@@ -19,6 +19,7 @@ Shader "SmokeYourHeartOut/Field Hands"
                 o.normal=UnityObjectToWorldNormal(v.normal);
                 o.view=WorldSpaceViewDir(v.vertex);
                 o.paint=v.color;
+                o.rest=v.texcoord.xyz;
                 return o;
             }
             half4 frag(v2f i):SV_Target
@@ -40,6 +41,22 @@ Shader "SmokeYourHeartOut/Field Hands"
                 col+=grazing*half3(.24,.068,.024)*(.25+warm+through*.43);
                 col+=edge*half3(.34,.18,.044)*warm;
                 col+=shine*lerp(.045,.27,i.paint.a)*half3(1,.82,.62);
+                // Fine work-worn shading, registered in undeformed hand space.
+                float2 uv=i.rest.xy;
+                float dorsal=smoothstep(.04,.18,i.rest.z)*(1-i.paint.a);
+                float x=frac(uv.x/.226)-.5;
+                float joint=uv.y+.069*uv.x-.106*x*x;
+                float knuckle=(1-smoothstep(0,.125,abs(joint-.276)))*(1-smoothstep(.12,.46,abs(x)));
+                float valley=smoothstep(.32,.5,abs(x))*smoothstep(-.14,.26,uv.y);
+                float furrow=abs(joint-.246+.02*x*x);
+                float detail=1-smoothstep(.002,.009,furrow);
+                col*=1+dorsal*(knuckle*.14-valley*.15-detail*.046);
+                col+=dorsal*knuckle*half3(.091,.009,.004);
+                float2 cell=floor(uv*24);
+                float random=frac(52.982*frac(dot(cell,float2(.06711,.00583))));
+                float speck=1-smoothstep(.067,.18,length(frac(uv*24)-.5));
+                col*=1-.23*dorsal*step(.946,random)*speck;
+                col+=i.paint.a*half3(.086,.071,.058)*bounce;
                 return half4(col,1);
             }
             ENDCG

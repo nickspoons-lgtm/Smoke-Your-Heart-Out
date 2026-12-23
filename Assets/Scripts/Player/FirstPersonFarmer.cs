@@ -61,6 +61,8 @@ namespace SmokeYourHeartOut
         private RollingSheet _roll;
         private LineRenderer _tipSmoke;
         private Transform _bowlTip;
+        private PocketPress _pocketPress;
+        private Material _seaGlass, _violetGlass;
         private Material _emberHeat, _lagoon, _orchid;
         private readonly Transform[] _returnBubbles = new Transform[5];
         private static readonly int Slope = Shader.PropertyToID("_Slope");
@@ -71,10 +73,13 @@ namespace SmokeYourHeartOut
             if (_denim) Destroy(_denim);
             if (_leftSleeve) Destroy(_leftSleeve);
             if (_rightSleeve) Destroy(_rightSleeve);
+            _pocketPress?.Dispose();
             _roll?.Dispose();
             _shears?.Dispose();
             _saw?.Dispose();
             if (_tipSmoke != null) Destroy(_tipSmoke.sharedMaterial);
+            if (_seaGlass) Destroy(_seaGlass);
+            if (_violetGlass) Destroy(_violetGlass);
             if (_lagoon != null) Destroy(_lagoon);
             if (_orchid != null) Destroy(_orchid);
             if (_emberHeat != null) Destroy(_emberHeat);
@@ -323,7 +328,7 @@ namespace SmokeYourHeartOut
             if(Input.GetKeyDown(KeyCode.Alpha1))game.SelectSmokeTool(SmokeTool.Joint);
             if(Input.GetKeyDown(KeyCode.Alpha2))game.SelectSmokeTool(SmokeTool.Bong);
             if(Input.GetKeyDown(KeyCode.Alpha3))game.SelectSmokeTool(SmokeTool.Rig);
-            if (_actionCooldown <= 0f)
+            if (_actionCooldown <= 0f && game.PortablePhase<0)
             {
                 if(game.DisplaySide==8 && Input.GetKey(KeyCode.E))
                 {
@@ -363,7 +368,8 @@ namespace SmokeYourHeartOut
                 mainTexture=Resources.Load<Texture2D>("Textures/Generated/WorkDenim")
             };
             Material skin = _handPaint = new Material(Resources.Load<Shader>("FieldHands"));
-            Material paper = FarmWorld.Mat(Palette.Cream, 0f, Resources.Load<Texture2D>("Textures/Generated/LedgerPaper"),scale:new Vector2(1,3));
+            Material paper = new Material(Resources.Load<Shader>("RagPaper"))
+                {mainTexture=Resources.Load<Texture2D>("Textures/Generated/LedgerPaper")};
             Material goldPaper = FarmWorld.Mat(Palette.Gold, .28f, ProceduralArt.PaintedTexture("Golden Rolling Paper", Color.Lerp(Color.white, Palette.Gold, .22f), Palette.Orange, 171));
             goldPaper.EnableKeyword("_EMISSION"); if (goldPaper.HasProperty("_EmissionColor")) goldPaper.SetColor("_EmissionColor", Palette.Gold * .28f);
             Material ember = _emberHeat = new Material(Resources.Load<Shader>("LiveCoal"));
@@ -488,6 +494,10 @@ namespace SmokeYourHeartOut
         {
             var gameState = GameManager.Instance;
             float clock=Time.deltaTime*gameState.WorkRate;
+            float pressing=gameState.PortablePhase;
+            bool holdingPress=pressing>=0 && gameState.Data.portablePress;
+            _pocketPress.Root.gameObject.SetActive(holdingPress);
+            if(holdingPress)_smokeAnimation=_rollAnimation=_dabAnimation=_harvestAnimation=0;
             int gear = gameState.Data.harvesting;
             _shears.Root.gameObject.SetActive(_harvestAnimation > 0f && gear == 0);
             bool saw=gear>GameManager.ForkLimit;
@@ -506,7 +516,22 @@ namespace SmokeYourHeartOut
                 _jointRenderer.sharedMaterial = _tobaccoDraw?_wrap:(_smokeAnimation > 0f ? _usingGoldenJoint : inventoryGold) ? _goldJointMaterial : _jointPaperMaterial;
             }
 
-            if (_harvestAnimation > 0f)
+            if(holdingPress)
+            {
+                float lift=ActionHold(pressing,.185f,.815f);
+                _pocketPress.Animate(pressing);
+                var press=_pocketPress.Root;
+                float force=PocketPress.Travel(pressing);
+                press.localPosition=Vector3.Lerp(new(-.19f,-.79f,.69f),new(-.036f,-.14f-.012f*force,.623f),lift);
+                press.localRotation=Quaternion.Euler(-9+3*force,15,-4+3*force);
+                // Keep both contact points in the animated tool's space during recoil.
+                Brace(_handsRoot.InverseTransformPoint(press.TransformPoint(-.115f,-.304f,-.064f)),lift);
+                var handle=_handsRoot.InverseTransformPoint(_pocketPress.Grip.position);
+                ReachFor(handle+new Vector3(.054f,-.014f,-.063f),lift);
+                grasp=.69f*lift;
+                support=.27f*lift;
+            }
+            else if (_harvestAnimation > 0f)
             {
                 _harvestAnimation = Mathf.Max(0f, _harvestAnimation - Time.deltaTime / _cutDuration);
                 float p = 1f - _harvestAnimation;
@@ -550,6 +575,7 @@ namespace SmokeYourHeartOut
                 _rigProp.localPosition = Vector3.Lerp(new Vector3(.48f, -.76f, .86f), new Vector3(.118f, -.19f, .665f), lift);
                 _rigProp.localRotation = Quaternion.Euler(Mathf.Lerp(8f, -9f, lift), -16f, -5f);
                 float sizzle = Mathf.Sin(p * Mathf.PI * 18f) * lift;
+                _violetGlass.SetFloat("_Draw",p);
                 TiltLiquid(_rigProp, _orchid, p, lift);
                 _rigBanger.localScale = Vector3.one * (1f + Mathf.Abs(sizzle)*.045f);
                 float vapor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((p - .25f) / .28f)) * lift;
@@ -615,6 +641,7 @@ namespace SmokeYourHeartOut
                     GripGlass(_bongProp, lift);
                     Wisp(_bowlTip.position,lift,.17f);
                     cradle=lift; grasp=.38f*lift; support=.26f*lift;
+                    _seaGlass.SetFloat("_Draw",p);
                     TiltLiquid(_bongProp, _lagoon, p, lift);
                     AnimateBubble(_bongBubbleA, p * 3.2f, -.08f, lift);
                     AnimateBubble(_bongBubbleB, p * 3.9f + .31f, -.047f, lift);
@@ -629,7 +656,7 @@ namespace SmokeYourHeartOut
                 _rightArm.localRotation = Quaternion.Slerp(_rightArm.localRotation, _rightArmHomeRotation, Time.deltaTime * 14f);
 
             }
-            _rightHand.Pose(grasp,pinch,cradle);
+            _rightHand.Pose(grasp,pinch,cradle,_usingBong && _smokeAnimation>0?cradle:0);
             _leftHand.Pose(support,guide);
         }
 
@@ -721,6 +748,12 @@ namespace SmokeYourHeartOut
                 foreach(var child in copy.GetComponentsInChildren<Transform>(true))
                 {
                     child.gameObject.layer=counter.gameObject.layer;
+                    if(child.name=="Clear beaker" || child.name=="Paired globes" || child.name=="Upper chamber")
+                    {
+                        var still=new MaterialPropertyBlock();
+                        still.SetFloat("_Draw",0);
+                        child.GetComponent<Renderer>().SetPropertyBlock(still);
+                    }
                     if(child.name=="Moving water")
                     {
                         var renderer=child.GetComponent<Renderer>();
@@ -739,6 +772,10 @@ namespace SmokeYourHeartOut
         {
             Material glass = TransparentPropMaterial(new Color(.74f,.94f,.96f), .14f, .55f);
             Material amethyst = TransparentPropMaterial(new Color(.81f,.79f,.99f), .16f, .55f);
+            _seaGlass=new Material(glass);
+            _violetGlass=new Material(amethyst);
+            _seaGlass.SetFloat("_Style",1);
+            _violetGlass.SetFloat("_Style",2);
             Material frost = TransparentPropMaterial(new Color(.76f,.83f,.81f),.65f,.1f);
             Material plum = FarmWorld.Mat(new Color(.32f,.105f,.37f),.31f);
             Material gilt = FarmWorld.Mat(new Color(1f,.61f,.16f),.42f);
@@ -756,12 +793,17 @@ namespace SmokeYourHeartOut
             }
             Material hot = FarmWorld.Mat(Palette.Orange, .16f);
 
+            _pocketPress=new PocketPress(_handsRoot);
+            _pocketPress.Root.localScale=Vector3.one*.382f;
+            _pocketPress.Root.gameObject.SetActive(false);
             _shears = new PruningShears(_handsRoot);
             _saw=new ChainSaw(_handsRoot);
 
             _bongProp = new GameObject("Animated Bong").transform; _bongProp.SetParent(_handsRoot); _bongProp.localPosition = new Vector3(.34f, -.78f, .86f);
-            MeshProp(_bongProp, StudioGlass.Beaker, "Clear beaker", Vector3.zero, Vector3.one, glass);
-            Rim(_bongProp,-.068f,.2f,glass,0,.34f);
+            MeshProp(_bongProp, StudioGlass.Beaker, "Clear beaker", Vector3.zero, Vector3.one, _seaGlass);
+            Rim(_bongProp,-.068f,.204f,glass,0,.34f);
+            Rim(_bongProp,.895f,.082f,gilt,0,.16f);
+            Rim(_bongProp,.848f,.082f,gilt,0,.16f);
             for(int i=0;i<3;i++)
             {
                 var pinch = PropPart(_bongProp,PrimitiveType.Sphere,"Ice pinch",Vector3.zero,new(.062f,.059f,.088f),glass);
@@ -787,8 +829,8 @@ namespace SmokeYourHeartOut
 
 
             _rigProp = new GameObject("Animated Dab Rig").transform; _rigProp.SetParent(_handsRoot); _rigProp.localPosition = new Vector3(.48f, -.76f, .86f);
-            MeshProp(_rigProp,StudioGlass.Rig,"Paired globes",Vector3.zero,Vector3.one,amethyst);
-            MeshProp(_rigProp,StudioGlass.Funnel,"Upper chamber",Vector3.zero,Vector3.one,amethyst);
+            MeshProp(_rigProp,StudioGlass.Rig,"Paired globes",Vector3.zero,Vector3.one,_violetGlass);
+            MeshProp(_rigProp,StudioGlass.Funnel,"Upper chamber",Vector3.zero,Vector3.one,_violetGlass);
             MeshProp(_rigProp,StudioGlass.Mouth,"Curved mouthpiece",Vector3.zero,Vector3.one,glass);
             MeshProp(_rigProp,StudioGlass.Rim,"Rolled lip",new(.095f,.866f,-.068f),new(.069f,.091f,.069f),glass)
                 .localRotation=Quaternion.FromToRotation(Vector3.up,new Vector3(.074f,.051f,-.043f));
@@ -803,6 +845,8 @@ namespace SmokeYourHeartOut
             MeshProp(_rigProp,StudioGlass.Foot,"Weighted base",new(0,-.054f,0),Vector3.one*.94f,amethyst);
             Rim(_rigProp,-.073f,.222f,glass,0,.38f);
             Rim(_rigProp,.202f,.146f,glass,0,.42f);
+            Rim(_rigProp,.203f,.148f,gilt,0,.14f);
+            Rim(_rigProp,.657f,.12f,gilt,0,.18f);
             _orchid = Liquid(_rigProp,new Color(.42f,.48f,.87f),1);
             _rigBanger = MeshProp(_rigProp,StudioGlass.Bucket,"Quartz cup",new(-.489f,.68f,0),Vector3.one,glass);
             PropPart(_rigBanger,PrimitiveType.Sphere,"Amber concentrate",new(0,-.062f,0),new(.103f,.024f,.103f),hot);
