@@ -211,8 +211,13 @@ namespace SmokeYourHeartOut
             if(pipeLine.gameObject.activeSelf!=(d.pipeline>=1))pipeLine.gameObject.SetActive(d.pipeline>=1);
             if(inlinePress.gameObject.activeSelf!=(d.pipeline>=2))inlinePress.gameObject.SetActive(d.pipeline>=2);
             bypass.gameObject.SetActive(d.pipeline==1);
+            TickSight(dt);
             if(d.pipeline!=2 || pressMotion<=0)return;
+            float previousMotion=pressMotion;
             pressMotion=Mathf.Max(0,pressMotion-dt/(passingBud?1.85f:3.25f));
+            // Lead flower clears the rollers before the resin would reach the drain.
+            float release=passingBud?.27f:.115f;
+            if(previousMotion>release && pressMotion<=release)SendThroughSight(passingBud);
             if(pressMotion==0)NextLoad();
             AnimatePress(1-pressMotion);
         }
@@ -262,7 +267,8 @@ namespace SmokeYourHeartOut
             Segment(new(0,.92f,-49),new(0,.92f,-60),Vector3.right);
             tubes.Tube(18,t=>new(.8f-.8f*Mathf.Cos(t*1.5708f),.92f,-60-.8f*Mathf.Sin(t*1.5708f)),.203f,Vector3.up,24);
             Segment(new(.8f,.92f,-60.8f),new(2.37f,.92f,-60.8f),Vector3.up);
-            Segment(new(5.52f,.92f,-60.8f),new(11.22f,.92f,-60.8f),Vector3.up);
+            Segment(new(5.52f,.92f,-60.8f),new(SightStart,.92f,-60.8f),Vector3.up);
+            Segment(new(SightEnd,.92f,-60.8f),new(11.22f,.92f,-60.8f),Vector3.up);
             var straight=new FarmCraft();
             straight.Tube(2,t=>new(2.37f+3.15f*t,.92f,-60.8f),.203f,Vector3.up,24);
             bypass=FarmCraft.Mount(pipeLine,Remember(straight.Bake("Straight feed")),green,new(-53.12f,0,0));
@@ -358,6 +364,7 @@ namespace SmokeYourHeartOut
             PrimitivePart(platen,PrimitiveType.Cylinder,"Piston",new(0,.47f,0),new(.43f,.49f,.43f),brass);
             foreach(float y in new[]{.111f,.145f,.179f})
                 PrimitivePart(platen,PrimitiveType.Cylinder,"Piston packing",new(0,y,0),new(.48f,.011f,.48f),iron);
+            BuildSight(run,iron,brass);
             AnimatePress(1);
         }
 
@@ -389,6 +396,7 @@ namespace SmokeYourHeartOut
             int pressed=d.pipeline==2?Mathf.Clamp((sent+d.marketStock-d.marketDabs+1)/2,0,sent):0;
             d.marketStock+=sent-pressed;
             d.marketDabs+=pressed;
+            if(d.pipeline==1)SendThroughSight(true);
             if(d.pipeline==2)
             {
                 queuedBud|=sent>pressed;
