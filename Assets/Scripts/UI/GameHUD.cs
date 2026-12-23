@@ -10,27 +10,6 @@ namespace SmokeYourHeartOut
         public bool ShopOpen => _shopRoot != null && _shopRoot.activeSelf;
         public bool PauseOpen => _pauseRoot != null && _pauseRoot.activeSelf;
 
-        Text goodbye;
-        float goodbyeUntil;
-        internal void Farewell(string message)
-        {
-            if(!goodbye)
-            {
-                var panel=CreatePanel("Farm Supply farewell",_hudRoot.transform,Palette.WithAlpha(Palette.Ink,.91f),
-                    new(.26f,.266f),new(.74f,.357f),default,default).transform;
-                panel.gameObject.AddComponent<CanvasGroup>().blocksRaycasts=false;
-                CreateText("Speaker",panel,"FARM SUPPLY",18,Palette.Gold,TextAnchor.MiddleCenter,
-                    FontStyle.Bold,new(.02f,.6f),new(.98f,1));
-                goodbye=CreateText("Parting words",panel,"",26,Palette.Cream,TextAnchor.MiddleCenter,
-                    FontStyle.Normal,new(.025f,.055f),new(.975f,.64f));
-                goodbye.resizeTextForBestFit=true;
-                goodbye.resizeTextMinSize=15;
-                goodbye.resizeTextMaxSize=26;
-            }
-            goodbye.text=message;
-            goodbyeUntil=Time.time+4.25f;
-            goodbye.transform.parent.gameObject.SetActive(true);
-        }
         Text sheriffLine;
         internal void SheriffWarning(string message)
         {
@@ -361,7 +340,6 @@ namespace SmokeYourHeartOut
             if(!FarmCoop.Enabled)BuildSlots(title);
             var goal = FieldText(title,"Goal",28,Palette.Cream,.74f,.058f,.96f,.116f,TextAnchor.MiddleRight);
             goal.text = $"{Mathf.Max(0,GameData.Goal-game.Data.smoked):N0} plants left to smoke";
-            FieldText(title,"Disclaimer",20,Palette.Cream,.066f,.055f,.47f,.114f).text="Stylized fiction   •   Mature humor";
         }
 
         private void BuildHUD()
@@ -455,7 +433,10 @@ namespace SmokeYourHeartOut
             _endingStats = CreateText("Ending Stats",frame,"",23,Palette.Cream,TextAnchor.MiddleLeft,FontStyle.Normal,new(.04f,.01f),new(.73f,.13f));
             Button newFarm = CreateButton("New Farm",frame,"Start a new farm",new(.765f,.029f),new(.96f,.111f),Palette.Gold,Palette.Ink,21);
             if(FarmCoop.Enabled)newFarm.gameObject.SetActive(false);
-            newFarm.onClick.AddListener(() => GameManager.Instance.NewGame());
+            newFarm.onClick.AddListener(() => {
+                if(GameManager.Instance.Testing)GameManager.Instance.EndTesting();
+                else GameManager.Instance.NewGame();
+            });
         }
 
         private void UpdateReadouts(GameManager game)
@@ -518,7 +499,7 @@ namespace SmokeYourHeartOut
             int station=game.DisplaySide;
             if(!driving && station>0)
             {
-                string action=station==8 && d.silo>0?$"   E  Collect   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""):station==2 && d.autoRoller>0?"     X   Load     Z   Collect":
+                string action=station==8 && (d.silo>0 || d.fleet>0 || d.pipeline>0)?$"   E  Collect   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""):station==2 && d.autoRoller>0?"     X   Load     Z   Collect":
                     station==3 && d.press>0?"     E   Press bud":station==4 && d.truck>0 && truck.Near(game.Player.transform.position)?"     G   Drive":
                     "";
                 _driveHint.text="F    "+StationNames[station]+" catalog"+action;
@@ -540,7 +521,7 @@ namespace SmokeYourHeartOut
             _headings[0].text = _goldenPaper ? $"Gold x{d.goldenJoints}" : "Joint";
             int bowl = Mathf.Max(1,GameManager.BongBatch(d.bong));
             _bongWidget.text = d.bong > 0 ? $"{Mathf.Min(d.bud,bowl)} / {bowl} bud" : "";
-            int pressCost = Mathf.Max(1,GameManager.PressBatch(d.press));
+            int pressCost = Mathf.Max(1,GameManager.PressBatch(Mathf.Max(1,d.press)));
             _pressWidget.text=$"{Mathf.Min(d.bud,pressCost)} / {pressCost} bud";
             _rigWidget.text = d.rig > 0 ? $"{d.concentrate:N0} pressed" : "";
             SetTool(0, game.SelectedSmokeTool == SmokeTool.Joint, true, d.joints+d.goldenJoints, capacity);
@@ -593,7 +574,7 @@ namespace SmokeYourHeartOut
         // Sample after the hand and press updates so their poses and the belt agree.
         private void LateUpdate()
         {
-            if(goodbye && Time.time>=goodbyeUntil)goodbye.transform.parent.gameObject.SetActive(false);
+            if(GameManager.Instance && GameManager.Instance.RaidActive)PositionSpeech();
             var game = GameManager.Instance;
             if (!game || !_hudRoot || !_hudRoot.activeInHierarchy || !game.Player || !game.World) return;
             UpdatePickups(Time.time);
@@ -641,6 +622,11 @@ namespace SmokeYourHeartOut
             if(MarketOpen)marketBook.SetActive(false);
             _shopRoot.SetActive(false); _pauseRoot.SetActive(false); _hudRoot.SetActive(false); _titleRoot.SetActive(false); _endingRoot.SetActive(true);
             GameManager game = GameManager.Instance;
+            if(game.Testing)
+            {
+                var button=_endingRoot.GetComponentInChildren<Button>();
+                button.GetComponentInChildren<Text>().text="End preview";
+            }
             _endingStats.text = $"Cleared {game.Data.smoked:N0} / {GameData.Goal:N0}  ·  Day {game.Data.day}  ·  {game.Data.playSeconds / 60f:0.0} min";
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
         }

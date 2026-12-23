@@ -140,7 +140,7 @@ namespace SmokeYourHeartOut
             if(Coop && !Coop.Ready)return;
             Data.RestorePipeline();
             if(Data.pipeline>0)World.GetComponent<BackMarket>().UpdatePipe(Data,0);
-            if(Data.tractor>0)World.EnsureTractor();
+            if(Data.tractor>0 || Data.combine>0)World.EnsureTractor();
             if(Data.tobaccoLevel>3)
             {
                 Data.tobaccoLevel=3;
@@ -206,9 +206,9 @@ namespace SmokeYourHeartOut
 
         // Timings are shared by input, hand animations and the equipment catalogs.
         internal static float RollSeconds(int level)=>Mathf.Max(.12f,1.25f*Mathf.Pow(.79f,level));
-        internal static float JointSeconds(int level)=>Mathf.Max(.14f,1.4f*Mathf.Pow(.795f,level));
-        internal static float BongSeconds(int level)=>Mathf.Max(.12f,1.08f*Mathf.Pow(.78f,level-1));
-        internal static float RigSeconds(int level)=>Mathf.Max(.14f,.7f*Mathf.Pow(.8f,level-1));
+        internal static float JointSeconds(int level)=>Mathf.Lerp(1.4f,1.28f,level/10f);
+        internal static float BongSeconds(int level)=>Mathf.Lerp(1.08f,1f,(level-1)/9f);
+        internal static float RigSeconds(int level)=>Mathf.Lerp(1.1f,1.01f,(level-1)/7f);
         // Faster tools get a smaller handling bonus per rank.
         public static float CutInterval(int tool,int speed)
         {
@@ -425,7 +425,6 @@ namespace SmokeYourHeartOut
         }
 
         public float PressDistance => Vector3.Distance(Player.transform.position, World.PressTable.transform.position);
-        public bool PortableLocked=>Data.press==0;
         public bool CanPressHere=>AtPress || Data.portablePress;
         float portableRemaining;
         public float PortablePhase=>portableRemaining>0?Mathf.Clamp01(1-portableRemaining/BarnPress.Duration):-1;
@@ -439,11 +438,11 @@ namespace SmokeYourHeartOut
                 return false;
             }
             if (World.PressTable.Busy || PortablePhase>=0) return false;
-            if (Data.press < 1) { HUD.Toast("Buy the farm press first."); return false; }
-            int cost = Mathf.Min(Data.bud, PressBatch(Data.press));
+            if (Data.press < 1 && !Data.portablePress) { HUD.Toast("Buy the farm press first."); return false; }
+            int cost = Mathf.Min(Data.bud, PressBatch(Mathf.Max(1,Data.press)));
             if (cost < 1) { HUD.Toast("Harvest fresh bud for the press."); return false; }
             Data.bud -= cost; Data.concentrate += cost;
-            if(AtPress)World.PressTable.StartCycle();
+            if(AtPress && Data.press>0)World.PressTable.StartCycle();
             else portableRemaining=BarnPress.Duration;
             JuiceSystem.Instance.PlayPress();
             JuiceSystem.Instance.Punch(.16f, 8f, Palette.Orange); HUD.PopCenter($"+{cost:N0} PRESSED", Palette.Orange); Notify(); return true;
@@ -553,36 +552,38 @@ namespace SmokeYourHeartOut
         public static int PriceAt(UpgradeType type,int level)
         {
             var prices=Prices[type];
+            if(type==UpgradeType.Fleet)
+                return (int)System.Math.Min(int.MaxValue,prices[0]+8_000L*System.Math.Max(level,0));
             return prices[Mathf.Clamp(level,0,prices.Length-1)];
         }
         public static int MaxLevel(UpgradeType type)=>Prices[type].Length;
 
-        // The six tractor purchases total 654,000 vibes. Adding a combine
-        // brings the total investment to 944,000.
-        public string DeviceRequirement(UpgradeType type)
-        {
-            if(type==UpgradeType.Pipeline && !Data.marketOwned)return "Buy Cheefas Spot first.";
-            if((type==UpgradeType.Fleet || type==UpgradeType.Pipeline) && Data.silo==0)
-                return "Buy the first silo bin.";
-            if(type==UpgradeType.Combine && Data.tractor<MaxLevel(UpgradeType.Tractor))return "Finish the tractor upgrades first.";
-            if(type==UpgradeType.Traction && Data.truck==0)return "Buy the pickup first.";
-            if((type==UpgradeType.Rig || type==UpgradeType.PortablePress) && Data.press==0)return "Buy the barn press first.";
-            return "";
-        }
-        public void BuyUpgrade(UpgradeType type)
+        // Forks and saws have independent upgrade rows. Older saves owned every preceding fork.
+        public int ToolLevel(int rank)=>rank<ForkLimit?Mathf.Min(ForkLimit,Data.harvesting)-Data.skippedForks:Mathf.Max(ForkLimit,Data.harvesting);
+        public void BuyUpgrade(UpgradeType type,int toolRank=-1)
         {
             if (!HUD.CanOrder(this,type)) { HUD.Toast(SupplyHint); return; }
-            string requirement=DeviceRequirement(type);
-            if(requirement.Length>0){HUD.Toast(requirement);return;}
+            if(type==UpgradeType.Harvesting)
+            {
+                if(toolRank<0)toolRank=Data.harvesting;
+                if(toolRank>=MaxLevel(type) || ToolLevel(toolRank)!=toolRank)return;
+            }
             int max = MaxLevel(type);
-            if (type!=UpgradeType.Fleet && UpgradeLevel(type) >= max) return;
-            int cost = UpgradeCost(type);
+            if (type!=UpgradeType.Fleet && type!=UpgradeType.Harvesting && UpgradeLevel(type) >= max) return;
+            int cost = type==UpgradeType.Harvesting?PriceAt(type,toolRank):UpgradeCost(type);
             if (Data.vibes < cost) { HUD.Toast($"Need {cost - Data.vibes} more vibes."); return; }
             Data.vibes -= cost;
             switch (type)
             {
                 case UpgradeType.Lungs: Data.lungs++; break; case UpgradeType.Rolling: Data.rolling++; break;
-                case UpgradeType.Harvesting: Data.harvesting++; break; case UpgradeType.Bong: Data.bong++; break;
+                case UpgradeType.Harvesting:
+                    if(toolRank<ForkLimit && Data.harvesting>ForkLimit)Data.skippedForks--;
+                    else
+                    {
+                        if(toolRank==ForkLimit)Data.skippedForks=ForkLimit-Data.harvesting;
+                        Data.harvesting=toolRank+1;
+                    }
+                    break; case UpgradeType.Bong: Data.bong++; break;
                 case UpgradeType.Press: Data.press++; break; case UpgradeType.Rig: Data.rig++; break;
                 case UpgradeType.Jetpack: Data.jetpack++;break;
                 case UpgradeType.Pipeline:

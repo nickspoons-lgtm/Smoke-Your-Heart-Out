@@ -12,17 +12,17 @@ d.vibes=15000000;
 g.Notify();
 System.Action<string> click=label=>GameObject.Find(label).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 click("Accessories");
-g.BuyUpgrade(UpgradeType.Fleet);
-if(d.fleet!=0)throw new System.Exception("No bin");
+if(!GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().interactable)throw new System.Exception("Bin requirement");
 click("Main catalog");
 click("Buy display item");
 click("Accessories");
-d.vibes=12*32000;
+d.vibes=12*32000+66*8000;
 g.Notify();
 for(int i=1;i<=12;i++)
 {
+    if(g.UpgradeCost(UpgradeType.Fleet)!=32000+(i-1)*8000)throw new System.Exception("Quote");
     click("Buy display item");
-    if(d.fleet!=i || d.silo!=1 || d.vibes!=(12-i)*32000)throw new System.Exception("Order "+i);
+    if(d.fleet!=i || d.silo!=1 || d.vibes!=(12-i)*32000+(66-i*(i-1)/2)*8000)throw new System.Exception("Order "+i);
     d.loads[i-1]=i;
 }
 g.BuyUpgrade(UpgradeType.Fleet);

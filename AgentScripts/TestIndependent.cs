@@ -1,0 +1,57 @@
+if(!UnityEditor.SessionState.GetBool("SYHO.PreviewOnly",false))throw new System.Exception("Preview only");
+var g=SmokeYourHeartOut.GameManager.Instance;
+var p=g.Player;
+var d=g.Data;
+if(!g.Paused || p.enabled || d.truck!=0)throw new System.Exception("Fresh preview only");
+p.GetComponent<UnityEngine.CharacterController>().enabled=false;
+System.Action<float,float,int> open=(x,z,id)=>{
+    g.HUD.SetShop(false);
+    g.SetPaused(true);
+    p.transform.SetPositionAndRotation(new UnityEngine.Vector3(x,.1f,z),UnityEngine.Quaternion.Euler(0,180,0));
+    p.View.localRotation=UnityEngine.Quaternion.identity;
+    g.HUD.SetShop(true);
+    if(!g.HUD.ShopOpen || g.DisplaySide!=id)throw new System.Exception("Catalog "+id+" got "+g.DisplaySide);
+};
+System.Action buy=()=>{
+    var button=UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>();
+    if(!button.interactable)throw new System.Exception("Disabled "+g.DisplaySide);
+    button.onClick.Invoke();
+};
+System.Action tab=()=>UnityEngine.GameObject.Find("Accessories").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+d.vibes=100000000;
+open(-36,-20.4f,0);
+g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Truck);
+g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Harvesting);
+if(d.truck!=0 || d.harvesting!=0)throw new System.Exception("Central purchase");
+if(!UnityEngine.GameObject.Find("Display chainsaw"))throw new System.Exception("Missing chainsaw");
+open(-30.732f,-19.98f,1);
+d.vibes=87999;
+g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Harvesting,4);
+if(d.harvesting!=0)throw new System.Exception("Unaffordable saw");
+d.vibes=88000;g.Notify();
+System.Action<int> tool=i=>{
+    var b=UnityEngine.GameObject.Find("Buy tool "+i).GetComponent<UnityEngine.UI.Button>();
+    if(!b.interactable)throw new System.Exception("Disabled tool "+i);
+    b.onClick.Invoke();
+};
+tool(5);
+if(d.vibes!=0 || d.harvesting!=5 || g.ToolLevel(0)!=0)throw new System.Exception("Standalone saw");
+d.vibes=10000000;open(-30.732f,-19.98f,1);tool(1);tool(6);
+if(g.ToolLevel(0)!=1 || d.harvesting!=6)throw new System.Exception("Independent tools");
+open(-21,-12.58f,7);buy();
+if(d.bong!=0 || d.press!=0 || d.rig!=1)throw new System.Exception("Standalone rig");
+open(-39.18f,-12.22f,3);tab();buy();
+g.HUD.SetShop(false);g.SetPaused(true);
+d.bud=10;
+if(!g.Press() || d.press!=0 || d.concentrate!=8)throw new System.Exception("Portable press");
+open(-30.44f,-9.41f,4);tab();buy();
+if(d.truck!=0 || d.traction!=1)throw new System.Exception("Tires");
+open(-53.12f,-18.4f,8);tab();buy();
+if(d.silo!=0 || d.fleet!=1)throw new System.Exception("Robot");
+UnityEngine.GameObject.Find("Pipeline").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+buy();
+if(d.pipeline!=1 || d.marketOwned || d.silo!=0)throw new System.Exception("Pipeline");
+open(-13.42f,-13.1f,5);tab();buy();
+if(d.tractor!=0 || d.combine!=1 || !UnityEngine.GameObject.Find("Harvest combine"))throw new System.Exception("Standalone combine");
+g.HUD.SetShop(false);g.SetPaused(true);
+new {d.harvesting,d.rig,d.traction,d.portablePress,d.fleet,d.pipeline,d.combine,d.tractor}

@@ -24,18 +24,18 @@ namespace SmokeYourHeartOut
             return t;
         }
 
-        public static Transform Create(Transform parent,bool host,bool clerk=false)
+        public static Transform Create(Transform parent,bool host,bool clerk=false,bool deputy=false)
         {
             var root=Joint(parent,host?"Host":"Farmhand",default);
             root.gameObject.SetActive(false);
             var actor=root.gameObject.AddComponent<Farmhand>();
             actor.attendant=clerk;
-            actor.Outfit(host);
+            actor.Outfit(host,deputy);
             return root;
         }
 
         // Bake the pattern pieces together by bone and fabric, preserving articulation.
-        void Outfit(bool host)
+        void Outfit(bool host,bool deputy)
         {
             var pieces=new Dictionary<(Transform,Material),FarmCraft>();
             FarmCraft Piece(Transform t,Material m)
@@ -55,8 +55,8 @@ namespace SmokeYourHeartOut
             {
                 var m=FarmWorld.Mat(c,sheen);resources.Add(m);return m;
             }
-            var shirt=Dye(attendant?new Color(.96f,.65f,.23f):host?new(.83f,.24f,.083f):new(.073f,.53f,.417f),true);
-            var denim=Dye(attendant?new Color(.05f,.31f,.233f):host?new(.127f,.281f,.414f):new(.172f,.224f,.278f));
+            var shirt=Dye(deputy?new Color(.25f,.31f,.405f):attendant?host?new Color(.18f,.61f,.55f):new Color(.96f,.65f,.23f):host?new(.83f,.24f,.083f):new(.073f,.53f,.417f),!deputy);
+            var denim=Dye(deputy?new Color(.062f,.104f,.18f):attendant?host?new Color(.52f,.14f,.066f):new Color(.05f,.31f,.233f):host?new(.127f,.281f,.414f):new(.172f,.224f,.278f));
             var skin=Tint(host?new(.78f,.462f,.261f):new(.59f,.307f,.179f));
             var hair=Tint(host?new(.254f,.093f,.039f):new(.115f,.057f,.048f));
             var boot=Tint(new(.305f,.14f,.059f));
@@ -177,6 +177,11 @@ namespace SmokeYourHeartOut
                 Piece(hat,boot).Tube(56,t=>new(.36f*Sin(Tau*t),-.022f*Cos(2*Tau*t),.36f*Cos(Tau*t)),.006f,Vector3.up);
                 Oval(hat,brass,new(.052f,.036f,.239f),Vector3.one*.018f);
             }
+            if(deputy)
+            {
+                Oval(transform,brass,new(-.131f,1.284f,.182f),new(.048f,.062f,.017f));
+                Oval(transform,ink,new(.137f,1.288f,.183f),new(.065f,.029f,.02f));
+            }
             foreach(var piece in pieces)
             {
                 var mesh=piece.Value.Bake("Orchard clothing");
@@ -202,6 +207,22 @@ namespace SmokeYourHeartOut
             }
             head.localRotation=Quaternion.Euler(-13*lift+4*Sin(t*3),-18*lift+9*Sin(1.8f*t),-4*lift);
             Grip.rotation=transform.rotation;
+        }
+
+        internal void Aim(float lift,float kick,float surrender,float speak)
+        {
+            enabled=false;
+            head.localRotation=Quaternion.Euler(3-6*kick+3*speak,4,0);
+            for(int i=0;i<2;i++)
+            {
+                int side=i*2-1;
+                float aim=lift*(i==0?75:60);
+                shoulders[i].localRotation=Quaternion.Euler(-12-aim+kick*9-surrender*67,side*lift*-17,side*(9-15*lift+28*surrender));
+                elbows[i].localRotation=Quaternion.Euler(-19-lift*5-kick*23-surrender*70,0,0);
+                hips[i].localRotation=Quaternion.Euler(8*side,0,side*9);
+                knees[i].localRotation=Quaternion.Euler(7,0,0);
+            }
+            Grip.rotation=transform.rotation*Quaternion.Euler(64*(1-lift)-kick*17,0,0);
         }
 
         void LateUpdate()

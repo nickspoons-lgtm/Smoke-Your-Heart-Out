@@ -24,7 +24,7 @@ click("Leave market");
 g.Player.transform.position=new Vector3(-53.12f,.08f,-18.4f);
 g.HUD.SetShop(true);
 click("Pipeline");
-if(find("Buy display item").interactable)throw new System.Exception("Missing bin");
+if(!find("Buy display item").interactable)throw new System.Exception("Unexpected bin lock");
 d.silo=3;d.siloBud=840;d.siloGold=1;
 d.marketTier=0;
 click("Pipeline");

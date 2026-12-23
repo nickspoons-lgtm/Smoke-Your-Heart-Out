@@ -63,7 +63,8 @@ namespace SmokeYourHeartOut
             if(level<=0 || game.RaidActive || !game.Started || game.Paused) return;
 
             bool full=game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity;
-            if(_route.Done && Sector<0 && game.Data.combine==0)AssignSector(1);
+            if(_route.Done && Sector<0 && CombineLevel==0 && game.Data.combine==0)AssignSector(1);
+            if(_route.Done && Sector>0 && CombineLevel>0 && game.Data.tractor==0)AssignSector(-1);
             if(!full)_route.Plan(level);
             if(arrival>0)
             {

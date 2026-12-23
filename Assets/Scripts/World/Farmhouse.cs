@@ -27,6 +27,7 @@ namespace SmokeYourHeartOut
             var mesh=batch.Bake(name);
             go.GetComponent<MeshFilter>().sharedMesh=mesh;
             go.GetComponent<MeshRenderer>().sharedMaterial=finish;
+            if(batch==tile)go.AddComponent<MeshCollider>().sharedMesh=mesh;
             assets.Add(mesh);
             assets.Add(finish);
         }
@@ -292,6 +293,7 @@ namespace SmokeYourHeartOut
         void Chimney()
         {
             Vector3 p=new(-3.87f,8.94f,.67f);
+            Solid(p-Vector3.up*.46f,new(.86f,3.44f,.89f));
             slate.Timber(p-Vector3.up*.62f,new(.831f,2.93f,.853f));
             for(int i=-4;i<12;i++)
                 brick.Timber(p+Vector3.up*(.183f*i-1.26f),new(.85f,.175f,.877f));

@@ -107,8 +107,8 @@ namespace SmokeYourHeartOut
             CreateText("Save notice",t,"Your first test saves the farm. Test changes are temporary.",26,Ochre,TextAnchor.MiddleCenter,FontStyle.Normal,new(.02f,.8f),new(.98f,.89f));
             void Option(int index,string title,System.Action action,bool test=true)
             {
-                float x=.045f+(index%2)*.465f,y=.787f-.079f*(index/2);
-                var button=CreateButton(title,t,title,new(x,y-.069f),new(x+.442f,y),index<10?Palette.Cream:Ochre,Pine,26);
+                float x=.045f+(index%2)*.465f,y=.792f-.071f*(index/2);
+                var button=CreateButton(title,t,title,new(x,y-.062f),new(x+.442f,y),index<10?Palette.Cream:Ochre,Pine,26);
                 button.onClick.AddListener(()=>{
                     if(test && !g.BeginTesting()){CloseBench(g);return;}
                     CloseBench(g);action();
@@ -164,11 +164,15 @@ namespace SmokeYourHeartOut
                 Mathf.Min(GameData.Goal-1,(g.Data.smoked/(GameData.Goal/4)+1)*(GameData.Goal/4))));
             Option(13,"Sky   /   Full night",()=>Sky(DayNightWeather.FullNight));
             // This is an audio preview only. Keep the menu open for replays and never enter test-save mode.
-            var preview=CreateButton("Test thunder",t,"Test thunder",new(.045f,.165f),new(.487f,.234f),Ochre,Pine,26);
+            var preview=CreateButton("Test thunder",t,"Test thunder",new(.045f,.233f),new(.487f,.295f),Ochre,Pine,26);
             preview.onClick.AddListener(()=>g.GetComponent<DayNightWeather>().PreviewThunder());
             Option(15,"Green jackpot ceremony",ShowJackpot,false);
             Option(16,"Sheriff patrol",()=>{Go(6,-.4f,180);g.PreviewPatrol();});
             Option(17,"End test and reload",()=>g.EndTesting(),false);
+            Option(18,"Final shootout",()=>{
+                g.Data.smoked=GameData.Goal-1;
+                g.BeginRaid("Step away from that last joint!");
+            });
             CreateText("Hint",t,"F8 to reopen     /     Space skips a scene",21,Palette.Cream,TextAnchor.MiddleCenter,FontStyle.Normal,new(0,.007f),new(1,.082f));
         }
     }

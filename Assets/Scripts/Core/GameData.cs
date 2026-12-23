@@ -15,6 +15,7 @@ namespace SmokeYourHeartOut
         public int bud;
         public int joints;
         public int goldenBud;
+        public int skippedForks,marketVisits;
         public int goldenJoints;
         public int concentrate;
         public int smoked;

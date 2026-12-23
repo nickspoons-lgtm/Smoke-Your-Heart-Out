@@ -5,8 +5,6 @@ var before=UnityEngine.JsonUtility.ToJson(d);
 try
 {
     d.smoked=0;
-    foreach(var type in new[]{UpgradeType.Bong,UpgradeType.AutoRoller,UpgradeType.Jetpack,UpgradeType.Truck,UpgradeType.Silo,UpgradeType.Press,UpgradeType.Tractor})
-        if(g.DeviceRequirement(type)!="")throw new System.Exception("Unexpected progress lock "+type);
     int invested=GameManager.PriceAt(UpgradeType.Combine,0);
     for(int i=0;i<GameManager.MaxLevel(UpgradeType.Tractor);i++)invested+=GameManager.PriceAt(UpgradeType.Tractor,i);
     if(invested!=944000)throw new System.Exception("Tractor credit");

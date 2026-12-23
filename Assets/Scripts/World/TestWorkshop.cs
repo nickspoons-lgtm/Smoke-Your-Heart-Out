@@ -37,7 +37,12 @@ namespace SmokeYourHeartOut
             var black=Keep(FarmWorld.Mat(new Color(.033f,.044f,.051f),.31f));
             var screen=Keep(FarmWorld.Mat(new Color(.021f,.147f,.115f)));
             screen.EnableKeyword("_EMISSION");screen.SetColor("_EmissionColor",new Color(.015f,.183f,.136f));
-            void Bake(TimberBatch batch,string title,Material m)=>FarmCraft.Mount(transform,Keep(batch.Bake(title)),m,default);
+            void Bake(TimberBatch batch,string title,Material m)
+            {
+                var mesh=Keep(batch.Bake(title));
+                var part=FarmCraft.Mount(transform,mesh,m,default);
+                if(batch==roof)part.gameObject.AddComponent<MeshCollider>().sharedMesh=mesh;
+            }
             Solid(new(0,.042f,0),new(3,.124f,4.26f));
             Solid(new(0,1.32f,-1.94f),new(3,2.64f,.16f));
             Solid(new(0,2.67f,0),new(3,.19f,4.3f));

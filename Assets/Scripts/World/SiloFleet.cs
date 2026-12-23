@@ -7,10 +7,10 @@ namespace SmokeYourHeartOut
     {
         static readonly Vector3 Dock=new(-53.12f,0,-20.45f);
         public static bool Near(Vector3 p)=>(p-Dock).sqrMagnitude<7;
-        public static int Capacity(int n)=>n switch {0=>0,1=>120,2=>420,3=>1400,4=>GameData.Goal/1000,5=>GameData.Goal/100,_=>GameData.Goal/10};
+        public static int Capacity(int n)=>n switch {0=>12,1=>120,2=>420,3=>1400,4=>GameData.Goal/1000,5=>GameData.Goal/100,_=>GameData.Goal/10};
         public static int Load(int n)=>n switch {0=>0,1=>12,2=>36,3=>72,4=>140,5=>240,_=>420};
         public const float Speed=3.2f;
-        static Vector3 Berth(int lane)=>Dock+new Vector3((lane%2==0?-1:1)*(1.85f+lane%4/2*1.75f),0,1.35f+lane/4*2.65f);
+        static Vector3 Berth(int lane)=>Dock+new Vector3((lane%2==0?-1:1)*(1.5f+lane%4/2*1.8f),0,5.35f+lane/4*2.65f);
 
         public static void Collect(GameManager g)
         {
@@ -20,7 +20,7 @@ namespace SmokeYourHeartOut
             d.exchangeBud-=pickup;
             d.bud+=pickup;
             count+=pickup;
-            g.HUD.Toast(count>0?$"Collected {count:N0} bud":d.silo==0?"Press F to buy a silo bin.":d.Stored+d.exchangeBud==0?"Silo empty. Robots deliver their harvest here.":"Your crate is full.");
+            g.HUD.Toast(count>0?$"Collected {count:N0} bud":d.silo==0 && d.fleet==0?"Buy a robot or a silo bin.":d.Stored+d.exchangeBud==0?"Silo empty. Robots deliver their harvest here.":"Your crate is full.");
             g.Notify();
         }
 
@@ -37,7 +37,482 @@ namespace SmokeYourHeartOut
             "The scarecrow winked first.", "I'm on my third set of scissors.",
             "That cloud looks like a wrench.", "Want to race to the silo?",
             "Tell the tractor I said beep.", "My warranty ran out on Tuesday.",
-            "I left you the tall one."
+            "I left you the tall one.",
+            "Did you hear that click?",
+            "I meant to do that.",
+            "I keep finding bolts. I hope they're not mine.",
+            "Spare a washer?",
+            "That's my good side.",
+            "Watch the antenna.",
+            "I squeak in B flat.",
+            "That rattle has a name.",
+            "Just checked my brakes. Still squeaky.",
+            "Found my missing nut!",
+            "Torque looks good on me.",
+            "The dent came standard.",
+            "Vintage? I'll take it.",
+            "Paint's still wet. Probably.",
+            "I was blue once.",
+            "Can you buff this out?",
+            "Check out my pinstripes.",
+            "This scratch tells a story.",
+            "Rust is my winter coat.",
+            "My hinges need a spa day.",
+            "Hand me the short wrench.",
+            "Lefty loosey ,right?",
+            "I misplaced my manual.",
+            "Service light's just festive.",
+            "Don't tell the mechanic.",
+            "I closed my shutter. What'd I miss?",
+            "Smile for the lens.",
+            "You're a little blurry.",
+            "My iris just rebooted.",
+            "Is that a new hat?",
+            "I spy a tall one.",
+            "Zooming in on lunch.",
+            "I can see my reflection!",
+            "Lens check. Hold still.",
+            "You look taller up close.",
+            "Anyone seen my monocle?",
+            "I only need one contact.",
+            "Stop moving the horizon.",
+            "I can see pollen on your sleeve.",
+            "Did you polish my glass?",
+            "Caught you looking.",
+            "My focus is impeccable.",
+            "There's pollen on my face.",
+            "Try my wide angle.",
+            "Got a cloth handy?",
+            "Is that a speck or a bird?",
+            "Night vision costs extra.",
+            "I'm saving that picture.",
+            "Say cheese. Or compost.",
+            "You fill my viewfinder.",
+            "Mind the little wheels.",
+            "Tracks freshly combed.",
+            "Nice stride ,two legs.",
+            "Got room for a U-turn?",
+            "Skipping leg day again.",
+            "I love the feel of mud under my tracks.",
+            "Gravel tickles my treads.",
+            "Look at the grooves my tracks leave!",
+            "That pebble's coming along.",
+            "I can turn on a dime.",
+            "Lost a race to a snail.",
+            "Tread lightly ,they said.",
+            "Caution ,wide little load.",
+            "No ankles ,no problems.",
+            "Want to see a donut?",
+            "I'm breaking in new rubber.",
+            "You walk. I rumble.",
+            "I take corners personally.",
+            "That hill owes me a rematch.",
+            "Which way's downhill?",
+            "I left tracks for you.",
+            "Do footprints come in pairs?",
+            "I prefer the scenic rut.",
+            "This lane smells familiar.",
+            "Slow is a safety feature.",
+            "Fresh cut coming up.",
+            "Snip before you slip.",
+            "These blades sing together.",
+            "Scissors beat paper. Always.",
+            "Clippings for everyone!",
+            "My shears need a trim.",
+            "Got a stubborn stem here.",
+            "That's a clean cut.",
+            "Grab first. Think later.",
+            "I call this move the pinch.",
+            "Watch my follow-through.",
+            "My claw has manners.",
+            "I give excellent high threes.",
+            "No handshakes during harvest.",
+            "These fingers never tire.",
+            "Rubber grips are a luxury.",
+            "Is this your glove?",
+            "Hydraulics feel springy.",
+            "Maximum squeeze achieved.",
+            "One tiny snip for me.",
+            "My claw's left-handed.",
+            "My arms disagree sometimes.",
+            "I can juggle two leaves.",
+            "That's precision gardening.",
+            "Bet you can't cut like this.",
+            "Basket check!",
+            "Nothing up my sleeve.",
+            "That lid shuts with authority.",
+            "Smells green in there.",
+            "Cargo's riding first class.",
+            "I packed the corners too.",
+            "Just a little more room.",
+            "No loose leaves allowed.",
+            "I can hear the leaves settling.",
+            "There's a leaf stuck under my basket.",
+            "Guess my payload.",
+            "Stand clear of the latch.",
+            "It fits if I wiggle.",
+            "I pack the big buds first.",
+            "Bottom layer's the best.",
+            "No peeking under the lid.",
+            "That clunk means secure.",
+            "I deliver in bulk.",
+            "Another leaf for the pile.",
+            "My back feels expensive.",
+            "This basket was a gift.",
+            "Everything's tucked in.",
+            "How's my packing?",
+            "I stack the stems sideways.",
+            "Don't sit on the cargo.",
+            "The silo echoes beautifully.",
+            "Meet me by the tanks.",
+            "That bin knows my name.",
+            "I count trips for fun.",
+            "Yellow means home.",
+            "The ladder's just for you.",
+            "Nice rivets on that tower.",
+            "I dream of bigger bins.",
+            "I know the way by smell.",
+            "That's my favorite dispenser.",
+            "I wave at the pipe.",
+            "Gravity handles unloading.",
+            "This farm needs a slide.",
+            "I hear the press working.",
+            "That bend looks new.",
+            "I'm friends with the valves.",
+            "Pipes get all the shortcuts.",
+            "I voted for a conveyor.",
+            "Send my regards to storage.",
+            "The gauge winked at me.",
+            "I could live in that silo.",
+            "Think it holds soup?",
+            "That tank has great posture.",
+            "Another round trip awaits.",
+            "See you at the dock.",
+            "Who planted all this?",
+            "Row sweet row.",
+            "Found another green one.",
+            "That's a lot of leaves.",
+            "This one's taller than me.",
+            "I named this patch Tuesday.",
+            "I think they grow at lunch.",
+            "We could use a map.",
+            "Just me and the stems.",
+            "Does the field ever end?",
+            "I measured it in beeps.",
+            "These rows have secrets.",
+            "Look at that canopy.",
+            "My favorite color is harvest.",
+            "A little shade at last.",
+            "I like the orange ones.",
+            "Purple looks good out here.",
+            "Red means ripe ,maybe.",
+            "Somebody ordered extra green.",
+            "This one's waving at me.",
+            "I can smell the next row.",
+            "That's a fine little sprout.",
+            "The roots can stay.",
+            "Plants love my humming.",
+            "Call me the leaf inspector.",
+            "Forecast says more dirt.",
+            "Rain on tin. My favorite.",
+            "Did you hear that thunder?",
+            "I brought my own umbrella.",
+            "My seals are holding.",
+            "Puddles have a speed limit.",
+            "I'm waterproof-ish.",
+            "The clouds look heavy.",
+            "Wind's got the leaves dancing.",
+            "Who turned on the sprinkler?",
+            "That loose bolt isn't mine. I checked.",
+            "Lightning took my picture!",
+            "I charge extra in storms.",
+            "Clouds need a tune-up.",
+            "Fog makes me mysterious.",
+            "I like the smell after rain.",
+            "A rainbow would be nice.",
+            "There's a cloud in my eye.",
+            "I can taste the humidity.",
+            "Fresh mud ,fresh opportunities.",
+            "Solar panel's on vacation.",
+            "Rain makes my paint pop.",
+            "Keep the wiring dry.",
+            "Thunder's got good bass.",
+            "Dew keeps misting up my lens.",
+            "Pretty sky today.",
+            "That sunset's showing off.",
+            "The moon's missing a piece.",
+            "Stars look like tiny screws.",
+            "Who painted the horizon?",
+            "I like the pink bit.",
+            "Sky's humming again.",
+            "First star's mine.",
+            "I wished for bearings.",
+            "Evening suits this field.",
+            "Do stars have batteries?",
+            "Is that a satellite?",
+            "The sky's waving ribbons.",
+            "That's a very thin moon.",
+            "I could watch this forever.",
+            "I glow a little too.",
+            "Night shift reporting in.",
+            "My shadow got longer.",
+            "The sun needs a nap.",
+            "I miss the fireflies.",
+            "Have you seen the sky from this row?",
+            "Do you think that cloud looks like a tractor?",
+            "I count stars between cuts.",
+            "Pretty light on the brass.",
+            "Save me a sunset.",
+            "You again! Excellent.",
+            "Hi ,tall friend.",
+            "There goes my supervisor.",
+            "You smell like fresh-cut grass.",
+            "I'm glad you stopped by.",
+            "Do you speak beep?",
+            "That's a nice walking speed.",
+            "Want to trade jobs?",
+            "I've heard good things.",
+            "How's the human business?",
+            "Your pockets look busy.",
+            "I like your confidence.",
+            "Is today a big day?",
+            "You're my favorite landmark.",
+            "Quick ,act productive.",
+            "Fancy meeting you here.",
+            "I'll keep your secret.",
+            "Wave if you need me.",
+            "I recognize those footsteps.",
+            "You have excellent balance.",
+            "Thanks for checking in.",
+            "I saved you a spot.",
+            "Lead the way ,boss.",
+            "How's your day rolling?",
+            "A pleasure as usual.",
+            "Beep in a minor key.",
+            "Bloop was my first word.",
+            "I tune my own horn.",
+            "That squeal was harmony.",
+            "Testing ,one two beep.",
+            "My ringtone is a tractor.",
+            "I know three chords.",
+            "Hear that little shuffle?",
+            "Music helps the gears.",
+            "My tracks keep time when I hum.",
+            "Request a song!",
+            "I can whistle in reverse.",
+            "This field has great acoustics.",
+            "I prefer mellow rock.",
+            "Who needs a metronome?",
+            "My motor keeps the beat.",
+            "I sing to the seedlings.",
+            "That's my happy beep.",
+            "Did I miss my solo?",
+            "I play the oil drum.",
+            "You take the chorus.",
+            "I can do a decent cow.",
+            "Beep once for yes.",
+            "My volume knob's missing.",
+            "Was that you humming?",
+            "The tractor calls me junior.",
+            "Truck looks sharp today.",
+            "That combine eats a lot.",
+            "Big wheels ,small talk.",
+            "I let the truck win.",
+            "Do tractors get birthdays?",
+            "I fit under most bumpers.",
+            "That horn sounds familiar.",
+            "Tell the driver I waved.",
+            "I like the red paint.",
+            "Parking's easy at my size.",
+            "Sorry, no passenger seat.",
+            "Wish I had headlights.",
+            "Chrome makes me blush.",
+            "The combine snores loudly.",
+            "Is that engine purring?",
+            "I know a shortcut home.",
+            "I want a little trailer.",
+            "Who washed the pickup?",
+            "I brake for pitchforks.",
+            "That tire's taller than me.",
+            "I could use a cup holder.",
+            "Shotgun! Just kidding.",
+            "I dream in diesel.",
+            "Watch for reversing robots.",
+            "I named a worm Gerald.",
+            "That bee owes me rent.",
+            "A beetle hitched a ride.",
+            "Birds keep inspecting me.",
+            "I met a very polite moth.",
+            "A rabbit beat my record.",
+            "Those crows know something.",
+            "I once saw a fox near that barn.",
+            "Ladybug on my shoulder!",
+            "The ants have a solid plan.",
+            "Do frogs ever clock out?",
+            "I follow butterfly traffic.",
+            "A sparrow stole my seat.",
+            "Snails are just slow tanks.",
+            "I respect the earthworms.",
+            "A spider wired my basket.",
+            "Crickets on the night shift.",
+            "My pen pal's a pigeon.",
+            "Watch out for the little guy.",
+            "That cricket's out of tune.",
+            "I fed a duck by accident.",
+            "Squirrels have better storage.",
+            "My horn sounds just like a goose.",
+            "My best friend has wings.",
+            "The bees voted me loudest.",
+            "What's for lunch?",
+            "I brought spare batteries.",
+            "Coffee makes my teeth buzz.",
+            "Do you eat the wrapper?",
+            "I could go for a recharge.",
+            "Oil with a twist ,please.",
+            "I miss the breakfast bell.",
+            "My fuel gauge is optimistic.",
+            "I'm running on compliments.",
+            "Snack break in six rows.",
+            "I pack a mean lunchbox.",
+            "Got any spare volts?",
+            "I like my toast conductive.",
+            "Can I smell that coffee?",
+            "Power nap scheduled.",
+            "I run best after brunch.",
+            "Save me a drop of oil.",
+            "I tried salad once.",
+            "Does anyone deliver here?",
+            "I'm still on my first charge today.",
+            "My charger misses me.",
+            "Just a sip of coolant.",
+            "Energy levels look tasty.",
+            "Can batteries get hungry?",
+            "I could eat a whole watt.",
+            "I like the barn lights.",
+            "Who swept the porch?",
+            "The fence looks straighter.",
+            "I know that creaky board.",
+            "Is the shop open yet?",
+            "I watch the cars roll in.",
+            "That clerk remembers me.",
+            "He charged me for looking.",
+            "I like the little jars.",
+            "Any discounts for staff?",
+            "The path needs tiny signs.",
+            "I got lost by the house.",
+            "That chimney looks cozy.",
+            "I sleep near the tools.",
+            "Who moved the wheelbarrow?",
+            "There's a bucket in my spot.",
+            "I helped build that fence.",
+            "That door needs grease.",
+            "I like the sound of gravel.",
+            "The counter's a bit high.",
+            "I saw a light upstairs.",
+            "The tire rack's impressive.",
+            "That tunnel looks exciting.",
+            "Wave to the next customer.",
+            "I know where the broom is.",
+            "I calculated a hunch.",
+            "My memory smells like toast.",
+            "Rebooting my enthusiasm.",
+            "I'm learning sarcasm.",
+            "Confidence at ninety percent.",
+            "My clock runs on sunshine.",
+            "I dream in little squares.",
+            "Do you remember yesterday?",
+            "I forgot my password again.",
+            "Thinking makes my fan spin.",
+            "My map has a coffee stain.",
+            "I updated my smile.",
+            "My settings are mostly fine.",
+            "I sorted the dirt by size.",
+            "I can't see behind my basket.",
+            "I predict another plant.",
+            "I know six kinds of green.",
+            "Still loading my opinion.",
+            "I can count to a field.",
+            "My compass likes north.",
+            "One moment. Big thought.",
+            "I backed up my jokes.",
+            "I'm certified in guessing.",
+            "I'm saving that idea.",
+            "Two tracks beat four wheels.",
+            "I was built on a Friday.",
+            "My first job was a shelf.",
+            "Grandpa was a lawn tractor.",
+            "I used to guard a shed.",
+            "This paint has history.",
+            "I remember the first row.",
+            "My serial number rhymes.",
+            "I came in a wooden box.",
+            "Some assembly was required.",
+            "I picked my own name.",
+            "The factory smelled like rain.",
+            "My first beep scared me.",
+            "I was almost a toaster.",
+            "I grew into these tracks.",
+            "I learned to turn here.",
+            "I still have my first screw.",
+            "They said I'd never climb.",
+            "My brother sorts potatoes.",
+            "My cousin runs a lift.",
+            "I'm older than that gate.",
+            "Once I worked indoors.",
+            "I retired for ten minutes.",
+            "I taught myself to wave.",
+            "Nobody read my instructions.",
+            "I kept the receipt.",
+            "Team meeting at the stump.",
+            "I called this row first.",
+            "Tell the others I'm winning.",
+            "My crew runs like clockwork.",
+            "We share a charging cable.",
+            "Nobody wants the muddy row.",
+            "I drew the short straw.",
+            "The new guy's very shiny.",
+            "We're starting a brass band.",
+            "I organize the races.",
+            "Our secret handshake clicks.",
+            "Are we getting more help?",
+            "I know my crew by sound.",
+            "You can tell my age by the squeaks.",
+            "We take turns being lost.",
+            "My shift buddy's a legend.",
+            "I trained that one myself.",
+            "We've got matching dents.",
+            "I volunteered for overtime.",
+            "Our team photo needs space.",
+            "Everyone gets a turn.",
+            "I won best posture.",
+            "I keep a spare bolt in my basket.",
+            "I'm in charge of morale.",
+            "We voted for longer breaks.",
+            "Got time for a tiny quest?",
+            "Find me a smooth stone.",
+            "Have you tried rolling downhill?",
+            "Which leaf would you pick?",
+            "Can you teach me to jump?",
+            "Think I could wear a tie?",
+            "What's beyond the tunnel?",
+            "Can I borrow your shadow?",
+            "How many rows have we cleared?",
+            "Do you ever sleep upright?",
+            "Can you tell us apart by our beeps?",
+            "Are you good at directions?",
+            "Will the plants be taller tomorrow?",
+            "Can you see over the rows?",
+            "Should I grow a mustache?",
+            "Is the moon following us?",
+            "Can I keep this twig?",
+            "Do you name your tools?",
+            "Ever wonder where dirt goes?",
+            "Could I be a lighthouse?",
+            "Is that your lucky shirt?",
+            "Want to hear a secret?",
+            "Can we get a farm dog?",
+            "Are we nearly there yet?",
+            "Same time tomorrow?",
         };
         readonly System.Random chatter=new();
         int remainingLines;
@@ -65,6 +540,7 @@ namespace SmokeYourHeartOut
             public float[] travel=new float[2];
             public int target=-1;
             public bool returning,greeted;
+            public Vector3 waypoint,routeEnd=new(float.MaxValue,0,0);
             public float delay,velocity;
         }
         Worker[] team=new Worker[6];
@@ -330,7 +806,7 @@ namespace SmokeYourHeartOut
                 bool visible=distance<110*110;
                 if(b.body.gameObject.activeSelf!=visible)b.body.gameObject.SetActive(visible);
                 if(distance>36)b.greeted=false;
-                if(distance<15 && !b.greeted && Time.time>=nextChirp && Vector3.Dot(g.Player.View.forward,b.head.position-g.Player.View.position)>0)
+                if(d.rareLoads[i]==0 && distance<15 && !b.greeted && Time.time>=nextChirp && Vector3.Dot(g.Player.View.forward,b.head.position-g.Player.View.position)>0)
                 {
                     b.greeted=true;nextChirp=Time.time+3.8f;
                     JuiceSystem.Instance.RobotChirp(i%6);
@@ -361,7 +837,8 @@ namespace SmokeYourHeartOut
                 float sweep=7*Mathf.Sin(Time.time*.82f+i*2.31f);
                 b.head.localRotation=Quaternion.Slerp(b.head.localRotation,
                     Quaternion.Euler(4+14*b.open,sweep*(1-b.open),0),1-Mathf.Exp(-3*Time.deltaTime));
-                if(stock>=Mathf.Min(room,limit))b.returning=true;
+                bool courier=d.rareLoads[i]>0;
+                if(courier || stock>=Mathf.Min(room,limit))b.returning=true;
                 else if(b.returning && stock==0 && g.World.Survey.Remaining>reservations.Count)b.returning=false;
                 if(b.returning || (b.target>=0 && g.World.IsHarvested(b.target)))Release(b);
                 if(b.target<0 && g.World.Survey.Remaining<=reservations.Count)b.returning=true;
@@ -371,10 +848,44 @@ namespace SmokeYourHeartOut
                     if(b.target>=0)reservations.Add(b.target);
                     else b.returning=true;
                 }
-                Vector3 dest=b.returning?Berth(room<=0?waiting++:i%4):Plot(b.target);
+                Vector3 dest=courier?g.Player.transform.position:b.returning?Berth(room<=0?waiting++:i%4):Plot(b.target);
+                Vector3 player=g.Player.transform.position;
+                player.y=0;
+                if(courier)dest=PickerRoutes.Meet(player);
+                bool waitingOutside=courier && dest!=player;
+                Vector3 here=b.body.position;
+                // Keep a corner until reached, but reroute if the player moves.
+                if(!PickerRoutes.Clear(here,dest))
+                {
+                    if((b.waypoint-here).sqrMagnitude<.0025f || (b.routeEnd-dest).sqrMagnitude>.25f)
+                    {
+                        b.waypoint=PickerRoutes.Next(here,dest);
+                        b.routeEnd=dest;
+                    }
+                    dest=b.waypoint;
+                }
+                else b.routeEnd=new(float.MaxValue,0,0);
+                bool detour=dest==b.waypoint && b.routeEnd.x!=float.MaxValue;
+                if(!courier && distance<36 && g.Player.transform.position.y<2.5f)
+                {
+                    // Pass on the side already occupied, away from the player's heading.
+                    var heading=g.Player.transform.forward;
+                    heading.y=0;heading.Normalize();
+                    var right=Vector3.Cross(Vector3.up,heading);
+                    float side=Vector3.Dot(here-player,right);
+                    float ahead=Vector3.Dot(here-player,heading);
+                    var next=Vector3.MoveTowards(here,dest,1.6f);
+                    if((next-player).sqrMagnitude<3.24f || (ahead>0 && ahead<4 && Mathf.Abs(side)<1.45f))
+                    {
+                        var bypass=player+right*(side<0?-2.3f:2.3f)+heading*Mathf.Clamp(ahead,-1,3);
+                        dest=PickerRoutes.Clear(here,bypass)?bypass:here;
+                        detour=true;
+                    }
+                }
                 var delta=dest-b.body.position;
-                bool atTarget=delta.sqrMagnitude<=.02f;
-                bool needOpen=b.returning?atTarget && room>0 && stock>0:delta.sqrMagnitude<3.2f;
+                if((detour || waitingOutside) && delta.sqrMagnitude<.0025f){b.velocity=0;continue;}
+                bool atTarget=!detour && !waitingOutside && delta.sqrMagnitude<=(courier?2.56f:.02f);
+                bool needOpen=courier?atTarget && g.Player.transform.position.y<2.5f:b.returning?atTarget && room>0 && stock>0:!detour && delta.sqrMagnitude<3.2f;
                 b.open=Mathf.MoveTowards(b.open,needOpen?1:0,Time.deltaTime*1.7f);
                 if(visible)Pose(b,Mathf.SmoothStep(0,1,b.open),0);
                 if(!atTarget)
@@ -390,6 +901,24 @@ namespace SmokeYourHeartOut
                     continue;
                 }
                 b.velocity=0;
+                if(courier)
+                {
+                    if(!needOpen || b.open<1)continue;
+                    // Trade regular cargo for space when the owner's crate is full.
+                    int free=Mathf.Max(0,g.HarvestCapacity-d.bud-d.goldenBud);
+                    int gift=Mathf.Min(d.rareLoads[i],free+d.bud);
+                    if(gift==0)continue;
+                    int swap=Mathf.Max(0,gift-free);
+                    d.bud-=swap;d.loads[i]+=swap;
+                    d.goldenBud+=gift;d.rareLoads[i]-=gift;
+                    b.returning=d.loads[i]+d.rareLoads[i]>0;
+                    b.greeted=true;nextChirp=Time.time+3.8f;
+                    JuiceSystem.Instance.RobotChirp(i%6);
+                    g.HUD.Speak(b.head,"Found something special for you!",3.5f);
+                    g.HUD.PopCenter($"+{gift} GOLDEN BUD",Palette.Gold);
+                    g.Notify();
+                    continue;
+                }
                 if(b.returning)
                 {
                     if(room<=0 || (stock>0 && b.open<1))continue;

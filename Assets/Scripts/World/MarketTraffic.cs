@@ -7,17 +7,22 @@ namespace SmokeYourHeartOut
     {
         readonly OrchardTruck[] trucks=new OrchardTruck[2];
         readonly Transform[] walkers=new Transform[2];
-        Transform parcel;
         float timer;
-        int lane;
-        bool paid;
+        int visitors,soloLane;
+        readonly bool[] paid=new bool[2];
+        readonly Transform[] parcels=new Transform[2];
         void ResetVisit()
         {
-            car.gameObject.SetActive(false);
-            driver.gameObject.SetActive(false);
-            car=null;timer=0;paid=false;
+            for(int i=0;i<2;i++)
+            {
+                if(trucks[i])trucks[i].gameObject.SetActive(false);
+                if(walkers[i])walkers[i].gameObject.SetActive(false);
+                paid[i]=false;
+            }
+            visitors=0;
+            timer=0;
         }
-        void BeginVisit()
+        void BeginVisit(int lane)
         {
             if(!trucks[lane])
             {
@@ -38,23 +43,22 @@ namespace SmokeYourHeartOut
                         .16f+.129f*Mathf.Sin(Mathf.PI*v),.073f*Mathf.Cos(Mathf.PI*v)),.008f,Vector3.right);
                 FarmCraft.Mount(bag,Remember(handles.Bake("Carry loops")),ribbon,default);
             }
-            car=trucks[lane];driver=walkers[lane];
-            parcel=driver.GetComponent<Farmhand>().Grip.Find("Parcel");
-            parcel.gameObject.SetActive(false);
-            car.gameObject.SetActive(true);
+            parcels[lane]=walkers[lane].GetComponent<Farmhand>().Grip.Find("Parcel");
+            parcels[lane].gameObject.SetActive(false);
+            trucks[lane].gameObject.SetActive(true);
         }
         // Follow the same quarter circle in reverse when backing out.
-        void Park(float bay,float t)
+        void Park(OrchardTruck car,float bay,float t)
         {
             float angle=Mathf.Min(1,t/2.5f)*Mathf.PI*.5f;
             float extra=1.5f*Mathf.Clamp01((t-2.5f)/.8f);
             car.DriveRoute(new(bay-6+6*Mathf.Sin(angle),.04f,-50+6*Mathf.Cos(angle)-extra),
                 angle*Mathf.Rad2Deg,bay-6+angle*6+extra);
         }
-        void Walk(float bay,float t,bool returning)
+        void Walk(Transform driver,float offset,float bay,float t,bool returning)
         {
             Vector3 door=new(bay+1.67f,.06f,-51.5f),hood=new(bay+1.67f,.06f,-55);
-            Vector3 porch=new(-36,.06f,-57.6f),till=new(-36,.06f,-61.6f);
+            Vector3 porch=new(-36+offset,.06f,-57.6f),till=new(-36+offset,.06f,-61.6f);
             float middle=Vector3.Distance(hood,porch);
             float distance=t*(7.5f+middle);
             Vector3 a=door,b=hood;
@@ -66,7 +70,7 @@ namespace SmokeYourHeartOut
         void Visit(GameManager g,float dt)
         {
             var d=g.Data;
-            if(!car)
+            if(visitors==0)
             {
                 // Wait between departures and new arrivals, even if the shop
                 // temporarily runs dry. The shop update pauses with gameplay.
@@ -78,28 +82,52 @@ namespace SmokeYourHeartOut
                     if(d.customerWait>0)return;
                 }
                 if(d.marketStock+d.marketDabs<=0)return;
-                BeginVisit();
+                visitors=d.marketStock+d.marketDabs>=420?2:1;
             }
             timer+=dt;
+            // The east bay clears first, leaving the road open for the second truck.
+            bool finished=true;
+            for(int i=0;i<visitors;i++)
+                finished &= Advance(g,visitors==1?soloLane:1-i,timer-1.8f*i);
+            if(finished)
+            {
+                soloLane=1-soloLane;
+                ResetVisit();
+                d.customerWait=Random.Range(1,601);
+            }
+        }
+        bool Advance(GameManager g,int lane,float elapsed)
+        {
+            if(elapsed<0)return false;
+            if(!trucks[lane] || !trucks[lane].gameObject.activeSelf)
+            {
+                if(paid[lane])return true;
+                BeginVisit(lane);
+            }
+            var d=g.Data;
+            var car=trucks[lane];
+            var driver=walkers[lane];
+            var parcel=parcels[lane];
             float bay=lane==0?-40:-32;
             float start=bay-6;
-            bool walking=timer>=8.3f && timer<21.3f;
+            bool walking=elapsed>=8.3f && elapsed<21.3f;
             driver.gameObject.SetActive(walking);
             car.driverSeat.gameObject.SetActive(!walking);
-            if(timer<5)
+            if(elapsed<5)
             {
-                float t=timer/5;
+                float t=elapsed/5;
                 float x=Mathf.Lerp(-86,start,t*(1.5f-.5f*t));
                 car.DriveRoute(new(x,.04f,-44),0,x);
             }
-            else if(timer<8.3f)Park(bay,timer-5);
+            else if(elapsed<8.3f)Park(car,bay,elapsed-5);
             else if(walking)
             {
-                bool returning=timer>=16.3f;
-                Walk(bay,Mathf.Clamp01((returning?21.3f-timer:timer-8.3f)/5),returning);
-                if(timer>=14 && !paid)
+                Park(car,bay,3.3f);
+                bool returning=elapsed>=16.3f;
+                Walk(driver,visitors==1?0:lane==0?-.46f:.46f,bay,Mathf.Clamp01((returning?21.3f-elapsed:elapsed-8.3f)/5),returning);
+                if(elapsed>=14 && !paid[lane])
                 {
-                    paid=true;
+                    paid[lane]=true;
                     int room=int.MaxValue-d.vibes;
                     int order=210+Mathf.Clamp(d.marketStock+d.marketDabs-840,0,210);
                     int dabs=Mathf.Min(order/2,d.marketDabs,room/8);
@@ -113,19 +141,19 @@ namespace SmokeYourHeartOut
                     g.Notify();
                 }
             }
-            else if(timer<24.6f)Park(bay,24.6f-timer);
+            else if(elapsed<24.6f)Park(car,bay,24.6f-elapsed);
             else
             {
-                float t=timer-24.6f;
+                float t=elapsed-24.6f;
                 float x=start+14*(t<2?t*t*.25f:t-1);
                 car.DriveRoute(new(x,.04f,-44),0,x);
                 if(x>86)
                 {
-                    ResetVisit();
-                    lane=1-lane;
-                    d.customerWait=Random.Range(1,601);
+                    car.gameObject.SetActive(false);
+                    return true;
                 }
             }
+            return false;
         }
     }
 }

@@ -324,6 +324,7 @@ namespace SmokeYourHeartOut
             gold.Timber(new(-1.75f,1.377f,-.58f),new(.63f,.019f,.016f));
             var staff=Farmhand.Create(transform,false,true);
             staff.name="Farm Supply attendant";
+            attendantHead=staff.Find("Head");
             staff.localPosition=new(-.86f,.08f,-1.93f);
             staff.localRotation=Quaternion.Euler(0,13,0);
             staff.localScale=Vector3.one*1.075f;
@@ -385,14 +386,15 @@ namespace SmokeYourHeartOut
             point.type=LightType.Point;point.range=5;point.intensity=1.1f;
             point.color=new Color(1,.704f,.407f);lamps.Add(point);
         }
+        Transform attendantHead;
         bool wasInside;
-        void CheckExit(GameManager game)
+        void CheckEntry(GameManager game)
         {
             if(!game.Started || game.Paused || game.RaidActive || game.HUD.Visiting)return;
             bool inside=Contains(game.Player.transform.position);
-            bool leaving=wasInside && !inside;
+            bool entering=!wasInside && inside;
             wasInside=inside;
-            if(!leaving)return;
+            if(!entering || !attendantHead)return;
             var data=game.Data;
             if(data.farewellStep==0)
             {
@@ -402,14 +404,14 @@ namespace SmokeYourHeartOut
             }
             int line=data.shopVisits*data.farewellStep%CounterLines.All.Length;
             data.shopVisits=(data.shopVisits+1)%CounterLines.All.Length;
-            game.HUD.Farewell(CounterLines.All[line]);
+            game.HUD.Speak(attendantHead,CounterLines.All[line],4.5f);
         }
 
         void LateUpdate()
         {
             var g=GameManager.Instance;
             if(!g || !g.Player)return;
-            CheckExit(g);
+            CheckEntry(g);
             bool near=(g.Player.transform.position-transform.position).sqrMagnitude<625;
             foreach(var lamp in lamps)if(lamp.enabled!=near)lamp.enabled=near;
         }

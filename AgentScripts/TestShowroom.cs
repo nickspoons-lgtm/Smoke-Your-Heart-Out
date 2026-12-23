@@ -47,7 +47,7 @@ g.HUD.SetShop(true);
 if(!pickup.Near(door) || g.HUD.ShopOpen || g.DisplaySide==4)throw new System.Exception("Truck door opened catalog");
 open(-30.44f,-9.41f,4);
 tab();
-if(UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().interactable)throw new System.Exception("Tires early");
+if(!UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().interactable)throw new System.Exception("Tires blocked");
 UnityEngine.GameObject.Find("Main catalog").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 int balance=d.vibes;
 buy();
@@ -78,4 +78,4 @@ open(-21,-12.58f,7);
 buy();
 if(d.bong!=1 || d.rig!=1 || d.tractor!=1 || d.smoked!=0)throw new System.Exception("Glass or tractor");
 g.HUD.SetShop(false);g.SetPaused(true);
-"All seven equipment catalogs, location restrictions, pricing, prerequisites and truck tires and tractor price passed"
+"All seven equipment catalogs, location restrictions, pricing and truck tires and tractor price passed"

@@ -26,6 +26,7 @@ namespace SmokeYourHeartOut
             meshes.Add(mesh); finishes.Add(material);
             part.GetComponent<MeshFilter>().sharedMesh=mesh;
             part.GetComponent<MeshRenderer>().sharedMaterial=material;
+            if(batch==tin)part.AddComponent<MeshCollider>().sharedMesh=mesh;
         }
 
         void Construct()

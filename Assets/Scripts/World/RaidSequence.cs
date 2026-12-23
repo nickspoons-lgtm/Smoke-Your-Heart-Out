@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace SmokeYourHeartOut
 {
-    public static class RaidSequence
+    public static partial class RaidSequence
     {
         private sealed class PatrolVehicle
         {
@@ -120,7 +120,10 @@ namespace SmokeYourHeartOut
                 }
                 yield return null;
             }
-            lead.siren.Stop(); backup.siren.Stop(); game.FinishRaid();
+            lead.siren.Stop(); backup.siren.Stop();
+            game.HUD.RaidFrame(0,2);
+            yield return Shootout(world,game,camera,lead,backup,dust);
+            game.FinishRaid();
         }
 
         private static PatrolVehicle CreatePatrolVehicle(Transform parent, string label, Vector3 position, float colorOffset, bool sound=true)

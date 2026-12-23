@@ -21,6 +21,7 @@ namespace SmokeYourHeartOut
                 words=CreateText("Dialogue",bubble.transform,"",27,Pine,TextAnchor.MiddleCenter,FontStyle.Bold,new(.035f,.05f),new(.965f,.95f));
                 words.resizeTextForBestFit=true;words.resizeTextMinSize=17;words.resizeTextMaxSize=27;
             }
+            bubble.transform.SetAsLastSibling();
             speaker=target;
             words.text=message;
             bubbleUntil=Time.unscaledTime+seconds;
@@ -37,7 +38,8 @@ namespace SmokeYourHeartOut
             bubble.SetActive(visible);
             if(!visible)return;
             var rect=((RectTransform)_canvas.transform).rect;
-            float w=visiting?458:316,h=visiting?91:64;
+            bool longLine=words.text.Length>32;
+            float w=visiting?458:longLine?430:316,h=visiting?91:longLine?88:64;
             float x=Mathf.Clamp(p.x*rect.width,w*.5f+12,rect.width-w*.5f-12);
             float y=Mathf.Min(p.y*rect.height,rect.height-h-(visiting?rect.height*.078f:62));
             SetRect((RectTransform)bubble.transform,Vector2.zero,Vector2.zero,new(x-w*.5f,y),new(x+w*.5f,y+h));

@@ -48,7 +48,7 @@ namespace SmokeYourHeartOut
             gameObject.AddComponent<YardShade>().Bake(_path,_soil);
             BuildLighting();
             gameObject.AddComponent<SunsetAtmosphere>();
-            if (GameManager.Instance.Data.tractor > 0) EnsureTractor();
+            if (GameManager.Instance.Data.tractor > 0 || GameManager.Instance.Data.combine>0) EnsureTractor();
         }
 
         internal Material FlowerFinish=>_bud;
@@ -456,12 +456,33 @@ namespace SmokeYourHeartOut
             return true;
         }
 
+        Transform windRotor;
+        void Update()
+        {
+            if(windRotor)windRotor.Rotate(Vector3.forward,Time.deltaTime*(42+7*Mathf.Sin(Time.time*.34f)),Space.Self);
+        }
+
         private bool BuildProductionInfrastructure()
         {
             gameObject.AddComponent<CedarTower>().Build();
             var turbine=PlaceModel("WindTurbine","Detailed Sunset Wind Turbine",new Vector3(49f,0f,-28f),Vector3.one*1.35f,18f,false);
             if (turbine)
             {
+                // These two meshes are exported as siblings with different origins.
+                Transform blades=null,hub=null;
+                foreach(Transform part in turbine.transform)
+                {
+                    if(part.name.EndsWith("/rotor/white"))blades=part;
+                    if(part.name.EndsWith("/rotor/slate"))hub=part;
+                }
+                if(blades && hub)
+                {
+                    windRotor=new GameObject("Wind rotor").transform;
+                    windRotor.SetParent(turbine.transform,false);
+                    windRotor.localPosition=hub.localPosition;
+                    blades.SetParent(windRotor,true);
+                    hub.SetParent(windRotor,true);
+                }
                 // The rotor is overhead. Keep the path around its mast walkable.
                 var mast=turbine.AddComponent<CapsuleCollider>();
                 mast.height=15; mast.center=Vector3.up*7.5f; mast.radius=.58f;
@@ -635,10 +656,13 @@ namespace SmokeYourHeartOut
         public void EnsureTractor()
         {
             var data=GameManager.Instance.Data;
-            if(data.tractor<1)return;
+
             bool paired=data.combine>0;
-            if(!_tractor)_tractor=TractorController.Create(transform,_tractorPaint,0,-1);
-            _tractor.gameObject.SetActive(true);
+            if(data.tractor>0)
+            {
+                if(!_tractor)_tractor=TractorController.Create(transform,_tractorPaint,0,_combine?-_combine.Sector:-1);
+                _tractor.gameObject.SetActive(true);
+            }
             if(_combine && _combine.CombineLevel!=data.combine)
             {
                 _combine.gameObject.SetActive(false);
@@ -646,7 +670,7 @@ namespace SmokeYourHeartOut
                 _combine=null;
             }
             if(paired && !_combine)
-                _combine=TractorController.Create(transform,_tractorPaint,data.combine,-_tractor.Sector);
+                _combine=TractorController.Create(transform,_tractorPaint,data.combine,_tractor?-_tractor.Sector:1);
         }
 
         public void StartRaid() => StartCoroutine(RaidSequence.Run(this));

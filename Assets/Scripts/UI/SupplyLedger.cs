@@ -83,9 +83,8 @@ namespace SmokeYourHeartOut
             {
                 int tier=game.Data.harvesting;
                 bool maxed=tier==_toolPrices.Length;
-                int needed=maxed?0:game.UpgradeCost(UpgradeType.Harvesting)-game.Data.vibes;
                 _receipt.text="Hold E to sweep the rows ahead until your crate fills.";
-                _costNote.text=maxed?"All tools owned":needed>0?$"{needed:N0} more vibes needed":$"Next tool   {tier+1} / 8";
+                _costNote.text=maxed?"Top chainsaw equipped":"Choose either tool";
                 return;
             }
             int i=_inspected;
@@ -100,10 +99,10 @@ namespace SmokeYourHeartOut
             int level=supply?0:game.UpgradeLevel(type);
             bool max=!supply && level>=GameManager.MaxLevel(type);
             int next=max?level:level+1;
-            bool locked=(i==15 && game.PortableLocked) || (type==UpgradeType.Rig && game.Data.press==0) || (type==UpgradeType.Traction && game.Data.truck==0);
+
             int cost=Price(game,i);
             int rest=game.Data.vibes-cost;
-            _costNote.text=max?"Fully upgraded":locked?(type==UpgradeType.Traction?"Buy the farm truck first":"Buy the farm press first"):
+            _costNote.text=max?"Fully upgraded":
                 rest<0?$"{-rest:N0} more vibes needed":$"{rest:N0} vibes after purchase";
             if(i==Tolerance){_receipt.text=$"Bacco tolerance rises to {GameManager.StreakLimit(next)}. Rest 30s after the boost wears off to reset.";return;}
             if(i==Clipper){_receipt.text="Cut faster with shears, forks and chainsaws. Hold E to keep cutting.";return;}
@@ -139,7 +138,7 @@ namespace SmokeYourHeartOut
                     $"Hold E to sweep within {GameManager.HarvestRange(next)+GameManager.ReachBonus(game.Data.reach):0.##} m. {(next>GameManager.ForkLimit?"Chainsaw":"Pitchfork")} equips automatically.",
                 UpgradeType.Bong=>GameManager.BongBatch(next)>crate?storage:"Select with 2. Hold the right mouse button to use loose bud.",
                 UpgradeType.Press=>GameManager.PressBatch(next)>crate?storage:"Hold E at the press table outside, right of the barn doors.",
-                UpgradeType.Rig=>locked?"Buy a rig to smoke your pressed dabs.":"Press Q to use concentrate anywhere on the farm.",
+                UpgradeType.Rig=>"Press Q to use concentrate anywhere on the farm.",
                 UpgradeType.Tractor=>GameManager.TractorBatch(next)>crate?storage:tractor,
                 UpgradeType.HarvestCrate=>"The crate holds loose bud from hand tools and the tractor.",
                 UpgradeType.JointCase=>"The case holds rolled joints. Smoking frees up space.",
@@ -252,7 +251,7 @@ namespace SmokeYourHeartOut
                 colors.disabledColor=Color.white;
                 buy.colors=colors;
                 buy.onClick.AddListener(()=>{
-                    if(_side==1 && GameManager.Instance.Data.harvesting==rank)Purchase(2);
+                    if(_side==1 && GameManager.Instance.ToolLevel(rank)==rank)Purchase(2,rank);
                 });
             }
             Paper("Footer rule",Umber,.035f,.136f,.965f,.139f);
@@ -273,14 +272,14 @@ namespace SmokeYourHeartOut
             close.onClick.AddListener(()=>SetShop(false));
         }
 
-        void Purchase(int item)
+        void Purchase(int item,int toolRank=-1)
         {
             var game=GameManager.Instance;
             int before=game.Data.vibes;
             if(item==Drops || item==Carrots)game.BuyCoffeeSupply(item==Carrots);
             else if(item==Packet) game.BuyTobacco();
             else if(item==Ticket) game.BuyTicket();
-            else game.BuyUpgrade(Product(item));
+            else game.BuyUpgrade(Product(item),toolRank);
             int cost=before-game.Data.vibes;
             if(cost>0)
                 _receipt.text=item==Drops?"Eye drops applied.":item==Carrots?"Carrots planted in the front row.":item==15?"Pocket press equipped. Hold 4 in the field.":item==13 ? RollerTip(game.Data.autoRoller)
@@ -290,7 +289,7 @@ namespace SmokeYourHeartOut
                     : item==Packet ? "Rush tobacco purchased. Press T in the field."
                     : $"{Goods[item]} upgraded to level {game.UpgradeLevel(Product(item))}.";
             if (cost > 0 && item == (int)UpgradeType.Harvesting)
-                _receipt.text=$"{(game.Data.harvesting>GameManager.ForkLimit?"Chainsaw":"Pitchfork")} equipped. Up to {GameManager.SweepLimit(game.Data.harvesting)} plants per swing.";
+                _receipt.text=toolRank<GameManager.ForkLimit && game.Data.harvesting>GameManager.ForkLimit?"Pitchfork upgraded. Chainsaw stays equipped.":$"{(game.Data.harvesting>GameManager.ForkLimit?"Chainsaw":"Pitchfork")} equipped. Up to {GameManager.SweepLimit(game.Data.harvesting)} plants per swing.";
             if(cost>0)
             {
                 _costNote.text=$"Paid {cost:N0} vibes";
@@ -349,9 +348,10 @@ namespace SmokeYourHeartOut
                 {
                     int price=GameManager.PriceAt(UpgradeType.Harvesting,rank);
                     var buy=_toolPrices[rank];
-                    buy.interactable=rank==current && price<=game.Data.vibes;
-                    buy.image.color=buy.interactable?Ochre:rank<current?new Color32(187,213,175,255):new Color32(222,204,174,255);
-                    _toolLabels[rank].text=rank<current?(rank+1==current?"Equipped":"Owned"):$"{price:N0} vibes";
+                    int ownedLevel=game.ToolLevel(rank);
+                    buy.interactable=rank==ownedLevel && price<=game.Data.vibes;
+                    buy.image.color=buy.interactable?Ochre:rank<ownedLevel?new Color32(187,213,175,255):new Color32(222,204,174,255);
+                    _toolLabels[rank].text=rank<ownedLevel?(rank+1==current?"Equipped":"Owned"):$"{price:N0} vibes";
                 }
                 ExplainSupply(game);
                 return;

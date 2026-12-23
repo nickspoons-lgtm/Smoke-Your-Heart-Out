@@ -9,11 +9,12 @@ namespace SmokeYourHeartOut
         static readonly Vector3 Window=new(-36,0,-61.5f);
         public static bool Near(Vector3 p)=>p.z>=-62.6f && (p-Window).sqrMagnitude<10;
         readonly System.Collections.Generic.List<Object> owned=new();
-        Transform open,closed,driver;
+        Transform open,closed;
         readonly Transform[] fills=new Transform[8];
-        OrchardTruck car;
         TextMesh board;
         Material ink;
+        Transform sellerHead;
+        bool inStore;
         int previous=-1;
         Transform Group(Transform parent,string title)
         {
@@ -86,17 +87,24 @@ namespace SmokeYourHeartOut
             Letter(closed,"FOR SALE",new(0,1.83f,-1.44f),2.12f,Palette.BarnDark);
             RoundedPart(open,"Sales board",new(0,.561f,-1.35f),new(4.28f,.578f,.09f),teal);
             board=Letter(open,"Stock   000,000   /   420,000",new(0,.56f,-1.418f),3.33f,Palette.Cream);
-            RoundedPart(open,"Till",new(1.96f,1.32f,-1.08f),new(1,.405f,.64f),teal);
-            RoundedPart(open,"Register",new(1.96f,1.56f,-1.08f),new(.83f,.26f,.37f),black);
-            Letter(open,"OPEN",new(1.96f,1.56f,-1.29f),.66f,Palette.Sun);
-            for(int i=0;i<6;i++)RoundedPart(open,"Key",new(1.61f+i*.14f,1.46f,-1.377f),new(.104f,.063f,.12f),cream);
+            RoundedPart(open,"Till",new(2.43f,1.32f,-1.08f),new(.72f,.405f,.64f),teal);
+            RoundedPart(open,"Register",new(2.43f,1.56f,-1.08f),new(.693f,.26f,.37f),black);
+            Letter(open,"OPEN",new(2.43f,1.56f,-1.29f),.66f,Palette.Sun);
+            for(int i=0;i<6;i++)RoundedPart(open,"Key",new(2.136f+i*.118f,1.46f,-1.377f),new(.104f,.063f,.12f),cream);
+            var seller=Farmhand.Create(open,true,true);
+            seller.name="Cheefas Spot attendant";
+            seller.localPosition=new(-.29f,.125f,-.75f);
+            seller.localRotation=Quaternion.Euler(0,180,0);
+            seller.localScale=Vector3.one*1.06f;
+            sellerHead=seller.Find("Head");
+            seller.gameObject.SetActive(true);
             PrepareJars(brass,teal,red);
             for(int i=0;i<fills.Length;i++)
             {
                 bool dab=i>=4;
-                float x=-2.44f+(i%4)*.58f+(dab?2.37f:0);
+                float x=(i%4)*.507f+(dab?.48f:-2.64f);
                 var jar=Group(open,dab?"Dab jar":"Bud jar");
-                jar.localPosition=new(x,1.13f,-.98f);
+                jar.localPosition=new(x,1.13f,-1.18f);
                 Vector3 size=new(.795f,.776f,.795f);
                 Shell(jar,Vector3.zero,size,dab);
                 fills[i]=Contents(jar,Vector3.zero,size,dab,i);
@@ -167,8 +175,8 @@ namespace SmokeYourHeartOut
             if(!pipeLine)return;
             if(pipeLine.gameObject.activeSelf!=(d.pipeline>=1))pipeLine.gameObject.SetActive(d.pipeline>=1);
             if(inlinePress.gameObject.activeSelf!=(d.pipeline>=2))inlinePress.gameObject.SetActive(d.pipeline>=2);
-            pressMotion=Mathf.Max(0,pressMotion-dt*1.15f);
-            platen.localPosition=Vector3.up*(1.65f-.39f*Mathf.Sin(pressMotion*Mathf.PI));
+            pressMotion=Mathf.Max(0,pressMotion-dt);
+            if(d.pipeline==2)AnimatePress(1-pressMotion);
         }
 
         void BuildPipe()
@@ -256,7 +264,8 @@ namespace SmokeYourHeartOut
             }
             RoundedPart(housing,"Latch",new(.84f,1.44f,.751f),new(.095f,.337f,.09f),brass);
             RoundedPart(housing,"Status lamp",new(.681f,1.831f,.752f),new(.188f,.072f,.028f),enamel);
-            RoundedPart(housing,"Lower jaw",new(0,1.075f,.29f),new(1.14f,.17f,.55f),brass);
+            RoundedPart(housing,"Lower jaw",new(-.18f,1.115f,.29f),new(.82f,.21f,.55f),brass);
+            BuildFeed(housing,iron,brass);
             BatchDisplay(housing);
             RoundedPart(inlinePress,"Die",new(0,.815f,0),new(1.48f,.18f,1.19f),brass);
             RoundedPart(inlinePress,"Crown",new(0,2.3f,0),new(2,.57f,1.32f),green);
@@ -271,6 +280,7 @@ namespace SmokeYourHeartOut
             RoundedPart(platen,"Heated platen",default,new(1.42f,.19f,1.12f),iron);
             RoundedPart(platen,"Heated edge",new(0,-.044f,.568f),new(1.1f,.077f,.024f),enamel);
             PrimitivePart(platen,PrimitiveType.Cylinder,"Piston",new(0,.47f,0),new(.43f,.49f,.43f),brass);
+            AnimatePress(1);
         }
 
         float batchClock,pressMotion;
@@ -283,7 +293,7 @@ namespace SmokeYourHeartOut
             d.marketReserve=Mathf.Min(baseSize,d.marketReserve+grown);
             // The original restocker can still fill its own shelves when the line runs dry.
             if(d.marketTier>=2)Transfer(d,automatic:true,limit:Mathf.Max(0,baseSize-d.marketStock-d.marketDabs));
-            if(d.pipeline<1 || d.silo==0)return;
+            if(d.pipeline<1)return;
             batchClock+=dt;
             if(batchClock<1)return;
             batchClock-=Mathf.Floor(batchClock);
@@ -307,10 +317,18 @@ namespace SmokeYourHeartOut
             {
                 closed.gameObject.SetActive(!d.marketOwned);open.gameObject.SetActive(d.marketOwned);
                 previous=-1;
-                if(car)ResetVisit();
+                ResetVisit();
             }
-            if(!d.marketOwned)return;
+            if(!d.marketOwned){if(d.pipeline>0 && !pipeLine)UpdatePipe(d,0);return;}
             float dt=Time.deltaTime;
+            Vector3 p=g.Player.transform.position;
+            bool inside=Mathf.Abs(p.x+36)<5.75f && p.z<-57.2f && p.z>-64.4f && p.y<4.7f;
+            if(inside && !inStore)
+            {
+                g.HUD.Speak(sellerHead,CounterLines.Market[d.marketVisits%CounterLines.Market.Length],4.5f);
+                d.marketVisits=(d.marketVisits+1)%CounterLines.Market.Length;
+            }
+            inStore=inside;
             TickSupply(d,dt);
             UpdatePipe(d,dt);
             Visit(g,dt);

@@ -184,23 +184,22 @@ namespace SmokeYourHeartOut
                 4=>"Hold E at this table. Upgrades also improve the pocket press.",
                 5=>"3   /   Hold right mouse. Each concentrate earns 3 vibes.",
                 22=>"Space twice to jump. Hold from level 2. Recharge on ground for 1 s.",
-                20=>"Buy as many as you like. Silo upgrades improve every robot’s basket and cutter.",
+                20=>"Each robot adds 8,000 to the next price. Silo upgrades improve all robots.",
                 21=>$"Robot deliveries   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}     E collect"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""),
                 Pipe=>level==0?"Adds 840 shop spaces. Collect returns here with E.":$"Feed   {d.siloBud:N0} bud     /     Returns   {d.exchangeBud:N0} bud",
-                19=>"Works the opposite side of the field. Hold M to find both machines.",
+                19=>"Works solo or splits the field with a tractor. Hold M to locate.",
                 6=>"Starts by the barn. Hold M to locate it. Stops if your crate fills.",
                 12=>"G to drive your truck. E toggles the rear cutter.",
                 13=>"X loads and Z collects. V pauses the machine.",
                 14=>"Improves braking and cornering in clear weather and rain.",
-                _=>"Hold 4 in the field. Shares the barn press batch size."
+                _=>"Hold 4 to press 8 bud anywhere. Barn press upgrades increase batch size."
             };
-            string prerequisite=game.DeviceRequirement(type);
-            int cost=GameManager.PriceAt(type,Mathf.Min(level,max-1));
+            int cost=game.UpgradeCost(type);
             bool done=item!=20 && level>=max;
-            _status.text=done?"Fully upgraded":prerequisite!=""?prerequisite:d.vibes<cost?$"Need {cost-d.vibes:N0} more vibes":
+            _status.text=done?"Fully upgraded":d.vibes<cost?$"Need {cost-d.vibes:N0} more vibes":
                 $"After purchase    {d.vibes-cost:N0} vibes";
             _price.text=done?"Owned":$"Buy   /   {cost:N0} vibes";
-            _order.interactable=!done && prerequisite=="" && d.vibes>=cost;
+            _order.interactable=!done && d.vibes>=cost;
             _price.color=_order.interactable?Pine:Umber;
             var colors=_order.colors;
             colors.disabledColor=Color.white;
