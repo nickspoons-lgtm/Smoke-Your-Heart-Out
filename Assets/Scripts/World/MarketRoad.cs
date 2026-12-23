@@ -11,15 +11,26 @@ namespace SmokeYourHeartOut
             if(solid)t.gameObject.AddComponent<BoxCollider>();
             return t;
         }
-        readonly Transform[] wallStock=new Transform[40];
+        const int Columns=10, Rows=4, JarsPerRack=Columns*Rows;
+        readonly Transform[] houseReserve=new Transform[JarsPerRack];
+        readonly Transform[] localGrowers=new Transform[JarsPerRack];
+
         void UpdateWall(GameData d)
         {
-            for(int i=0;i<wallStock.Length;i++)
+            int capacity=Capacity(d);
+            void Fill(Transform[] jars,int stock)
             {
-                float level=Mathf.Clamp01(20f*(i<20?d.marketStock:d.marketDabs)/Capacity(d)-i%20);
-                wallStock[i].gameObject.SetActive(level>0);
-                wallStock[i].localScale=new(1,Mathf.Max(.05f,level),1);
+                float full=stock*JarsPerRack/(float)capacity;
+                for(int i=0;i<jars.Length;i++)
+                {
+                    float level=Mathf.Clamp01(full-i);
+                    var jar=jars[i];
+                    if(jar.gameObject.activeSelf!=(level>0))jar.gameObject.SetActive(level>0);
+                    if(level>0)jar.localScale=new(1,Mathf.Max(.05f,level),1);
+                }
             }
+            Fill(houseReserve,d.marketStock);
+            Fill(localGrowers,d.marketDabs);
         }
         void BatchDisplay(Transform rack)
         {
@@ -155,63 +166,32 @@ namespace SmokeYourHeartOut
                 RoundedPart(house,"Counter trim",new(s*5.74f,1.23f,3.8f),new(.14f,.12f,7.52f),teal);
                 for(int j=0;j<8;j++)
                     RoundedPart(house,"Wall stud",new(s*5.74f,2.37f,.35f+j),new(.15f,4.74f,.13f),teal);
-                var rack=Group(house,"Reserve shelf");
+                bool dab=s>0;
+                var jars=dab?localGrowers:houseReserve;
+                var finish=dab?red:teal;
+                string title=dab?"LOCAL GROWERS":"HOUSE RESERVE";
+                var rack=Group(house,title);
                 rack.localPosition=new(s*5.54f,0,3.8f);
                 rack.localRotation=Quaternion.Euler(0,90*s,0);
-                for(int j=0;j<4;j++)
+                Vector3 size=new(.593f,.462f,.593f);
+                Vector3 Slot(int i)=>new((i%Columns-4.5f)*.412f,.486f+i/Columns*.56f,0);
+                for(int row=0;row<Rows;row++)
                 {
-                    float y=.43f+j*.56f;
-                    RoundedPart(rack,"Shelf",new(0,y,0),new(4.35f,.1f,.58f),teal);
-                    if(s>0)
-                    {
-                        for(int k=0;k<10;k++)
-                        {
-                            Vector3 at=new((k-4.5f)*.412f,y+.056f,0);
-                            Shell(rack,at,new(.593f,.462f,.593f),k>=5);
-                        }
-                        continue;
-                    }
-                    for(int k=-2;k<=2;k++)
-                    {
-                        float x=k*.834f;
-                        RoundedPart(rack,"Reserve drawer",new(x,y+.253f,0),new(.804f,.403f,.436f),wood);
-                        for(int strip=-1;strip<=1;strip++)
-                            RoundedPart(rack,"Slat",new(x,y+.254f+strip*.121f,-.225f),new(.762f,.111f,.045f),wood);
-                        for(int side=-1;side<=1;side+=2)
-                        {
-                            RoundedPart(rack,"Corner strap",new(x+.336f*side,y+.25f,-.255f),new(.058f,.394f,.026f),teal);
-                            for(int v=-1;v<=1;v+=2)
-                                RoundedPart(rack,"Fastener",new(x+.336f*side,y+.25f+v*.138f,-.27f),new(.026f,.026f,.019f),brass);
-                        }
-                        RoundedPart(rack,"Pull",new(x,y+.312f,-.26f),new(.257f,.084f,.066f),brass);
-                        RoundedPart(rack,"Index",new(x,y+.176f,-.252f),new(.194f,.077f,.029f),cream);
-                    }
+                    float y=.43f+row*.56f;
+                    RoundedPart(rack,"Shelf",new(0,y,0),new(4.35f,.1f,.58f),finish);
+                    RoundedPart(rack,"Brass rail",new(0,y+.029f,-.295f),new(4.3f,.018f,.018f),brass);
                 }
-                if(s>0)
-                {
-                    for(int side=-1;side<=1;side+=2)
-                    {
-                        float x=side*1.032f;
-                        RoundedPart(rack,"Brass lip",new(x,2.58f,-.186f),new(2,.201f,.066f),brass);
-                        RoundedPart(rack,"Enamel strip",new(x,2.58f,-.236f),new(1.95f,.178f,.047f),side<0?teal:red);
-                        Letter(rack,side<0?"FLOWER":"DABS",new(x,2.58f,-.274f),side<0?.69f:.47f,Palette.Cream);
-                    }
-                }
+                for(int i=0;i<jars.Length;i++)Shell(rack,Slot(i),size,dab);
                 var edge=rack.gameObject.AddComponent<BoxCollider>();
                 edge.center=new(0,1.3f,0);edge.size=new(4.35f,2.6f,.58f);
                 RoundedPart(rack,"Trim",new(0,3,0),new(4.15f,.81f,.15f),brass);
-                RoundedPart(rack,"Label",new(0,3,-.1f),new(4,.7f,.1f),teal);
-                Letter(rack,s<0?"HOUSE RESERVE":"LOCAL GROWERS",new(0,3,-.17f),3.54f,Palette.Cream);
+                RoundedPart(rack,"Label",new(0,3,-.1f),new(4,.7f,.1f),finish);
+                Letter(rack,title,new(0,3,-.17f),3.54f,Palette.Cream);
+                RoundedPart(rack,"Brass lip",new(0,2.574f,-.205f),new(1.44f,.244f,.066f),brass);
+                RoundedPart(rack,"Enamel strip",new(0,2.574f,-.25f),new(1.39f,.208f,.047f),finish);
+                Letter(rack,dab?"DABS":"BUD",new(0,2.574f,-.28f),dab?.61f:.49f,Palette.Cream);
                 BatchDisplay(rack);
-                if(s>0)
-                {
-                    for(int i=0;i<wallStock.Length;i++)
-                    {
-                        bool dab=i>=20;
-                        int k=i%5+(dab?5:0),j=i%20/5;
-                        wallStock[i]=Contents(rack,new((k-4.5f)*.412f,.486f+j*.56f,0),new(.593f,.462f,.593f),dab,i);
-                    }
-                }
+                for(int i=0;i<jars.Length;i++)jars[i]=Contents(rack,Slot(i),size,dab,i);
                 Lamp(house,new(s*4.65f,4,-.42f),7);
                 Lamp(house,new(s*3.9f,3.8f,3.6f),8);
                 var pitch=Group(house,"Standing seam roof");

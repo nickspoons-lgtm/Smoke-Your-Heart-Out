@@ -2,11 +2,11 @@
 
 42,000,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
 
-[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.40.1/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.41.0/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.40.1/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.41.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to play solo, or use the co-op buttons. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -42,7 +42,7 @@ Walk inside the red barn. Approach the counter, face the open book and press F t
 - Look at the framed scroll beside the shop doorway and press F to read. Esc closes it.
 - Walk under the GAMBLE HERE sign through the farmhouse front door and press F at the wheel. Pick red, black or green before every spin. Your color selection clears after the result. Each click on Half halves the current stake, rounded down to a minimum of one vibe. Red and black pay 1 to 1. Green pays 35 to 1 on zero. Esc leaves after the spin. Bets use only personal in-game vibes.
 - Press F by the twin red tanks next to the barn to buy the jetpack. Tap Space again in midair for a second jump. From level 2, hold Space for thrust. Boost lasts 0.75, 1.5, 2.25 or 3 seconds. You drop when the tank runs dry. Stay grounded for one second to recharge.
-- Follow the Cheefas Spot signs along the boardwalk between the barn and silos. Cross the road and enter the shop. At the counter, press F to buy it for 84,000 vibes. Press E to fill available counter space with bud or Shift+E to fill it with dabs. Each uses one unit of store reserve. Green bud and amber dab jars show the amounts for sale. The reserve starts full and grows 7 bud per second. Each customer parks, walks inside and buys up to 105 dabs at 8 vibes each, then fills the rest of a 210-item order with bud at 5 vibes each. Sales leave your harvest, silo and shared goal untouched. Press F again to double both capacities from 420 to 840 for 126,000 vibes. The next F purchase automates restocking for 336,000 vibes and balances both kinds of jars.
+- Follow the Cheefas Spot signs along the boardwalk between the barn and silos. Cross the road and enter the shop. At the counter, press F to buy it for 84,000 vibes. Press E to fill available counter space with bud or Shift+E to fill it with dabs. Each uses one unit of store reserve. House Reserve displays green bud jars. Local Growers displays amber dabs. Both walls show how much is for sale. The reserve starts full and grows 7 bud per second. Each customer parks, walks inside and buys up to 105 dabs at 8 vibes each, then fills the rest of a 210-item order with bud at 5 vibes each. Sales leave your harvest, silo and shared goal untouched. Press F again to double both capacities from 420 to 840 for 126,000 vibes. The next F purchase automates restocking for 336,000 vibes and balances both kinds of jars.
 - Space skips the family visit.
 - The original music is free to use in streams and videos, including monetized ones. No credit required.
 
@@ -89,7 +89,9 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 
 ![Bud and dab jars](screenshots/marketjars.png)
 
-![Local Growers jars](screenshots/wallstock.png)
+![House Reserve bud](screenshots/housereserve.png)
+
+![Local Growers dabs](screenshots/wallstock.png)
 
 ![Twilight over the valley](screenshots/twilight.png)
 
