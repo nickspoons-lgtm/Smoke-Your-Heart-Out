@@ -58,6 +58,7 @@ namespace SmokeYourHeartOut
         private float _pitch, _verticalVelocity, _actionCooldown;
         private Vector3 _cameraHome;
         private Transform _handsRoot;
+        private Camera _worldLens,_handLens;
         private RollingSheet _roll;
         private LineRenderer _tipSmoke;
         private Vector3 _plumeMiddle, _plumeTail;
@@ -201,6 +202,7 @@ namespace SmokeYourHeartOut
             }
             world.cullingMask &= ~(1 << layer);
             var equipment = new GameObject("Equipment Camera").AddComponent<Camera>();
+            _worldLens=world; _handLens=equipment;
             equipment.transform.SetParent(View, false);
             equipment.depth = world.depth + 1;
             equipment.clearFlags = CameraClearFlags.Depth;
@@ -564,6 +566,25 @@ namespace SmokeYourHeartOut
                 ReachFor(handle+new Vector3(.054f,-.014f,-.063f),lift);
                 grasp=.69f*lift;
                 support=.27f*lift;
+            }
+            else if(gameState.World.PressTable && gameState.World.PressTable.Busy &&
+                    _harvestAnimation<=0 && _rollAnimation<=0 && _smokeAnimation<=0 && _dabAnimation<=0 &&
+                    _worldLens && _handLens)
+            {
+                var bench=gameState.World.PressTable;
+                var point=_worldLens.WorldToViewportPoint(bench.Grip.position);
+                var center=_worldLens.WorldToViewportPoint(bench.transform.position+Vector3.up*1.35f);
+                float reach=ActionHold(bench.CyclePhase,.18f,.82f);
+                reach*=Mathf.InverseLerp(.42f,.18f,Mathf.Abs(center.x-.5f))
+                    *Mathf.InverseLerp(.63f,.37f,Mathf.Abs(center.y-.5f))
+                    *Mathf.InverseLerp(2.25f,1.65f,gameState.PressDistance)
+                    *Mathf.InverseLerp(.15f,.63f,point.z);
+                point.z=Mathf.Clamp(point.z*.56f,.59f,1.12f);
+                Vector3 grip=_handsRoot.InverseTransformPoint(_handLens.ViewportToWorldPoint(point));
+                ReachFor(grip+new Vector3(.046f,-.014f,-.048f),reach);
+                grasp=.79f*reach;
+                _leftArm.localPosition=_leftArmHome;
+                _leftArm.localRotation=_leftArmHomeRotation;
             }
             else if (_harvestAnimation > 0f)
             {

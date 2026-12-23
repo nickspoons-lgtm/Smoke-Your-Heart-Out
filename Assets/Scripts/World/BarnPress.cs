@@ -3,6 +3,7 @@ using static SmokeYourHeartOut.Coachwork;
 
 namespace SmokeYourHeartOut
 {
+    [DefaultExecutionOrder(-12)]
     public sealed class BarnPress : MonoBehaviour
     {
         public const float Duration=.8f;
@@ -10,6 +11,7 @@ namespace SmokeYourHeartOut
         internal float CyclePhase => Busy ? elapsed/Duration : -1;
         float elapsed=Duration;
         PressView machine;
+        internal Transform Grip=>machine.Grip;
         Material wood, trim, paint, brass, lettering;
 
         internal void Build(Transform parent,Vector3 location)

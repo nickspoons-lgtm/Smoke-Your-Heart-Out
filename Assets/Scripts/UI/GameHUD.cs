@@ -480,7 +480,7 @@ namespace SmokeYourHeartOut
             } : "";
             _supplyLabel.transform.parent.gameObject.SetActive(!driving && (inShop || atBarn || game.Data.barnTickets>0));
             _supplyLabel.text = trip > 0 ? $"{(atBarn ? "Field" : "Barn")}    {trip:P0}"
-                : game.AtPress && game.Data.press>0 ? "Hold E   Press bud"
+                : game.AtPress && game.Data.press>0 ? (game.World.PressTable.Busy?"Pressing...":"Hold E   Press bud")
                 : inShop ? shopAction
                 : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : "Shop inside barn") : $"Hold B   Barn  ×{game.Data.barnTickets}";
             if(inShop)_driveHint.text=game.Player.ReturnReady && trip<=0?"Hold B   Return":"";
@@ -508,7 +508,7 @@ namespace SmokeYourHeartOut
             if(!driving && !inShop && station>0)
             {
                 string action=station==8 && (d.silo>0 || d.fleet>0 || d.pipeline>0)?$"   E  Collect   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""):station==2 && d.autoRoller>0?"     X   Load     Z   Collect":
-                    station==3 && d.press>0?"     E   Press bud":station==4 && d.truck>0 && truck.Near(game.Player.transform.position)?"     G   Drive":
+                    station==4 && d.truck>0 && truck.Near(game.Player.transform.position)?"     G   Drive":
                     "";
                 _driveHint.text="F    "+StationNames[station]+" catalog"+action;
             }

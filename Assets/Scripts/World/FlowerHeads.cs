@@ -108,6 +108,19 @@ namespace SmokeYourHeartOut
             }
         }
 
+        public Mesh BakeOnTray(float bed)
+        {
+            // Trim the low bracts against the tray before fitting the load to the tool.
+            for(int i=0;i<positions.Count;i++)
+            {
+                var p=positions[i];
+                if(p.y>=bed)continue;
+                p.y=bed;
+                positions[i]=p;
+            }
+            return Bake();
+        }
+
         public Mesh Bake()
         {
             var mesh=new Mesh{name="Flower heads"};

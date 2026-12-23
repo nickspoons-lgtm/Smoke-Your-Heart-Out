@@ -19,7 +19,8 @@ namespace SmokeYourHeartOut
         readonly Vector3[] ring=new Vector3[(Segments+1)*Sides];
 
         readonly Transform[] lamps=new Transform[5];
-        readonly Transform plate, needle, ram, lever, puck, amber;
+        readonly Transform plate, needle, ram, lever;
+        readonly PressCharge charge;
         public Transform Root { get; }
         public Transform Grip { get; }
 
@@ -192,7 +193,19 @@ namespace SmokeYourHeartOut
                 Cast(box,i<10?iron:paint,dial+mark+Vector3.back*.06f,new(.008f,i%3==0?.032f:.017f,.005f),0,angle);
             }
             needle=Group(Root,"Pressure indicator",dial+Vector3.back*.067f);
-            Piece(needle,"Needle",box,paint,new(0,.03f,0),new(.013f,.106f,.009f));
+            var pointer=ProceduralArt.BuildLatheMesh("Tapered hand",new Vector2[]{
+                new(0,-.032f),new(.009f,-.03f),new(.008f,-.021f),new(.006f,.013f),
+                new(.003f,.068f),new(0,.093f)},12);
+            batches.Add(pointer);
+            Piece(needle,"Needle",pointer,paint,default,new(1,1,.57f));
+            var bezel=ProceduralArt.BuildLatheMesh("Hairline bezel",new Vector2[]{
+                new(.955f,-.4f),new(1,-.4f),new(1,.16f),new(.988f,.5f),
+                new(.96f,.5f),new(.955f,.32f),new(.955f,-.4f)},64);
+            batches.Add(bezel);
+            Cast(bezel,chrome,dial+Vector3.back*.064f,new(.111f,.006f,.111f),90);
+            Cast(bezel,copper,dial+Vector3.back*.059f,new(.065f,.002f,.065f),90);
+            Cast(disc,brass,dial+Vector3.back*.084f,new(.009f,.006f,.009f),90);
+            Cast(box,iron,dial+Vector3.back*.088f,new(.011f,.002f,.001f),0,-36);
             Cast(disc,iron,dial+Vector3.back*.076f,new(.017f,.014f,.017f),90);
             for(int i=0;i<24;i++)
             {
@@ -249,13 +262,7 @@ namespace SmokeYourHeartOut
                 Cast(collar,copper,new(0,.407f+i*.023f,0),new(.041f,.012f,.041f));
             Cast(disc,brass,new(0,.609f,0),new(.033f,.012f,.033f));
             Bake(lever);
-            var flower=FarmWorld.PbrMat(new Color(.87f,1,.63f),"plant_bud",0,.005f,Vector2.one);
-            finishes.Add(flower);
-            puck=Piece(Root,"Pressed flower",disc,flower,Vector3.zero,Vector3.one);
-            var resin=AmberFinish.Create(.44f);
-            var pool=AmberFinish.Pool();
-            batches.Add(pool);finishes.Add(resin);
-            amber=Piece(Root,"Amber edge",pool,resin,Vector3.zero,Vector3.one);
+            charge=new PressCharge(Root,Vector3.up*Bed);
         }
 
         static float Load(float p) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,.46f,p));
@@ -268,7 +275,7 @@ namespace SmokeYourHeartOut
 
         public void Animate(float p, bool working)
         {
-            float load=Load(p), force=Force(p);
+            float force=Force(p);
             float rebound=Mathf.Exp(-Mathf.Abs(p-.46f)*28f)*Mathf.Sin((p-.46f)*95);
             lever.localRotation=Quaternion.Euler(0,0,Mathf.Lerp(-38,-109,force)-3*rebound);
             needle.localRotation=Quaternion.Euler(0,0,112-213*force-18*rebound);
@@ -281,19 +288,12 @@ namespace SmokeYourHeartOut
             for(int i=0;i<lamps.Length;i++) lamps[i].gameObject.SetActive(force>(i+.5f)/lamps.Length);
             ram.localPosition=Vector3.up*(y+.049f);
             ram.localScale=new(1,Header-y-.049f,1);
-            float compression=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.79f,.99f,load));
-            float h=Mathf.Min(.085f,.02f+Stroke*(1-load));
-            float radius=.088f+.051f*compression;
-            puck.localPosition=Vector3.up*(Bed+h*.5f);
-            puck.localScale=new(radius,h,radius);
-            amber.localPosition=Vector3.up*(Bed+.005f);
-            amber.localScale=new(.342f*compression,.014f,.353f*compression);
-            amber.gameObject.SetActive(compression>.01f);
-            puck.gameObject.SetActive(working);
+            charge.Animate(working?p:-1,y-.05f-Bed);
         }
 
         public void Dispose()
         {
+            charge.Dispose();
             foreach (var mesh in batches) Object.Destroy(mesh);
             foreach (var mat in finishes) Object.Destroy(mat);
         }

@@ -9,7 +9,8 @@ namespace SmokeYourHeartOut
     {
         public Transform Root { get; }
         public Transform Grip { get; }
-        readonly Transform hinge, latch, flower, rosin;
+        readonly Transform hinge, latch;
+        readonly PressCharge charge;
         readonly Transform[] lamps=new Transform[6];
         readonly List<Object> parts=new();
 
@@ -35,7 +36,6 @@ namespace SmokeYourHeartOut
             var iron=Own(FarmWorld.Mat(new Color(.059f,.085f,.11f),.38f));
             var alloy=Own(FarmWorld.Mat(new Color(.58f,.667f,.699f),.61f));
             var wood=Own(FarmWorld.Mat(new Color(.86f,.51f,.34f),0,Resources.Load<Texture2D>("Textures/Generated/CedarGrain"),null,new(1,2)));
-            var leaf=Own(FarmWorld.PbrMat(new Color(.61f,.88f,.42f),"plant_bud",0,.005f,Vector2.one));
             amber.EnableKeyword("_EMISSION");
             amber.SetColor("_EmissionColor",new Color(.94f,.29f,.012f));
             // Deep rolled edges on both covers. Positions on the lid are measured from the pin.
@@ -66,8 +66,7 @@ namespace SmokeYourHeartOut
             Mount(hinge,plate,alloy,new(.374f,.023f,0),Vector3.one,180);
             Mount(hinge,plate,brass,new(.374f,.052f,0),new(1.018f,.37f,1.018f));
             Mount(Root,plate,brass,new(-.031f,-.048f,0),new(1.018f,.32f,1.018f));
-            flower=Mount(Root,plate,leaf,new(-.031f,.045f,0),Vector3.one);
-            rosin=Mount(Root,Own(AmberFinish.Pool()),Own(AmberFinish.Create(.48f)),new(-.031f,.009f,0),Vector3.one);
+            charge=new PressCharge(Root,new(-.031f,.003f,0),true);
             // A continuous lever from the hinge to a turned walnut grip.
             var spine=new FarmCraft();
             spine.Tube(28,t=>new(.02f+t*.835f,.103f+.148f*Mathf.Sin(t*2.05f),0),.04f,Vector3.forward,14);
@@ -121,14 +120,13 @@ namespace SmokeYourHeartOut
             float squeeze=Travel(phase);
             hinge.localRotation=Quaternion.Euler(0,0,Mathf.Lerp(34,0,squeeze));
             latch.localRotation=Quaternion.Euler(0,0,-46+43*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.78f,1,squeeze)));
-            float pressed=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.24f,.45f,phase));
-            flower.localPosition=new(-.031f,.004f+Mathf.Lerp(.048f,.008f,pressed),0);
-            float size=.47f+.24f*pressed;
-            flower.localScale=new(size,Mathf.Lerp(1.82f,.3f,pressed),size);
-            rosin.localScale=new(.363f*pressed,.014f,.354f*pressed);
-            rosin.gameObject.SetActive(pressed>.01f);
+            float angle=34*(1-squeeze);
+            float radians=angle*Mathf.Deg2Rad;
+            float clearance=.022f+.374f*Mathf.Tan(radians)-.003f/Mathf.Cos(radians);
+            // Respect the lower edge of the inclined contact plate.
+            charge.Animate(phase,clearance-.13f*Mathf.Tan(radians),angle);
             for(int i=0;i<lamps.Length;i++)lamps[i].gameObject.SetActive(squeeze*6>i);
         }
-        public void Dispose(){foreach(var o in parts)Object.Destroy(o);}
+        public void Dispose(){charge.Dispose();foreach(var o in parts)Object.Destroy(o);}
     }
 }
