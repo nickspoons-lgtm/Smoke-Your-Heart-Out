@@ -125,6 +125,7 @@ namespace SmokeYourHeartOut
             }
             BeginCoffeeVisit();
             Started = true;
+            TrackStorage(false);
             HUD.EnterGameplay();
             SetPaused(false);
             HUD.Toast("The whole horizon is yours.");
@@ -570,7 +571,24 @@ namespace SmokeYourHeartOut
         }
 
         public void FinishRaid() { SetPaused(true); HUD.ShowEnding(); }
-        public void Notify() { StateChanged?.Invoke(); }
+        bool crateWasFull,caseWasFull;
+        void TrackStorage(bool audible)
+        {
+            bool crate=Data.bud+Data.goldenBud>=HarvestCapacity;
+            bool jointCase=Data.joints+Data.goldenJoints>=JointCapacity;
+            if(audible && JuiceSystem.Instance)
+            {
+                if(crate && !crateWasFull)JuiceSystem.Instance.StorageFull(false);
+                if(jointCase && !caseWasFull)JuiceSystem.Instance.StorageFull(true);
+            }
+            crateWasFull=crate;
+            caseWasFull=jointCase;
+        }
+        public void Notify()
+        {
+            if(Started)TrackStorage(!RaidActive);
+            StateChanged?.Invoke();
+        }
 
         internal bool SaveNow()
         {

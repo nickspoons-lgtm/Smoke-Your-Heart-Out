@@ -167,9 +167,29 @@ namespace SmokeYourHeartOut
                 float ideal=flatDot>1e-6f ? direction.y*distance/flatDot :
                     (direction.y<0 ? baseY+.15f : baseY+top);
                 delta.y=Mathf.Clamp(ideal,baseY+.15f,baseY+top);
+                float radius=0;
+                if(tool==0 && distance<2.15f*2.15f)
+                {
+                    // Test the inner canopy at the ray's closest approach to
+                    // the stalk. At short distances a tiny sideways offset can
+                    // put the projected center far outside the visible leaves.
+                    if(along<=0 && direction.y>-.72f)continue;
+                    radius=.34f*Mathf.Clamp01(2.15f-Mathf.Sqrt(distance));
+                    float horizontal=Vector3.Dot(axis,direction);
+                    if(horizontal>1e-5f && along>0)
+                        delta.y=Mathf.Clamp(direction.y*along/horizontal,baseY+.15f,baseY+top);
+                    if(direction.y<-.72f && distance<.34f*.34f && Vector3.Dot(delta,direction)<.05f)
+                        delta.y=baseY+.86f;
+                }
                 float depth=Vector3.Dot(direction,delta);
-                if(depth<=.05f || depth>range)continue;
-                float score=(delta-direction*depth).sqrMagnitude/(depth*depth);
+                if(depth<=0 || depth>range)continue;
+                float missSquared=(delta-direction*depth).sqrMagnitude;
+                if(radius>0)
+                {
+                    float miss=Mathf.Max(0,Mathf.Sqrt(missSquared)-radius);
+                    missSquared=miss*miss;
+                }
+                float score=missSquared/(depth*depth);
                 if(score>best+1e-7f || (score>=best-1e-7f && distance>=nearest))continue;
                 Vector3 point=tool>0 ? (Vector3)plant+Vector3.up*.86f : eye+delta;
                 if(Physics.Linecast(eye,point,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;

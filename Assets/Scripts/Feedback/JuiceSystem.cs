@@ -42,6 +42,56 @@ namespace SmokeYourHeartOut
         private AudioClip _harvestClip, _rollClip, _jointClip, _bongClip, _pressClip, _dabClip, _adrenalineClip;
         private readonly Dictionary<int, AudioClip> _tones = new();
 
+        AudioClip crateFull,caseFull;
+        float crateReady,caseReady;
+
+        // A weighted wicker knock and a two-note brass latch. Bake once,
+        // leaving a little room for the snip or paper sound to come through.
+        static AudioClip StorageClip(bool joints)
+        {
+            const int rate=44100;
+            float[] samples=new float[rate/2];
+            var random=new System.Random(joints?739:721);
+            void Strike(float start,float pitch,float decay,float gain)
+            {
+                int offset=(int)(start*rate);
+                float last=0;
+                for(int i=offset;i<samples.Length;i++)
+                {
+                    float t=(i-offset)/(float)rate;
+                    float phase=2*Mathf.PI*pitch*t;
+                    last=.68f*last+.32f*((float)random.NextDouble()*2-1);
+                    float body=Mathf.Sin(phase)+.38f*Mathf.Sin(phase*2.04f)
+                        +.22f*Mathf.Sin(phase*3.13f);
+                    float attack=Mathf.Min(1,t*330);
+                    samples[i]+=gain*attack*(body*Mathf.Exp(-decay*t)
+                        +last*1.3f*Mathf.Exp(-75*t));
+                }
+            }
+            if(joints)
+            {
+                Strike(.05f,659,30,.34f);
+                Strike(.158f,988,22,.31f);
+            }
+            else
+            {
+                Strike(.04f,165,18,.46f);
+                Strike(.068f,247,29,.18f);
+                Strike(.11f,116,26,.17f);
+            }
+            var clip=AudioClip.Create(joints?"Case latch":"Basket knock",samples.Length,1,rate,false);
+            clip.SetData(samples,0);
+            return clip;
+        }
+        internal void StorageFull(bool joints)
+        {
+            float now=Time.unscaledTime;
+            if(now<(joints?caseReady:crateReady))return;
+            if(joints)caseReady=now+.75f;
+            else crateReady=now+.75f;
+            _sfxSource.PlayOneShot(joints?caseFull:crateFull,joints?.76f:.85f);
+        }
+
         private void Awake()
         {
             Instance = this;
@@ -61,6 +111,7 @@ namespace SmokeYourHeartOut
             _music=MusicLayer("Porchlight",downbeat);
             _strings=MusicLayer("PorchlightStrings",downbeat);
             _duet=MusicLayer("PorchlightDuet",downbeat);
+            crateFull=StorageClip(false);caseFull=StorageClip(true);
             _harvestClip = CreateActionClip("Leaf Snip", ActionSound.Harvest);
             _rollClip = CreateActionClip("Paper Roll", ActionSound.Roll);
             _jointClip = CreateActionClip("Joint Draw", ActionSound.Joint);
@@ -74,6 +125,7 @@ namespace SmokeYourHeartOut
         {
             foreach (var system in new[] { _leafSystem, _smokeSystem, _smokeCoreSystem })
                 if (system) Destroy(system.GetComponent<ParticleSystemRenderer>().sharedMaterial);
+            Destroy(crateFull);Destroy(caseFull);
             if (_clipping) Destroy(_clipping);
             if (Instance==this) Instance=null;
         }

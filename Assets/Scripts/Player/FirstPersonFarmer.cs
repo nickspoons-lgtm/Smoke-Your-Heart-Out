@@ -346,7 +346,19 @@ namespace SmokeYourHeartOut
                 {
                     BeginHarvest(game);
                 }
-                else if (Input.GetKeyDown(KeyCode.E)) game.HUD.Toast("Harvest crate full. Roll some joints or upgrade storage.");
+                else if (Input.GetKeyDown(KeyCode.E))
+                {
+                    JuiceSystem.Instance.StorageFull(false);
+                    game.HUD.Toast("Harvest crate full. Roll some joints or upgrade storage.");
+                }
+                else if (Input.GetKey(KeyCode.R) && game.Data.joints+game.Data.goldenJoints>=game.JointCapacity)
+                {
+                    if(Input.GetKeyDown(KeyCode.R))
+                    {
+                        JuiceSystem.Instance.StorageFull(true);
+                        game.HUD.Toast("Joint case full. Smoke some or upgrade storage.");
+                    }
+                }
                 else if (Input.GetKey(KeyCode.R) && game.Roll()) _actionCooldown = _rollTotal;
                 else if(Input.GetMouseButton(1) || Input.GetMouseButton(0))
                 {

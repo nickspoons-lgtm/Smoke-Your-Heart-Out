@@ -219,6 +219,9 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 // Thin margins transmit more sunlight than the veins along the central rib.
                 float edge = smoothstep(.31,.5,abs(uv.x-.5));
                 float tissue = smoothstep(.03,.42,albedo.g);
+                // Catch the serrations of the selected leaf in warm light.
+                output.Emission += input.targeted * edge * (.18+.82*canopy)
+                    * float3(.39,.31,.055) * (1-smoothstep(1.3,3.2,dist));
                 float backlight = (.13+.87*sunlight) * canopy * (.28+.72*tissue);
                 output.Emission += float3(.52,.258,.009)*backlight*(.07+.91*edge);
                 output.Emission += float3(.016,.046,.006)*canopy*tissue;
