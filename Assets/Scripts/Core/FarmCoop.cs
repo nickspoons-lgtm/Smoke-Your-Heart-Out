@@ -34,7 +34,7 @@ namespace SmokeYourHeartOut
         ulong peer;
         string address="127.0.0.1", pin="", message="";
         bool connected,joining,closed,receiving,ending;
-        int offset,unreported,serial,received,pendingBud,pendingGold;
+        int offset,unreported,serial,received,pendingBud,pendingGold,pendingBonus;
         float nextPose,nextProfile,nextProgress;
         string map,lastProfile;
         Vector3 goal;
@@ -80,7 +80,7 @@ namespace SmokeYourHeartOut
             }
             net.NetworkConfig=new NetworkConfig {
                 NetworkTransport=transport,EnableSceneManagement=false,ConnectionApproval=true,
-                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=40,TickRate=20
+                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=41,TickRate=20
             };
             if(!Guest)net.ConnectionApprovalCallback=(req,res)=>{
                 bool self=req.ClientNetworkId==NetworkManager.ServerClientId;
@@ -117,7 +117,7 @@ namespace SmokeYourHeartOut
             {
                 cuts.Clear();
                 map=g.World.ExportHarvestState();
-                serial=offset=pendingBud=pendingGold=0;
+                serial=offset=pendingBud=pendingGold=pendingBonus=0;
                 g.HUD.Toast("Farmhand connected.");
             }
             else message="Loading the shared field...";
@@ -135,7 +135,7 @@ namespace SmokeYourHeartOut
                 map=null;
                 SavePartner();
                 partner=null;
-                pendingBud=pendingGold=0;
+                pendingBud=pendingGold=pendingBonus=0;
                 g.SaveNow();
                 g.HUD.Toast("Farmhand left. Progress saved.");
                 return;
@@ -153,7 +153,10 @@ namespace SmokeYourHeartOut
             partner.bud+=pendingBud;partner.goldenBud+=pendingGold;
             var entry=g.Data.partners.Find(slot=>slot.id==partnerId);
             if(entry==null){entry=new GameData.Partner{id=partnerId};g.Data.partners.Add(entry);}
+            int savedVibes=partner.vibes;
+            partner.vibes=(int)Math.Min(int.MaxValue,(long)savedVibes+pendingBonus);
             entry.profile=JsonUtility.ToJson(partner);
+            partner.vibes=savedVibes;
             partner.bud-=pendingBud;partner.goldenBud-=pendingGold;
         }
 
@@ -316,6 +319,8 @@ namespace SmokeYourHeartOut
                 case Op.Grant:
                     r.ReadValueSafe(out received);
                     r.ReadValueSafe(out int regular);r.ReadValueSafe(out int rare);r.ReadValueSafe(out Vector3 point);
+                    r.ReadValueSafe(out int bonus);
+                    g.CreditStrain(bonus);
                     Waiting=false;
                     if(courier>=0)
                     {
@@ -355,7 +360,7 @@ namespace SmokeYourHeartOut
                 if(state==null || state.harvestCrate<0 || state.harvestCrate>8 || state.bud<0 || state.vibes<0)return;
                 state.partners=null;state.harvestedField=null;
                 partner=state;
-                if(ack==serial)pendingBud=pendingGold=0;
+                if(ack==serial)pendingBud=pendingGold=pendingBonus=0;
                 if(amount>0 && amount<=100000)
                 {
                     if(amount>=GameData.Goal-g.Data.smoked)g.BeginRaid("Step away from the farm!");
@@ -373,8 +378,10 @@ namespace SmokeYourHeartOut
             if(!(origin.sqrMagnitude<1e9f && forward.sqrMagnitude<1.1f && radius>0 && radius<=(forward==Vector3.zero?26:GameManager.HarvestRange(tool)+GameManager.ReachBonus(5)) && limit>=1 && limit<=1500))return;
             int count=g.World.HarvestBatch(origin,radius,limit,out var pos,out int gold,forward,tool,sector);
             g.Data.harvested+=count;
+            int reward=g.World.HarvestBonus;
+            pendingBonus+=reward;
             pendingBud+=count-gold;pendingGold+=gold;serial++;
-            Send(Op.Grant,w=>{w.WriteValueSafe(serial);w.WriteValueSafe(count-gold);w.WriteValueSafe(gold);w.WriteValueSafe(pos);});
+            Send(Op.Grant,w=>{w.WriteValueSafe(serial);w.WriteValueSafe(count-gold);w.WriteValueSafe(gold);w.WriteValueSafe(pos);w.WriteValueSafe(reward);});
             g.Notify();
         }
 

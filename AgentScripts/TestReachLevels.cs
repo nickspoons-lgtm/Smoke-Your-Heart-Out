@@ -5,8 +5,8 @@ var g=GameManager.Instance;
 var d=g.Data;
 if(!g.Paused || g.Player.enabled)throw new System.Exception("Paused preview only");
 int savedTool=d.harvesting,savedReach=d.reach;
-float[] bases={5,5.25f,6,6.75f,7.5f,8.25f,9,12,17};
-float[] bonuses={0,1.5f,3.5f,6,9,13};
+float[] bases={6,6,6,6,6,6.5f,7,7.5f,8};
+float[] bonuses={0,.5f,1,1.5f,2,2.5f};
 int tested=0;
 try
 {

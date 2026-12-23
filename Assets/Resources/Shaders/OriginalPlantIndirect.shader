@@ -65,6 +65,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             float2 uv_MainTex;
             half plantHeight;
             half targeted;
+            half strain;
             float3 worldPos;
         };
 
@@ -74,6 +75,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             float3 worldOrigin = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
             float height = saturate(vertex.vertex.y / 1.65);
             output.plantHeight = height;
+            output.strain=FarmStrain(worldOrigin.xz);
             float2 delta=worldOrigin.xz-_CutFocus.xz;
             output.targeted=_CutFocus.w*(1-step(.01,dot(delta,delta)));
             float phase = _Time.y * 1.25 + worldOrigin.x * 0.19 + worldOrigin.z * 0.13;
@@ -189,6 +191,8 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 albedo.rgb=lerp(tissue,smallLeaf+float3(.17,.23,.047)*ridge,sideLeaf);
                 albedo.rgb=lerp(albedo.rgb,lerp(float3(1,.15,.016),float3(1,.73,.25),tip),filament);
             }
+            half strength=_PlantPart>1.5?.86:(_PlantPart>.5?.55*smoothstep(.28,.94,input.plantHeight):0);
+            albedo.rgb=StrainTint(albedo.rgb,input.strain,strength);
             half glint = _GoldMode * step(1.5, _PlantPart) *
                 (1 - smoothstep(3.0, 9.0, distance(input.worldPos, _WorldSpaceCameraPos)));
             float sparkle = pow(saturate(sin(dot(input.worldPos, float3(17.1, 31.7, 13.3)) * 4.0 + _Time.y * 3.2)), 18.0);

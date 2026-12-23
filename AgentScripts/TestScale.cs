@@ -9,7 +9,7 @@ try
         if(g.DeviceRequirement(type)!="")throw new System.Exception("Unexpected progress lock "+type);
     int invested=GameManager.PriceAt(UpgradeType.Combine,0);
     for(int i=0;i<GameManager.MaxLevel(UpgradeType.Tractor);i++)invested+=GameManager.PriceAt(UpgradeType.Tractor,i);
-    if(invested!=956000)throw new System.Exception("Tractor credit");
+    if(invested!=944000)throw new System.Exception("Tractor credit");
     d.harvestCrate=d.jointCase=d.autoRoller=d.lungs=d.rolling=d.bong=8;
     if(g.HarvestCapacity!=420000 || g.JointCapacity!=210000 || g.RollerCapacity!=420000)throw new System.Exception("Max storage");
     d.bud=420000;d.joints=d.goldenJoints=d.goldenBud=d.smoked=d.vibes=0;

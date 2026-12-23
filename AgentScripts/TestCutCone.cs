@@ -23,14 +23,14 @@ for(int reach=0;reach<=5;reach++)
     if(!g.HarvestNearest())throw new System.Exception("Miss at tier "+tier);
     int candidates=0;
     float arc=GameManager.SweepDegrees(tier)*.5f;
-    float width=(g.HandReach-GameManager.ReachBonus(reach))*Mathf.Sin(arc*Mathf.Deg2Rad);
+    float width=(g.HandReach-1f-GameManager.ReachBonus(reach))*Mathf.Sin(arc*Mathf.Deg2Rad);
     for(int j=-12;j<=12;j++)
     for(int k=-12;k<=12;k++)
     {
         int id=(row+j)*FarmWorld.PlantsPerRow+FarmWorld.PlantsPerRow/2+k;
         var delta=(Vector3)grid[id]-p.View.position;
         delta.y=0;
-        bool inside=delta.magnitude<=g.HandReach && Vector3.Angle(Vector3.forward,delta)<=arc && Mathf.Abs(delta.x)<=width;
+        bool inside=delta.magnitude<=g.HandReach && delta.z>0 && (Vector3.Angle(Vector3.forward,delta)<=arc || Mathf.Abs(delta.x)<=.68f) && Mathf.Abs(delta.x)<=width;
         if(inside)candidates++;
         if(!inside && g.World.IsHarvested(id))throw new System.Exception("Outside arc "+tier+" "+delta);
     }

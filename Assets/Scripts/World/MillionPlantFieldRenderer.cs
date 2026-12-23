@@ -134,6 +134,17 @@ namespace SmokeYourHeartOut
         const float CloseCanopyRadius=.41f;
         const float FarCanopyRadius=.18f;
 
+        // Keep a full cell diagonal at the handle end of the sweep, so both
+        // plants bordering a narrow gap are eligible even at arm's length.
+        static bool InSweep(float along,float distance,float cosine,float halfWidth)
+        {
+            if(along<=0)return false;
+            float lateral=distance-along*along;
+            const float gapRadiusSquared=(SpacingX*SpacingX+SpacingZ*SpacingZ)*.25f+.01f;
+            return lateral<=halfWidth*halfWidth &&
+                (lateral<=gapRadiusSquared || along*along>=distance*cosine*cosine);
+        }
+
         int CenteredPlant(Vector3 eye,Vector3 direction,float range,int tool)
         {
             direction.Normalize();
@@ -141,7 +152,7 @@ namespace SmokeYourHeartOut
             if(direction==Vector3.zero || direction.y>.65f)return -1;
             float halfAngle=GameManager.SweepDegrees(tool)*.5f*Mathf.Deg2Rad;
             float cosine=Mathf.Cos(halfAngle);
-            float halfWidth=GameManager.HarvestRange(tool)*Mathf.Sin(halfAngle);
+            float halfWidth=GameManager.SweepRadius(tool)*Mathf.Sin(halfAngle);
             float offset=(Columns-1)*.5f;
             int x0=Mathf.Max(0,Mathf.FloorToInt((eye.x-range)/SpacingX+offset));
             int x1=Mathf.Min(Columns-1,Mathf.CeilToInt((eye.x+range)/SpacingX+offset));
@@ -174,7 +185,7 @@ namespace SmokeYourHeartOut
                 // Give the closest plant straight ahead first refusal. If the
                 // row is patchy, still catch a nearby plant in front of us.
                 if(!centered && (tool==0 ? alignment<.55f :
-                    along*along<distance*cosine*cosine || lateral>halfWidth*halfWidth))continue;
+                    !InSweep(along,distance,cosine,halfWidth)))continue;
                 float score=centered?distance:frontBand+distance+4.5f*(1-alignment)+2*lateral;
                 if(score>=best)continue;
                 if(Physics.Linecast(eye,(Vector3)plant+Vector3.up*.86f,
@@ -185,10 +196,24 @@ namespace SmokeYourHeartOut
             return target;
         }
 
+        internal int HarvestBonus {get;private set;}
+        // Match the five-by-six plant patches in Canopy.cginc.
+        public static int StrainSeason(int smoked)=>smoked>=TotalPlants*85/100?4:
+            smoked>=TotalPlants*60/100?3:smoked>=TotalPlants*30/100?2:smoked>=TotalPlants/20?1:0;
+        public static int Strain(int index,int season)
+        {
+            if(index<0 || season==0 || IsGoldenIndex(index))return 0;
+            int x=index%Columns/5,z=index/Columns/6;
+            int patch=(x*7+z*13+x*z*3)%17;
+            return Mathf.Clamp(season-patch/6,0,3);
+        }
+
         internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward,int tool=0,int sector=0)
         {
             first = default;
             gold = 0;
+            HarvestBonus=0;
+            int season=StrainSeason(GameManager.Instance.Data.smoked);
             if (_plantData == null || _world == null || limit <= 0) return 0;
             _nearby.Clear();
             bool manual=forward!=Vector3.zero;
@@ -206,7 +231,7 @@ namespace SmokeYourHeartOut
             var axis=new Vector3(forward.x,0,forward.z).normalized;
             float halfAngle=GameManager.SweepDegrees(tool)*.5f*Mathf.Deg2Rad;
             float cosine=Mathf.Cos(halfAngle);
-            float halfWidth=GameManager.HarvestRange(tool)*Mathf.Sin(halfAngle);
+            float halfWidth=GameManager.SweepRadius(tool)*Mathf.Sin(halfAngle);
             if(sweep)
             {
                 if(forward.y>.65f)return 0;
@@ -237,7 +262,7 @@ namespace SmokeYourHeartOut
                     delta.y=0;
                     distance=delta.sqrMagnitude;
                     float along=Vector3.Dot(delta,axis);
-                    if(along<=0 || distance>radiusSquared || along*along<distance*cosine*cosine || distance-along*along>halfWidth*halfWidth)continue;
+                    if(distance>radiusSquared || !InSweep(along,distance,cosine,halfWidth))continue;
                     if(Physics.Linecast(position,plantPosition+Vector3.up*.86f,
                         Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     // With limited storage take the aimed plant, then favor
@@ -258,6 +283,7 @@ namespace SmokeYourHeartOut
                 if (i == 0) first = plant;
                 bool golden = IsGoldenIndex(index);
                 if (golden) gold++;
+                else HarvestBonus+=Strain(index,season);
                 _folds[_nextFold] = ((Vector3)plant,Time.time,golden);
                 _nextFold = (_nextFold+1)%_folds.Length;
                 _activeFolds = Mathf.Min(_activeFolds+1,_folds.Length);
@@ -294,7 +320,7 @@ namespace SmokeYourHeartOut
                     id=CenteredPlant(view.position,view.forward,g.HandReach,g.Data.harvesting);
             }
             Shader.SetGlobalVector(FocusRoot,id<0?Vector4.zero:_plantData[id]);
-            if(g && g.HUD)g.HUD.ShowCutFocus(id>=0);
+            if(g && g.HUD)g.HUD.ShowCutFocus(id>=0,Strain(id,StrainSeason(g.Data.smoked)));
         }
 
         private void LateUpdate()
@@ -302,6 +328,8 @@ namespace SmokeYourHeartOut
             if (_mesh == null || _visiblePlantBuffer == null) return;
             Camera camera = Camera.main;
             if (!camera) return;
+            Shader.SetGlobalVector("_StrainPatch",new Vector4(SpacingX,SpacingZ,(Columns-1)*.5f,FarmWorld.RowStart));
+            Shader.SetGlobalFloat("_StrainSeason",StrainSeason(GameManager.Instance.Data.smoked));
             PreviewCut();
             _canopy.Refresh(camera.transform.position,_mesh,_plantData,Columns,_startZ);
             Matrix4x4 viewProjection = camera.projectionMatrix * camera.worldToCameraMatrix;

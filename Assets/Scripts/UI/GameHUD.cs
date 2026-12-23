@@ -10,6 +10,30 @@ namespace SmokeYourHeartOut
         public bool ShopOpen => _shopRoot != null && _shopRoot.activeSelf;
         public bool PauseOpen => _pauseRoot != null && _pauseRoot.activeSelf;
 
+        Text sheriffLine;
+        internal void SheriffWarning(string message)
+        {
+            if(message==null)
+            {
+                if(sheriffLine)sheriffLine.transform.parent.gameObject.SetActive(false);
+                return;
+            }
+            if(!sheriffLine)
+            {
+                var panel=CreatePanel("County radio",_hudRoot.transform,Palette.WithAlpha(Palette.Ink,.94f),
+                    new(.245f,.685f),new(.755f,.793f),default,default).transform;
+                panel.gameObject.AddComponent<CanvasGroup>().blocksRaycasts=false;
+                CreateText("Call sign",panel,"COUNTY SHERIFF",21,Palette.Gold,TextAnchor.MiddleCenter,
+                    FontStyle.Bold,new(.02f,.58f),new(.98f,.98f));
+                sheriffLine=CreateText("Patrol warning",panel,"",28,Palette.Cream,TextAnchor.MiddleCenter,
+                    FontStyle.Normal,new(.02f,.05f),new(.98f,.63f));
+                sheriffLine.resizeTextForBestFit=true;
+                sheriffLine.resizeTextMinSize=15;
+                sheriffLine.resizeTextMaxSize=28;
+            }
+            sheriffLine.text=message;
+            sheriffLine.transform.parent.gameObject.SetActive(true);
+        }
         private Canvas _canvas;
         private FieldChart _chart;
         private Font _font;
@@ -53,9 +77,15 @@ namespace SmokeYourHeartOut
         }
         private GameObject _belt, _reticle;
         FieldIllustration sights;
-        internal void ShowCutFocus(bool active)
+        internal void ShowCutFocus(bool active,int strain=0)
         {
             if(sights)sights.Meter(0,1,active);
+            if(_workKeys)_workKeys.text=strain switch {
+                1=>"E   Tangelo    +1 vibe per cut",
+                2=>"E   Red Velvet    +2 vibes per cut",
+                3=>"E   Violet Haze    +3 vibes per cut",
+                _=>"E  Cut     Wheel  Tool     RMB  Use"
+            };
         }
         private readonly FieldIllustration[] _cycles = new FieldIllustration[4];
         private readonly FieldIllustration[] _meters = new FieldIllustration[4];
@@ -467,7 +497,7 @@ namespace SmokeYourHeartOut
             int station=game.DisplaySide;
             if(!driving && station>0)
             {
-                string action=station==8 && d.silo>0?$"   E  Collect   Shift E  Store   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}":station==2 && d.autoRoller>0?"     X   Load     Z   Collect":
+                string action=station==8 && d.silo>0?$"   E  Collect   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""):station==2 && d.autoRoller>0?"     X   Load     Z   Collect":
                     station==3 && d.press>0?"     E   Press bud":station==4 && d.truck>0 && truck.Near(game.Player.transform.position)?"     G   Drive":
                     "";
                 _driveHint.text="F    "+StationNames[station]+" catalog"+action;

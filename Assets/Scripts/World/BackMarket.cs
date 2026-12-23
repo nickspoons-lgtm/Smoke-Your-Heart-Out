@@ -5,7 +5,7 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class BackMarket : MonoBehaviour
     {
-        const int Price=24000;
+        const int Price=10_000;
         static readonly Vector3 Window=new(-36,0,-61.5f);
         public static bool Near(Vector3 p)=>p.z>=-62.6f && (p-Window).sqrMagnitude<10;
         readonly System.Collections.Generic.List<Object> owned=new();
@@ -117,9 +117,9 @@ namespace SmokeYourHeartOut
         }
         void OnDestroy(){foreach(var item in owned)if(item)Destroy(item);}
 
-        internal static int Capacity(GameData d)=>d.marketTier==0?420:840;
+        internal static int Capacity(GameData d)=>d.marketTier==0?420:d.marketTier>=3?1680:840;
         internal static int Available(GameData d)=>Mathf.Clamp(Capacity(d)-d.marketStock-d.marketDabs,0,d.marketReserve);
-        internal static int NextPrice(GameData d)=>!d.marketOwned?Price:d.marketTier==0?36000:d.marketTier==1?84000:0;
+        internal static int NextPrice(GameData d)=>!d.marketOwned?Price:d.marketTier==0?36000:d.marketTier==1?84000:d.marketTier==2?120000:d.marketTier==3?180000:0;
         public static string Hint(GameData d)=>d.marketOwned?"F   Cheefas Spot catalog":$"F   Cheefas Spot   /   {Price:N0} vibes";
         static bool CanUse(GameManager g)=>Near(g.Player.transform.position) && (!g.Paused || g.HUD.MarketOpen)
             && !g.RaidActive && g.Started && (!g.Coop || g.Coop.Ready);
@@ -127,7 +127,8 @@ namespace SmokeYourHeartOut
         {
             if(!CanUse(g))return;
             var d=g.Data;
-            if(d.marketOwned && d.marketTier>=2){g.HUD.Toast($"Cheefas Spot earned {d.marketEarnings:N0} vibes.");return;}
+            if(d.marketTier==2 && d.silo==0){g.HUD.Toast("Buy a silo bin first.");return;}
+            if(d.marketOwned && d.marketTier>=4){g.HUD.Toast($"Cheefas Spot earned {d.marketEarnings:N0} vibes.");return;}
             int cost=NextPrice(d);
             if(d.vibes<cost){g.HUD.Toast($"Need {cost-d.vibes:N0} more vibes.");return;}
             d.vibes-=cost;
@@ -139,7 +140,7 @@ namespace SmokeYourHeartOut
             else
             {
                 d.marketTier++;
-                g.HUD.Toast(d.marketTier==1?"Counter and reserve now hold 840 each.":"Automatic restocking installed.");
+                g.HUD.Toast(d.marketTier==1?"Counter and reserve now hold 840 each.":d.marketTier==2?"Automatic restocking installed.":d.marketTier==3?"Silo pipe connected.":"Inline press installed.");
             }
             g.Notify();
         }
@@ -152,11 +153,109 @@ namespace SmokeYourHeartOut
         }
         public static void Restock(GameManager g,bool dabs=false,int limit=int.MaxValue)
         {
-            if(!CanUse(g) || !g.Data.marketOwned)return;
+            if(!CanUse(g) || !g.Data.marketOwned || g.Data.marketTier>=2)return;
             int n=Transfer(g.Data,dabs,limit:limit);
             if(g.HUD.MarketOpen){g.Notify();return;}
             g.HUD.Toast(n>0?$"Stocked {n} {(dabs?"dabs":"bud")}":g.Data.marketStock+g.Data.marketDabs>=Capacity(g.Data)?"Counter full":"Reserve growing  •  7 bud/sec");
             g.Notify();
+        }
+        Transform pipeLine,inlinePress,platen;
+        void UpdatePipe(GameData d,float dt)
+        {
+            if(d.marketTier>=3 && !pipeLine)BuildPipe();
+            if(!pipeLine)return;
+            if(pipeLine.gameObject.activeSelf!=(d.marketTier>=3))pipeLine.gameObject.SetActive(d.marketTier>=3);
+            if(inlinePress.gameObject.activeSelf!=(d.marketTier>=4))inlinePress.gameObject.SetActive(d.marketTier>=4);
+            pressMotion=Mathf.Max(0,pressMotion-dt*1.15f);
+            platen.localPosition=Vector3.up*(1.56f-.39f*Mathf.Sin(pressMotion*Mathf.PI));
+        }
+
+        void BuildPipe()
+        {
+            pipeLine=Group(transform,"Silo to Cheefas Spot");
+            var run=Group(pipeLine,"Buried road crossing");
+            run.localPosition=new(-53.12f,0,0);
+            var iron=Keep(FarmWorld.Mat(new Color(.115f,.17f,.19f),.64f));
+            var green=Keep(FarmWorld.PbrMat(new Color(.14f,.54f,.44f),"equipment_enamel",.4f,.02f,new(3,1)));
+            var brass=Keep(FarmWorld.Mat(new Color(.96f,.51f,.11f),.68f));
+            var tubes=new FarmCraft();
+            var rims=new FarmCraft();
+            void Segment(Vector3 from,Vector3 to,Vector3 guide)=>tubes.Tube(2,t=>Vector3.Lerp(from,to,t),.203f,guide,24);
+            // Both asphalt edges (-38, -46) sit above the uninterrupted buried section.
+            Segment(new(0,.92f,-24),new(0,.92f,-35),Vector3.right);
+            Segment(new(0,.22f,-35.7f),new(0,-1.4f,-35.7f),Vector3.right);
+            Segment(new(0,-1.4f,-35.7f),new(0,-1.4f,-48.3f),Vector3.right);
+            Segment(new(0,-1.4f,-48.3f),new(0,.22f,-48.3f),Vector3.right);
+            for(int side=-1;side<=1;side+=2)
+            {
+                int sign=side;
+                float z=-42+7*sign;
+                tubes.Tube(18,t=>new(0,.22f+.7f*Mathf.Cos(t*1.5708f),z-sign*.7f*Mathf.Sin(t*1.5708f)),.203f,Vector3.right,24);
+                RoundedPart(run,"Ground sleeve",new(0,.065f,z-sign*.7f),new(.86f,.19f,.86f),iron);
+                PrimitivePart(run,PrimitiveType.Cylinder,"Brass seal",new(0,.185f,z-sign*.7f),new(.56f,.05f,.56f),brass);
+            }
+            Segment(new(0,.92f,-49),new(0,.92f,-60),Vector3.right);
+            tubes.Tube(18,t=>new(.8f-.8f*Mathf.Cos(t*1.5708f),.92f,-60-.8f*Mathf.Sin(t*1.5708f)),.203f,Vector3.up,24);
+            Segment(new(.8f,.92f,-60.8f),new(11.22f,.92f,-60.8f),Vector3.up);
+            void Support(Vector3 p,Vector3 axis)
+            {
+                RoundedPart(run,"Cast foot",p-Vector3.up*.85f,new(.58f,.145f,.58f),iron);
+                RoundedPart(run,"Pipe saddle",p-Vector3.up*.49f,new(.21f,.78f,.21f),iron);
+                rims.Tube(2,t=>p+axis*(t-.5f)*.14f,.269f,Vector3.up,24);
+                for(int i=0;i<6;i++)
+                {
+                    float a=i*Mathf.PI/3;
+                    Vector3 point=p+.235f*(Vector3.up*Mathf.Cos(a)+Vector3.Cross(axis,Vector3.up)*Mathf.Sin(a));
+                    PrimitivePart(run,PrimitiveType.Cylinder,"Stud",point,new(.048f,.098f,.048f),iron).localRotation=Quaternion.FromToRotation(Vector3.up,axis);
+                }
+            }
+            foreach(float z in new[]{-25,-28,-31,-34.8f,-49.2f,-52,-55,-58,-59.9f})
+                Support(new(0,.92f,z),Vector3.forward);
+            foreach(float x in new[]{1,3.9f,7.2f,10.7f})Support(new(x,.92f,-60.8f),Vector3.right);
+            FarmCraft.Mount(run,Remember(tubes.Bake("Enamel pipeline")),green,default);
+            FarmCraft.Mount(run,Remember(rims.Bake("Brass couplings")),brass,default);
+            BatchDisplay(run);
+            inlinePress=Group(pipeLine,"Inline press");
+            inlinePress.localPosition=new(-47.6f,0,-60.8f);
+            Block(inlinePress,"Anchor",new(0,.38f,0),new(2,.76f,1.35f),iron,true);
+            RoundedPart(inlinePress,"Die",new(0,.815f,0),new(1.48f,.18f,1.19f),brass);
+            RoundedPart(inlinePress,"Crown",new(0,2.3f,0),new(2,.57f,1.32f),green);
+            Letter(inlinePress,"CHEEFAS",new(0,2.3f,.68f),1.54f,Palette.Cream).transform.localRotation=Quaternion.Euler(0,180,0);
+            for(int a=-1;a<=1;a+=2)
+            for(int b=-1;b<=1;b+=2)
+            {
+                PrimitivePart(inlinePress,PrimitiveType.Cylinder,"Guide post",new(.83f*a,1.47f,.492f*b),new(.142f,.85f,.142f),brass);
+                PrimitivePart(inlinePress,PrimitiveType.Cylinder,"Cap nut",new(.83f*a,2.6f,.492f*b),new(.24f,.072f,.24f),iron);
+            }
+            platen=Group(inlinePress,"Hydraulic ram");
+            RoundedPart(platen,"Heated platen",default,new(1.42f,.19f,1.12f),iron);
+            PrimitivePart(platen,PrimitiveType.Cylinder,"Piston",new(0,.47f,0),new(.43f,.49f,.43f),brass);
+        }
+
+        float batchClock,pressMotion;
+        void TickSupply(GameData d,float dt)
+        {
+            d.marketGrowth+=dt*7;
+            int grown=(int)d.marketGrowth;
+            d.marketGrowth-=grown;
+            int baseSize=d.marketTier==0?420:840;
+            d.marketReserve=Mathf.Min(baseSize,d.marketReserve+grown);
+            // The original restocker can still fill its own shelves when the line runs dry.
+            if(d.marketTier>=2)Transfer(d,automatic:true,limit:Mathf.Max(0,baseSize-d.marketStock-d.marketDabs));
+            if(d.marketTier<3 || d.silo==0)return;
+            batchClock+=dt;
+            if(batchClock<1)return;
+            batchClock-=Mathf.Floor(batchClock);
+            int sent=Mathf.Min(42,Mathf.Min(d.siloBud,Available(d)));
+            if(sent<=0)return;
+            // Exchange regular harvest for equal pickup stock. Returns never feed back into the pipe.
+            d.siloBud-=sent;
+            d.exchangeBud+=sent;
+            d.marketReserve-=sent;
+            int pressed=d.marketTier==4?Mathf.Clamp((sent+d.marketStock-d.marketDabs+1)/2,0,sent):0;
+            d.marketStock+=sent-pressed;
+            d.marketDabs+=pressed;
+            if(pressed>0)pressMotion=1;
         }
         void Update()
         {
@@ -171,13 +270,10 @@ namespace SmokeYourHeartOut
             }
             if(!d.marketOwned)return;
             float dt=Time.deltaTime;
-            d.marketGrowth+=dt*7;
-            int grown=(int)d.marketGrowth;
-            d.marketGrowth-=grown;
-            d.marketReserve=Mathf.Min(Capacity(d),d.marketReserve+grown);
-            if(d.marketTier>=2)Transfer(d,automatic:true);
+            TickSupply(d,dt);
+            UpdatePipe(d,dt);
             Visit(g,dt);
-            int key=d.marketStock+1000*d.marketDabs+1000000*d.marketTier;
+            int key=d.marketStock+2000*d.marketDabs+4000000*d.marketTier;
             if(previous!=key)
             {
                 previous=key;

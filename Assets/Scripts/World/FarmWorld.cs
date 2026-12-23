@@ -157,6 +157,7 @@ namespace SmokeYourHeartOut
 
         public string ExportHarvestState() => _harvestBits == null ? string.Empty : System.Convert.ToBase64String(_harvestBits);
 
+        internal int HarvestBonus=>_millionField ? _millionField.HarvestBonus : 0;
         internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward,int tool=0,int sector=0)
         {
             if (_millionField != null) return _millionField.HarvestBatch(position, range, limit, out first, out gold, forward,tool,sector);

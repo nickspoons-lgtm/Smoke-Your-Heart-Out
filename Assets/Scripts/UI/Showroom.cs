@@ -34,7 +34,8 @@ namespace SmokeYourHeartOut
                 return type switch
                 {
                     UpgradeType.Lungs or UpgradeType.Rolling or UpgradeType.HarvestCrate or
-                    UpgradeType.JointCase or UpgradeType.Tolerance or UpgradeType.Tobacco or UpgradeType.Reach or UpgradeType.ClipperSpeed=>true,
+                    UpgradeType.JointCase or UpgradeType.Tolerance or UpgradeType.Tobacco or UpgradeType.Reach=>true,
+                    UpgradeType.ClipperSpeed=>game.Data.harvesting==0,
                     _=>false
                 };
             }
@@ -177,7 +178,7 @@ namespace SmokeYourHeartOut
                 5=>"3   /   Hold right mouse. Each concentrate earns 3 vibes.",
                 22=>"Space twice to jump. Hold from level 2. Recharge on ground for 1 s.",
                 20=>"Buy as many as you like. Silo upgrades improve every robot’s basket and cutter.",
-                21=>$"Stored   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}     E collect   /   Shift E store",
+                21=>$"Robot deliveries   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}     E collect"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""),
                 19=>"Works alongside your tractor on separate rows. Both fill your crate.",
                 6=>"Follows planted rows. Stops when your crate fills.",
                 12=>"G to drive your truck. E toggles the rear cutter.",

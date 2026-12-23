@@ -22,6 +22,7 @@ namespace SmokeYourHeartOut
         public int vibes;
         public bool eyeDrops, carrotRow;
         public int coffeeVisit, coffeeLoss;
+        public int lastPatrolHour;
         public int tobacco;
         public int clipperSpeed;
         public int tobaccoLevel, tobaccoStreak, tolerance;
@@ -43,6 +44,7 @@ namespace SmokeYourHeartOut
         public int tractor;
         public int combine,jetpack;
         public bool marketOwned;
+        public int exchangeBud;
         public int marketStock, marketDabs, marketReserve, marketTier;
         public float marketGrowth;
         public float customerWait;

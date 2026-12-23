@@ -22,7 +22,7 @@ var buttons=(Button[])g.HUD.GetType().GetField("_upgradeButtons",flags).GetValue
 var button=buttons.Last();
 if(!button.gameObject.activeInHierarchy || d.clipperSpeed!=0 || GameManager.MaxLevel(type)!=5)throw new System.Exception("Missing clipper");
 int rank=0;
-foreach(int price in new[]{20,100,600,3600,24000})
+foreach(int price in new[]{20,100,350,3600,24000})
 {
     if(g.UpgradeCost(type)!=price)throw new System.Exception("Price");
     d.vibes=price-1;
@@ -37,4 +37,13 @@ foreach(int price in new[]{20,100,600,3600,24000})
 d.vibes=50000;
 g.BuyUpgrade(type);
 if(button.gameObject.activeInHierarchy || d.vibes!=50000 || JsonUtility.FromJson<GameData>(JsonUtility.ToJson(d)).clipperSpeed!=5)throw new System.Exception("Cap or save");
+d.clipperSpeed=2;
+d.harvesting=1;
+g.HUD.SetShop(false);
+open(-36,-20.4f);
+g.BuyUpgrade(type);
+if(button.gameObject.activeInHierarchy || d.vibes!=50000 || d.clipperSpeed!=2)throw new System.Exception("Fork should retire clipper sales");
+d.harvesting=8;
+open(-36,-20.4f);
+if(button.gameObject.activeInHierarchy)throw new System.Exception("Chainsaw should retire clipper sales");
 new {rank,initial=GameManager.CutInterval(0,0),final=GameManager.CutInterval(0,rank)}

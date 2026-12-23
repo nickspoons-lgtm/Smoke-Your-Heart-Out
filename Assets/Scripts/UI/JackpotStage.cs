@@ -50,7 +50,7 @@ namespace SmokeYourHeartOut
                     "A deal with the devil? You made him throw in a free drink.",
                     "And finally, both your kneecaps. Take a bow if you can.",
                     "Sure, the jackpot will go straight to paying off your debts.",
-                    "But the vibes? You came for the rush of winning."
+                    "But who cares about the vibes"
                 };
                 for(float t=0;t<speech.Length*CaptionSeconds && !g.RaidActive;t+=Time.unscaledDeltaTime)
                 {

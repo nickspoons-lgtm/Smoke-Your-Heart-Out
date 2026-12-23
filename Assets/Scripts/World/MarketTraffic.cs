@@ -101,8 +101,9 @@ namespace SmokeYourHeartOut
                 {
                     paid=true;
                     int room=int.MaxValue-d.vibes;
-                    int dabs=Mathf.Min(105,d.marketDabs,room/8);
-                    int bud=Mathf.Min(210-dabs,d.marketStock,(room-8*dabs)/5);
+                    int order=210+Mathf.Clamp(d.marketStock+d.marketDabs-840,0,210);
+                    int dabs=Mathf.Min(order/2,d.marketDabs,room/8);
+                    int bud=Mathf.Min(order-dabs,d.marketStock,(room-8*dabs)/5);
                     int sold=bud+dabs;
                     int income=bud*5+dabs*8;
                     d.marketDabs-=dabs;d.marketStock-=bud;d.vibes+=income;d.marketEarnings+=income;

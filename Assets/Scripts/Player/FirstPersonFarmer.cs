@@ -88,7 +88,11 @@ namespace SmokeYourHeartOut
             if (_jointPaperMaterial) Destroy(_jointPaperMaterial);
             if (_goldJointMaterial) Destroy(_goldJointMaterial);
             if (_char) Destroy(_char.GetComponent<Renderer>().sharedMaterial);
-            if (_filter) Destroy(_filter.GetComponent<Renderer>().sharedMaterial);
+            if (_filter)
+            {
+                Destroy(_filter.GetComponent<MeshFilter>().sharedMesh);
+                Destroy(_filter.GetComponent<Renderer>().sharedMaterial);
+            }
         }
 
         private Transform _leftArm, _rightArm, _joint, _ember;
@@ -106,7 +110,6 @@ namespace SmokeYourHeartOut
         private Material _wrap;
         private Mesh _blunt;
         private MeshFilter _wrapper;
-        private Transform _seam;
         private MeshRenderer _jointRenderer;
         private Material _jointPaperMaterial, _goldJointMaterial;
         private int _drawPower;
@@ -331,11 +334,7 @@ namespace SmokeYourHeartOut
             {
                 if(game.DisplaySide==8 && Input.GetKey(KeyCode.E))
                 {
-                    if(Input.GetKeyDown(KeyCode.E))
-                    {
-                        if(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))SiloFleet.Store(game);
-                        else SiloFleet.Collect(game);
-                    }
+                    if(Input.GetKeyDown(KeyCode.E))SiloFleet.Collect(game);
                 }
                 else if((game.AtPress && Input.GetKey(KeyCode.E)) || (game.Data.portablePress && Input.GetKey(KeyCode.Alpha4)))
                 {
@@ -410,11 +409,24 @@ namespace SmokeYourHeartOut
                 new(.124f,.068f,.124f), ember);
             _char=PropPart(_joint, PrimitiveType.Cylinder, "Charred paper", new(0,.456f,0),
                 new(.126f,.019f,.126f), FarmWorld.Mat(new Color(.18f,.092f,.058f)));
-            var cardboard=FarmWorld.Mat(new Color32(197,157,106,255),0,Resources.Load<Texture2D>("Textures/Generated/LedgerPaper"));
-            _filter=PropPart(_joint, PrimitiveType.Cylinder, "Mouthpiece", new(0,-.449f,0),
-                new(.058f,.103f,.058f),cardboard);
-            _seam=PropPart(_joint, PrimitiveType.Cylinder, "Filter seam", new(0,-.346f,0),
-                new(.061f,.009f,.061f),cardboard);
+            // A continuous wrap with an open paper spiral and folded core at the lip.
+            var fold=new FarmCraft();
+            fold.Tube(80,t=>{
+                float a=t*8.8f;
+                float radius=.0244f-t*.0042f;
+                return new Vector3(Mathf.Cos(a)*radius,-.073f-.001f*t,Mathf.Sin(a)*radius);
+            },.00175f,Vector3.up,8);
+            Vector2[] pleats={new(-.018f,-.004f),new(-.01f,.014f),new(0,-.016f),new(.01f,.014f),new(.018f,-.004f)};
+            for(int k=1;k<pleats.Length;k++)
+            {
+                var from=pleats[k-1];var to=pleats[k];
+                fold.Tube(2,t=>{
+                    var xy=Vector2.Lerp(from,to,t);
+                    return new Vector3(xy.x,-.073f,xy.y);
+                },.00155f,Vector3.up,8);
+            }
+            _filter=MeshProp(_joint,fold.Bake("Folded paper spiral"),"Mouthpiece",new(0,-.449f,0),Vector3.one,
+                FarmWorld.Mat(new Color(.97f,.913f,.759f),0,Resources.Load<Texture2D>("Textures/Generated/LedgerPaper")));
             _tipSmoke = new GameObject("Ember wisp").AddComponent<LineRenderer>();
             _tipSmoke.transform.SetParent(_handsRoot, false);
             _tipSmoke.useWorldSpace = false;
@@ -474,7 +486,6 @@ namespace SmokeYourHeartOut
         {
             _tobaccoDraw=tobacco;
             _wrapper.sharedMesh=tobacco?_blunt:ProceduralArt.JointMesh;
-            _seam.gameObject.SetActive(!tobacco);
             _filter.gameObject.SetActive(!tobacco);
             _joint.localScale=tobacco?new Vector3(1.65f,1.32f,1.65f):new Vector3(1.35f,1.55f,1.35f);
             // Locate the mouthpiece in the pinch, independently of wrapper length.

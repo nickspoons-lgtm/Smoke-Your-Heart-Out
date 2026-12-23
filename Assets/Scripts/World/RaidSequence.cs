@@ -16,6 +16,65 @@ namespace SmokeYourHeartOut
             public AudioSource siren;
         }
 
+        internal sealed class HourlyPatrol
+        {
+            static readonly string[] Warnings={
+                "Nice place. Be a shame if we had to come back with paperwork.",
+                "Funny how the wind carries things. All the way to the station.",
+                "Enjoy your coffee. We can wait.",
+                "Leave the porch light on. Next time we might come inside."
+            };
+            PatrolVehicle car;
+            int hour;
+            float elapsed;
+            bool warned;
+            public bool Active=>car!=null && car.root.gameObject.activeSelf;
+            static readonly Vector3 Gate=new(55,0,-5.55f), Stop=new(6,0,-5.55f);
+            public void Begin(GameManager game,int visit)
+            {
+                End(game);
+                car??=CreatePatrolVehicle(game.World.transform,"County Sheriff Patrol",Gate,0,false);
+                hour=visit;
+                elapsed=0;
+                warned=false;
+                car.root.position=Gate;
+                car.root.gameObject.SetActive(true);
+                car.siren.spatialBlend=.65f;
+                car.siren.volume=0;
+                car.siren.Play();
+            }
+            public void Quiet()
+            {
+                if(Active)car.siren.volume=0;
+            }
+            public void Advance(GameManager game,float dt)
+            {
+                if(!Active)return;
+                elapsed+=dt;
+                if(elapsed>=18){End(game);return;}
+                float approach=Mathf.SmoothStep(0,1,elapsed/5f);
+                float reverse=Mathf.SmoothStep(0,1,(elapsed-12)/6f);
+                MoveVehicle(car,Vector3.Lerp(Gate,Stop,approach-reverse));
+                SetSirenLights(car,.5f+.5f*Mathf.Sin(elapsed*8));
+                car.siren.volume=.16f*Mathf.Clamp01(elapsed*3)*Mathf.Clamp01(3-elapsed);
+                if(!warned && elapsed>=4)
+                {
+                    warned=true;
+                    game.HUD.SheriffWarning(Warnings[hour-DayNightWeather.StartHour-1]);
+                    // Only mark a visit delivered once the player can read it.
+                    if(!game.Testing)game.Data.lastPatrolHour=hour;
+                }
+                if(elapsed>=12 && warned)game.HUD.SheriffWarning(null);
+            }
+            public void End(GameManager game)
+            {
+                if(!Active)return;
+                car.siren.Stop();
+                car.root.gameObject.SetActive(false);
+                game.HUD.SheriffWarning(null);
+            }
+        }
+
         public static IEnumerator Run(FarmWorld world)
         {
             GameManager game = GameManager.Instance;
@@ -64,7 +123,7 @@ namespace SmokeYourHeartOut
             lead.siren.Stop(); backup.siren.Stop(); game.FinishRaid();
         }
 
-        private static PatrolVehicle CreatePatrolVehicle(Transform parent, string label, Vector3 position, float colorOffset)
+        private static PatrolVehicle CreatePatrolVehicle(Transform parent, string label, Vector3 position, float colorOffset, bool sound=true)
         {
             Transform root = new GameObject(label).transform; root.SetParent(parent); root.position = position;
             Material navy = FarmWorld.Mat(Color.Lerp(Palette.Ink, Palette.PoliceBlue, .12f), .48f);
@@ -200,7 +259,7 @@ namespace SmokeYourHeartOut
             Light redLight = CreatePointLight(redBar, Palette.PoliceRed, colorOffset);
             Light blueLight = CreatePointLight(blueBar, Palette.PoliceBlue, colorOffset + .5f);
             AudioSource siren = root.gameObject.AddComponent<AudioSource>();
-            siren.clip = CreateSirenClip(); siren.loop = true; siren.volume = .34f; siren.spatialBlend = .32f; siren.minDistance = 8f; siren.maxDistance = 90f; siren.Play();
+            siren.clip = CreateSirenClip(); siren.loop = true; siren.volume = .34f; siren.spatialBlend = .32f; siren.minDistance = 8f; siren.maxDistance = 90f; siren.playOnAwake=false; if(sound)siren.Play();
             return new PatrolVehicle { root = root, redMaterial = red, blueMaterial = blue, redLight = redLight, blueLight = blueLight, wheels = wheels, siren = siren };
         }
 

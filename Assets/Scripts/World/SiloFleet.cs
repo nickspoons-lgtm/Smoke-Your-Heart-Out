@@ -12,20 +12,15 @@ namespace SmokeYourHeartOut
         public const float Speed=3.2f;
         static Vector3 Berth(int lane)=>Dock+new Vector3((lane%2==0?-1:1)*(1.85f+lane%4/2*1.75f),0,1.35f+lane/4*2.65f);
 
-        public static void Store(GameManager g)
-        {
-            var d=g.Data;
-            int count=GameManager.Transfer(ref d.bud,ref d.goldenBud,ref d.siloBud,ref d.siloGold,Capacity(d.silo)-d.Stored);
-            g.HUD.Toast(count>0?$"Stored {count:N0} bud":d.silo==0?"Press F to buy a silo bin.":
-                d.Stored>=Capacity(d.silo)?"Silo full.":"No loose bud to store.");
-            if(count>0)g.Notify();
-        }
-
         public static void Collect(GameManager g)
         {
             var d=g.Data;
             int count=GameManager.Transfer(ref d.siloBud,ref d.siloGold,ref d.bud,ref d.goldenBud,g.HarvestCapacity-d.bud-d.goldenBud);
-            g.HUD.Toast(count>0?$"Collected {count:N0} bud":d.silo==0?"Press F to buy a silo bin.":d.Stored==0?"Silo empty. Shift + E stores loose bud.":"Your crate is full.");
+            int pickup=Mathf.Min(d.exchangeBud,Mathf.Max(0,g.HarvestCapacity-d.bud-d.goldenBud));
+            d.exchangeBud-=pickup;
+            d.bud+=pickup;
+            count+=pickup;
+            g.HUD.Toast(count>0?$"Collected {count:N0} bud":d.silo==0?"Press F to buy a silo bin.":d.Stored+d.exchangeBud==0?"Silo empty. Robots deliver their harvest here.":"Your crate is full.");
             g.Notify();
         }
 
@@ -388,6 +383,7 @@ namespace SmokeYourHeartOut
                 else
                 {
                     int count=g.World.HarvestBatch(dest,reach,batch,out _,out int rare,Vector3.zero);
+                    g.CreditStrain(g.World.HarvestBonus);
                     d.harvested+=count;d.loads[i]+=count-rare;d.rareLoads[i]+=rare;
                     if(count>0)g.Notify();
                 }

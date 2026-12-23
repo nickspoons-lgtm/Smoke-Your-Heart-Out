@@ -1,5 +1,22 @@
 #ifndef SYHO_CANOPY
 #define SYHO_CANOPY
+float4 _StrainPatch;
+float _StrainSeason;
+half FarmStrain(float2 root)
+{
+    if(_StrainSeason<.5)return 0;
+    float2 cell=floor(root/_StrainPatch.xy+float2(_StrainPatch.z,-_StrainPatch.w/_StrainPatch.y)+.5);
+    float2 patchCell=floor(cell/float2(5,6));
+    float groupId=fmod(dot(patchCell,float2(7,13))+patchCell.x*patchCell.y*3,17.0);
+    return clamp(_StrainSeason-floor((groupId+.01)/6),0,3);
+}
+half3 StrainTint(half3 baseColor,half strain,half blend)
+{
+    if(strain<.5)return baseColor;
+    half3 pigment=strain<1.5?half3(1,.285,.028):strain<2.5?half3(.94,.046,.135):half3(.57,.085,.96);
+    half value=dot(baseColor,half3(.32,1.18,.32));
+    return lerp(baseColor,pigment*(value*1.18+.035),blend);
+}
 // Broad cloud shadows drift across the rows. Project along the low sun ray
 // so the light on a flower continues onto the earth behind its stem.
 float _FarmNight;

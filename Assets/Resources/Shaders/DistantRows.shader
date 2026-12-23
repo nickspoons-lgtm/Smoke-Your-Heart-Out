@@ -27,6 +27,7 @@ Shader "SmokeYourHeartOut/DistantRows"
                 float4 detail:TEXCOORD1;
                 float2 other:TEXCOORD3;
                 float3 world:TEXCOORD4;
+                half strain:TEXCOORD5;
                 UNITY_FOG_COORDS(2)
             };
             Output vert(uint vertex:SV_VertexID,uint tile:SV_InstanceID)
@@ -66,6 +67,7 @@ Shader "SmokeYourHeartOut/DistantRows"
                 o.other=(float2(next & 3u,next >> 2)+uv)*.25;
                 o.detail=float4(distanceXZ,0,frac(sector),elevation);
                 o.world=world;
+                o.strain=FarmStrain(root);
                 o.pos=UnityWorldToClipPos(world);
                 UNITY_TRANSFER_FOG(o,o.pos);
                 return o;
@@ -86,6 +88,7 @@ Shader "SmokeYourHeartOut/DistantRows"
                 // Filtered coverage is premultiplied against the transparent clear colour.
                 clip(sampleColor.a-lerp(.128,.062,smoothstep(35,165,i.detail.x)));
                 half3 rgb=sampleColor.rgb/max(sampleColor.a,.015);
+                rgb=StrainTint(rgb,i.strain,.43);
                 rgb*=half3(.94,1.01,1.02)*FieldLight(i.world,_FarmRain);
                 rgb*=1-.21*_FarmRain;
                 half4 result=half4(rgb,1);

@@ -11,7 +11,7 @@ d.vibes=1000000;d.reach=0;d.harvesting=0;
 g.HUD.GetType().GetMethod("RefreshShop",flags).Invoke(g.HUD,new object[]{g});
 var b=((UnityEngine.UI.Button[])g.HUD.GetType().GetField("_upgradeButtons",flags).GetValue(g.HUD))[18];
 if(aim(eye+UnityEngine.Vector3.forward*.8f,v,g.HandReach)!=1057)throw new System.Exception("Starter shears at 3.8 m");
-if(aim(eye,v,g.HandReach)!=1057 || g.HandReach!=5f || aim(eye-UnityEngine.Vector3.forward*2,v,g.HandReach)!=-1)throw new System.Exception("Base reach");
+if(aim(eye,v,g.HandReach)!=1057 || g.HandReach!=6f || aim(eye-UnityEngine.Vector3.forward*2,v,g.HandReach)!=-1)throw new System.Exception("Base reach");
 for(int i=1;i<=5;i++)
 {
     int cost=g.UpgradeCost(SmokeYourHeartOut.UpgradeType.Reach);
@@ -19,7 +19,7 @@ for(int i=1;i<=5;i++)
     b.onClick.Invoke();
     if(d.reach!=i || d.vibes!=before-cost)throw new System.Exception("Tier "+i);
 }
-if(g.HandReach!=7.5f || aim(eye,v,g.HandReach)!=1057)throw new System.Exception("Extended reach "+aim(eye,v,g.HandReach));
+if(g.HandReach!=8.5f || aim(eye,v,g.HandReach)!=1057)throw new System.Exception("Extended reach "+aim(eye,v,g.HandReach));
 if(aim(eye,UnityEngine.Vector3.up,g.HandReach)!=-1)throw new System.Exception("Sky");
 g.HUD.SetShop(false);g.SetPaused(true);
 var p=g.Player;p.GetComponent<UnityEngine.CharacterController>().enabled=false;

@@ -455,7 +455,7 @@ namespace SmokeYourHeartOut
                     Tube(63,50,69,50,2,Palette.Cream);
                     break;
                 case 0:
-                    Color leaf = _golden ? Honey : new Color32(239,198,139,255);
+                    Color leaf = _golden ? Honey : new Color32(224,210,177,255);
                     if (_rolling && _phase < .76f)
                     {
                         float fold = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.2f,.76f,_phase));
@@ -497,8 +497,13 @@ namespace SmokeYourHeartOut
                     Stroke(35,30,71,55,18,leaf);
                     Stroke(31,31,69,58,10,_golden ? Palette.Gold : Palette.Cream);
                     Stroke(37,37,66,57,4,Color.white);
-                    Stroke(15,17,24,23,13,new Color32(223,117,39,255));
-                    Stroke(12,19,22,26,4,Honey);
+                    Stroke(15,17,32,29,13,_golden ? Honey : Palette.Cream);
+                    Stroke(15,20,35,34,3,Color.white);
+                    Disc(14,17,6,Palette.Cream);
+                    Disc(14,17,4,Ink);
+                    Stroke(11,17,13,19,1.6f,Palette.Cream);
+                    Stroke(13,19,15,15,1.6f,Palette.Cream);
+                    Stroke(15,15,17,17,1.6f,Palette.Cream);
                     if (_rolling) break;
                     Disc(74,56,12,Ink); Disc(75,57,8,Rust);
                     Disc(77,60,4+4*_pulse,Honey);

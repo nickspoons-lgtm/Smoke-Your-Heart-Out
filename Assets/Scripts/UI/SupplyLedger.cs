@@ -363,7 +363,7 @@ namespace SmokeYourHeartOut
                 UpgradeType type=Product(i);
                 int max=supply?0:GameManager.MaxLevel(type);
                 int owned=IsVisitItem(i)?0:i==Ticket?game.Data.barnTickets:i==Packet?game.Data.tobacco:game.UpgradeLevel(type);
-                bool sold=(IsVisitItem(i) && (!game.CoffeePending || (i==Drops?game.Data.eyeDrops:game.Data.carrotRow))) || (!supply && owned>=max);
+                bool sold=(i==Clipper && game.Data.harvesting>0) || (IsVisitItem(i) && (!game.CoffeePending || (i==Drops?game.Data.eyeDrops:game.Data.carrotRow))) || (!supply && owned>=max);
                 if(sold && _inspected==i)InspectSupply(-1);
                 _entries[i].gameObject.SetActive(!sold);
                 if(sold)continue;

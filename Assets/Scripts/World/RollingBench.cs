@@ -83,8 +83,8 @@ namespace SmokeYourHeartOut
         {
             var first=Fitting("Finished joint",RestingPlace(0));
             Axis(-X*.174f,X*.194f,.014f,Paper,24,.026f);
-            Axis(-X*.222f,-X*.173f,.014f,Ivory,20);
-            Axis(-X*.184f,-X*.174f,.015f,Brass,20);
+            Axis(-X*.222f,-X*.173f,.013f,Paper,20,.014f);
+            Axis(-X*.223f,-X*.222f,.0095f,Dark,20);
             Axis(X*.193f,X*.207f,.026f,Paper,20,.006f);
             Axis(X*.207f,X*.22f,.006f,Ivory,10,.003f);
             Flush();

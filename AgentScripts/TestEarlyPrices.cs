@@ -18,7 +18,7 @@ System.Action<float,float> open=(x,z)=>{
 open(-36,-20.4f);
 var labels=Object.FindObjectsByType<Text>(FindObjectsSortMode.None).Select(t=>t.text).ToArray();
 if(!labels.Any(s=>s.Contains("Bacco tolerance")) || labels.Any(s=>s.Contains("packets in a row")))throw new System.Exception("Tolerance");
-d.vibes=280;
+d.vibes=196;
 foreach(var type in new[]{UpgradeType.Lungs,UpgradeType.Rolling})
 {
     for(int i=0;i<10;i++)

@@ -24,7 +24,7 @@ g.Player.transform.position=new Vector3(-36,.08f,-61);
 g.SetPaused(false);
 try
 {
-    d.vibes=24000;
+    d.vibes=10000;
     BackMarket.Use(g);
     check(0,0);
     BackMarket.Restock(g);
