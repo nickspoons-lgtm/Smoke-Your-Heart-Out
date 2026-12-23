@@ -2,11 +2,11 @@
 
 4,200,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
 
-[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.4/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.5/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.4/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.5/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to play solo, or use the co-op buttons. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -55,7 +55,7 @@ Walk inside the red barn. Approach the counter, face the open book and press F t
 - Hold **M** for the map and directions to the nearest uncut plant. Green shows standing crops. Tan shows cleared ground.
 
 - **WASD**, **mouse**, **Shift**, **Space** move, look, sprint and jump.
-- **1** selects joints. **2** selects a purchased bong. Hold **right mouse** to use the selected tool.
+- Scroll or press **1**, **2** or **3** to select joints, a purchased bong or a purchased rig. Hold either mouse button to use it. Hold **4** to use a purchased pocket press.
 - Buy the **Farm press** at the press table. Leave the barn, walk to the outside table to the right of the barn doors and hold **E** to press bud. Use **Q** with a purchased dab rig anywhere.
 - **T** uses a purchased speed boost. **Esc** closes the shop or pauses.
 
@@ -68,6 +68,14 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 [Art credits](Assets/ThirdParty/NOTICE.md) · [Farm assets](Assets/ThirdParty/PixelModernFarm/README.md) · [Glassware references](Docs/GlassReferences.md)
 
 ## Screenshots
+
+![Farm](screenshots/field.png)
+
+![Rows](screenshots/rows.png)
+
+![Rolling](screenshots/rolling.png)
+
+![Joint](screenshots/joint.png)
 
 ![Customers at Cheefas Spot](screenshots/customers.png)
 
@@ -91,7 +99,6 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 
 ![Shears focus](screenshots/closecut.png)
 
-![Farm](screenshots/field.png)
 
 ![Starter shears](screenshots/shears.png)
 

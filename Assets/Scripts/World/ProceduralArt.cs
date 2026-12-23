@@ -233,7 +233,8 @@ namespace SmokeYourHeartOut
                     Vector3 direction = new(Mathf.Sin(radians), slope, Mathf.Cos(radians));
                     Vector3 branchEnd = node + direction * (reach * (.59f+.08f*Mathf.Sin(phase)));
                     AddBranch(vertices, normals, uv, stemTriangles, node, branchEnd, .009f, .004f, 5);
-                    AddPalmLeaf(vertices, normals, uv, stemTriangles, leafTriangles, branchEnd, armYaw+10f*Mathf.Cos(phase), reach);
+                    AddPalmLeaf(vertices, normals, uv, stemTriangles, leafTriangles, branchEnd, armYaw+17f*Mathf.Cos(phase),
+                        reach*(1.05f+.055f*Mathf.Sin(phase*1.6f)), .23f*Mathf.Cos(phase*2.1f)+.033f*(level-3));
                     if (level >= 4) AddBudCluster(vertices, normals, uv, budTriangles, branchEnd + Vector3.up * .024f, (.044f + level * .005f)*(1+.17f*Mathf.Cos(phase)));
                 }
             }
@@ -349,13 +350,13 @@ namespace SmokeYourHeartOut
             return mesh;
         }
 
-        private static void AddPalmLeaf(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> stemTriangles, List<int> leafTriangles, Vector3 center, float yaw, float size)
+        private static void AddPalmLeaf(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> stemTriangles, List<int> leafTriangles, Vector3 center, float yaw, float size, float pitch=0)
         {
             for (int leaflet = -3; leaflet <= 3; leaflet++)
             {
-                float angle = (yaw + leaflet * 18f) * Mathf.Deg2Rad;
+                float angle = (yaw + leaflet * 20f) * Mathf.Deg2Rad;
                 float length = size * (1f - Mathf.Abs(leaflet) * .085f);
-                Vector3 forward = new(Mathf.Sin(angle), .15f + .18f * Mathf.Sin(yaw * Mathf.Deg2Rad) - Mathf.Abs(leaflet) * .052f, Mathf.Cos(angle));
+                Vector3 forward = new(Mathf.Sin(angle), .115f + pitch + .14f * Mathf.Sin(yaw * Mathf.Deg2Rad + leaflet*.45f) - Mathf.Abs(leaflet) * .061f, Mathf.Cos(angle));
                 Vector3 side = Vector3.Cross(Vector3.up, forward).normalized;
                 Vector3 root = center;
                 AddBotanicalLeaflet(v, n, uv, leafTriangles, root, forward, side, length, leaflet);
@@ -385,7 +386,7 @@ namespace SmokeYourHeartOut
                 float body = Mathf.Pow(Mathf.Max(0, Mathf.Sin(progress * Mathf.PI)), .86f)
                              * Mathf.Lerp(1.24f, .71f, progress);
                 float serration = segment % 2 == 0 ? .79f : 1.15f;
-                float halfWidth = Mathf.Max(.0006f, length * .081f * body * serration);
+                float halfWidth = Mathf.Max(.0006f, length * .098f * body * serration);
                 Vector3 mid = LeafPoint(root, forward, length, progress, leaflet);
                 Vector3 tangent = (LeafPoint(root, forward, length, Mathf.Min(1f, progress + .025f), leaflet) -
                                    LeafPoint(root, forward, length, Mathf.Max(0f, progress - .025f), leaflet)).normalized;
@@ -431,11 +432,11 @@ namespace SmokeYourHeartOut
                 float h=i/15f, theta=i*2.39996f+center.y*5;
                 Vector3 outwards=new(Mathf.Cos(theta),0,Mathf.Sin(theta));
                 Vector3 side=Vector3.Cross(Vector3.up,outwards);
-                float width=size*(.33f-.17f*h+.035f*Mathf.Sin(i*7.51f));
-                Vector3 root=center+Vector3.up*size*(h*1.93f-.95f)+outwards*size*(.27f-.16f*h);
-                Vector3 belly=root+outwards*size*(.48f-.28f*h)+Vector3.up*size*.24f;
-                Vector3 crown=belly+Vector3.up*size*(.44f-.19f*h)+side*width*.28f;
-                Vector3 point=crown+outwards*width*(.88f-.73f*h)+Vector3.up*width*.63f;
+                float width=size*(.41f-.20f*h+.047f*Mathf.Sin(i*7.51f));
+                Vector3 root=center+Vector3.up*size*(h*1.93f-.95f)+outwards*size*(.086f+.18f*Mathf.Sin(h*Mathf.PI));
+                Vector3 belly=root+outwards*size*(.52f-.24f*h)+Vector3.up*size*.24f;
+                Vector3 crown=belly+Vector3.up*size*(.40f-.18f*h)+side*width*.25f;
+                Vector3 point=crown+outwards*width*(.22f-.43f*h)+Vector3.up*width*.47f;
                 int k=v.Count;
                 // Reserve alternate V bands for the shader to select a different patch per calyx.
                 float band = 2 * (i + 1);
@@ -445,10 +446,10 @@ namespace SmokeYourHeartOut
                 }
                 Node(root,outwards-Vector3.up*.7f,.5f,0);
                 Node(belly-side*width,outwards-side,.06f,.36f);
-                Node(belly+outwards*width*.63f,outwards,.5f,.39f);
+                Node(belly+outwards*width*.76f,outwards,.5f,.39f);
                 Node(belly+side*width,outwards+side,.94f,.36f);
-                Node(crown-side*width*.64f,outwards-side*.72f+Vector3.up*.41f,.19f,.76f);
-                Node(crown+side*width*.64f,outwards+side*.72f+Vector3.up*.41f,.81f,.76f);
+                Node(crown-side*width*.79f,outwards-side*.72f+Vector3.up*.41f,.19f,.76f);
+                Node(crown+side*width*.79f,outwards+side*.72f+Vector3.up*.41f,.81f,.76f);
                 Node(point,outwards+Vector3.up*.86f,.5f,1);
                 void Face(int a,int b,int c) {t.Add(k+a); t.Add(k+b); t.Add(k+c);}
                 Face(0,1,2);Face(0,2,3);Face(1,4,2);Face(2,4,5);Face(2,5,3);Face(4,6,5);
@@ -465,28 +466,32 @@ namespace SmokeYourHeartOut
                     Node(belly,outwards,4.5f,0);
                     Face(11,7,8);Face(11,8,9);Face(7,10,8);Face(8,10,9);
                 }
-                k=v.Count-7;
-                // A pale tapered style curls out from the lip of each upper bract.
-                // The extra UV band lets all flowers share one draw call.
+                // Spend the hidden inner ring's triangles on the visible curled styles.
                 if (i%2==0 && size<.055f) continue;
-                Vector3 bend=point+(outwards*.75f+Vector3.up*.43f+side*.25f)*width;
-                Vector3 end=bend+width*(side*(.56f*Mathf.Cos(theta*4))+
-                    Vector3.up*(.48f+.53f*Mathf.Sin(theta*5))+outwards*.18f);
-                Vector3 edge=(side+Vector3.up*.42f)*width*.112f;
-                Node(point-edge,outwards,2,0);
-                Node(point+edge,outwards,3,0);
-                Node(bend-edge*.68f,outwards,2,.6f);
-                Node(bend+edge*.68f,outwards,3,.6f);
+                k=v.Count;
+                Vector3 start=Vector3.Lerp(crown,point,.64f);
+                Vector3 bend=point+(outwards*.74f+Vector3.up*.37f+side*.25f)*width;
+                Vector3 end=bend+width*(side*(.62f*Mathf.Cos(theta*4))+
+                    Vector3.up*(.56f+.56f*Mathf.Sin(theta*5))+outwards*.11f);
+                Vector3 edge=(side+Vector3.up*.36f)*width*.096f;
+                for(int j=0;j<3;j++)
+                {
+                    float u=j/3f;
+                    Vector3 curl=Vector3.Lerp(Vector3.Lerp(start,bend,u),Vector3.Lerp(bend,end,u),u);
+                    Vector3 span=edge*(1-.81f*u);
+                    Node(curl-span,outwards,2,u);
+                    Node(curl+span,outwards,3,u);
+                }
                 Node(end,outwards,2.5f,1);
-                Face(7,9,8);Face(8,9,10);Face(9,11,10);
+                Face(0,2,1);Face(1,2,3);Face(2,4,3);Face(3,4,5);Face(4,6,5);
             }
         }
 
         private static void AddBud(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 center, float size)
         {
-            const int sides = 7;
-            float[] heights = { -.64f, -.3f, .1f, .46f, .74f, .91f };
-            float[] radii = { .42f, .83f, 1f, .88f, .49f, .065f };
+            const int sides = 6;
+            float[] heights = { -.68f, -.32f, .17f, .58f, .91f };
+            float[] radii = { .065f, .83f, 1f, .76f, .055f };
             int start = v.Count;
             for (int ring = 0; ring < heights.Length; ring++)
             for (int side = 0; side < sides; side++)
@@ -495,7 +500,7 @@ namespace SmokeYourHeartOut
                 Vector3 radial = new(Mathf.Cos(angle), 0, Mathf.Sin(angle));
                 float lobe = .62f + .105f * Mathf.Sin(side * 2.6f + ring * 1.7f);
                 v.Add(center + radial * (radii[ring] * size * lobe) + Vector3.up * (heights[ring] * size * 1.44f));
-                n.Add((radial + Vector3.up * .18f).normalized);
+                n.Add((radial + Vector3.up * (heights[ring]*1.26f)).normalized);
                 uv.Add(new Vector2(side / (float)sides, ring / (float)(heights.Length - 1)));
             }
             for (int ring = 0; ring < heights.Length - 1; ring++)

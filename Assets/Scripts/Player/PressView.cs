@@ -252,7 +252,10 @@ namespace SmokeYourHeartOut
             var flower=FarmWorld.PbrMat(new Color(.87f,1,.63f),"plant_bud",0,.005f,Vector2.one);
             finishes.Add(flower);
             puck=Piece(Root,"Pressed flower",disc,flower,Vector3.zero,Vector3.one);
-            amber=Piece(Root,"Amber edge",disc,Finish(new Color(1,.63f,.025f),.17f),Vector3.zero,Vector3.one);
+            var resin=AmberFinish.Create(.44f);
+            var pool=AmberFinish.Pool();
+            batches.Add(pool);finishes.Add(resin);
+            amber=Piece(Root,"Amber edge",pool,resin,Vector3.zero,Vector3.one);
         }
 
         static float Load(float p) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,.46f,p));
@@ -284,7 +287,7 @@ namespace SmokeYourHeartOut
             puck.localPosition=Vector3.up*(Bed+h*.5f);
             puck.localScale=new(radius,h,radius);
             amber.localPosition=Vector3.up*(Bed+.005f);
-            amber.localScale=new(.166f*compression,.009f,.168f*compression);
+            amber.localScale=new(.342f*compression,.014f,.353f*compression);
             amber.gameObject.SetActive(compression>.01f);
             puck.gameObject.SetActive(working);
         }

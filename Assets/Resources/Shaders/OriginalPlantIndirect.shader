@@ -150,7 +150,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             {
                 float across = abs(uv.x-.5)*2;
                 float tissue = saturate(.26+albedo.g*.9);
-                float3 blade = lerp(float3(.009,.115,.062),float3(.18,.59,.018),smoothstep(.02,.98,uv.y));
+                float3 blade = lerp(float3(.009,.156,.054),float3(.216,.68,.029),smoothstep(.02,.98,uv.y));
                 albedo.rgb = blade*tissue + albedo.rgb*float3(.18,.32,.17);
                 // A raised midrib tapers into each tip. Fade small veins below pixel size.
                 float footprint = max(.001,fwidth(across));
@@ -161,7 +161,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                                    * (1-smoothstep(.08,.42,spacing));
                 float detail = 1-smoothstep(.07,.33,footprint);
                 float margin = smoothstep(.79,1,across);
-                albedo.rgb *= .69 + .29*across;
+                albedo.rgb *= .75 + .23*across;
                 albedo.rgb += float3(.235,.272,.064)*detail*(rib*(1-.58*uv.y)+lateralVein*.35*(1-across));
                 albedo.rgb += float3(.101,.133,.009)*margin*detail;
             }
@@ -183,11 +183,20 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 float curl=abs(uv.x-.56+.16*sin(uv.y*7.8+uv.x*2.3));
                 float hair=(1-smoothstep(.013,.041,curl))*smoothstep(.24,.52,uv.y)*(1-smoothstep(.76,.96,uv.y));
                 float3 green=lerp(float3(.017,.084,.053),float3(.37,.69,.094),tip);
-                float3 tissue=albedo.rgb*float3(.89,.97,.86)+green*.32;
+                // Recessed joins and a lit shoulder break up the repeated calyx texture.
+                float shoulder = sin(saturate(uv.y)*3.14159);
+                float wrap = saturate(1-abs(uv.x-.5)*1.95);
+                float3 tissue=albedo.rgb*float3(.64,.93,.78)+green*.35;
+                tissue *= lerp(.54,1.14,saturate(.48*shoulder+.59*wrap+.21*tip));
+                tissue += float3(.065,.094,.018)*shoulder*wrap;
                 tissue*=.83+.28*jitter.x*fine;
                 tissue=lerp(tissue,float3(.98,.32,.024),hair*.65);
                 tissue+=float3(.63,.62,.49)*crystal*fine*smoothstep(.25,.85,jitter.y);
                 float3 smallLeaf=lerp(float3(.012,.081,.037),float3(.112,.45,.068),tip);
+                float fold=abs(blade.x-.5)*2;
+                float vein=abs(frac(uv.y*5-fold*.57)-.5);
+                smallLeaf+=float3(.072,.104,.016)*(1-smoothstep(.03,.10,vein))*(1-fold)*fine*sideLeaf;
+                smallLeaf+=float3(.17,.22,.093)*crystal*fine*sideLeaf;
                 albedo.rgb=lerp(tissue,smallLeaf+float3(.17,.23,.047)*ridge,sideLeaf);
                 albedo.rgb=lerp(albedo.rgb,lerp(float3(1,.15,.016),float3(1,.73,.25),tip),filament);
             }
@@ -198,7 +207,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             float sparkle = pow(saturate(sin(dot(input.worldPos, float3(17.1, 31.7, 13.3)) * 4.0 + _Time.y * 3.2)), 18.0);
             float3 golden = lerp(float3(.38, .11, .012), float3(1.0, .72, .055), saturate(input.plantHeight * .78 + .18));
             albedo.rgb = lerp(albedo.rgb, golden * (.65 + .48 * albedo.g), glint);
-            float heightShade = lerp(.2, 1.04, smoothstep(.25, 1, input.plantHeight));
+            float heightShade = lerp(.29, 1.06, smoothstep(.16, .96, input.plantHeight));
             float3 shade = lerp(float3(.48,.79,1.42),float3(1,1,1),heightShade);
             output.Albedo = albedo.rgb * shade * heightShade * .6;
             output.Normal = UnpackScaleNormal(tex2D(_BumpMap, surfaceUV), _NormalStrength);
@@ -218,6 +227,13 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             float haze = smoothstep(2,26,dist);
             float3 skyFill = float3(.006,.023,.035)*(1-canopy);
             output.Emission += skyFill*(.28+heightShade*.36);
+            if (_PlantPart == 0)
+            {
+                float rib = .5+.5*cos(uv.x*31.4159);
+                float3 stalk = lerp(float3(.052,.119,.027),float3(.23,.39,.054),heightShade);
+                output.Albedo += stalk*(.46+.23*rib);
+                output.Emission += stalk*(.095+.05*rib);
+            }
             if (_PlantPart == 1)
             {
                 // Thin margins transmit more sunlight than the veins along the central rib.
@@ -228,7 +244,11 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                     * float3(.39,.31,.055) * (1-smoothstep(1.3,3.2,dist));
                 float backlight = (.13+.87*sunlight) * canopy * (.28+.72*tissue);
                 output.Emission += float3(.52,.258,.009)*backlight*(.07+.91*edge);
-                output.Emission += float3(.016,.046,.006)*canopy*tissue;
+                // Warm transmitted light along the blade, cool bounce in the lower whorls.
+                float through = (.27+.73*canopy)*(.38+.62*tissue);
+                output.Emission += float3(.027,.071,.005)*through;
+                output.Emission += float3(.094,.077,.002)*sunlight*through*uv.y;
+                output.Emission += float3(.003,.026,.012)*(1-canopy)*heightShade;
             }
             if (_PlantPart == 2)
             {
@@ -242,7 +262,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             output.Emission += (1-shadow)*canopy*float3(.037,.044,.001)*sunlight;
             output.Albedo *= 1-.29*haze;
             output.Emission += lerp(float3(.054,.042,.102),float3(.25,.102,.072),sunlight)*haze;
-            output.Emission+=filament*float3(.69,.21,.02);
+            output.Emission+=filament*lerp(float3(.24,.047,.006),float3(.57,.202,.026),uv.y);
             // The atlas camera is parked above the valley. Keep its copy neutral.
             half3 skyLight=input.worldPos.y>100 ? half3(1,1,1) : FieldLight(input.worldPos,_FarmRain);
             output.Albedo*=skyLight;

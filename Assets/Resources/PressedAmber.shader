@@ -1,0 +1,64 @@
+Shader "Farm/PressedAmber"
+{
+    Properties
+    {
+        _MainTex ("Resin", 2D) = "white" {}
+        _Heat ("Warmth", Range(0,1)) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" "Queue"="Geometry" }
+        Pass
+        {
+            Tags { "LightMode"="ForwardBase" }
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            #pragma multi_compile_fog
+            #include "UnityCG.cginc"
+            #include "Lighting.cginc"
+            sampler2D _MainTex;
+            half _Heat, _FarmNight;
+            struct V {
+                float4 pos:SV_POSITION;
+                float3 world:TEXCOORD0;
+                half3 normal:TEXCOORD1;
+                float2 uv:TEXCOORD2;
+                UNITY_FOG_COORDS(3)
+            };
+            V vert(appdata_base v)
+            {
+                V o;
+                o.pos=UnityObjectToClipPos(v.vertex);
+                o.world=mul(unity_ObjectToWorld,v.vertex).xyz;
+                o.normal=UnityObjectToWorldNormal(v.normal);
+                o.uv=v.texcoord.xy;
+                UNITY_TRANSFER_FOG(o,o.pos);
+                return o;
+            }
+            half4 frag(V i):SV_Target
+            {
+                float3 n=normalize(i.normal);
+                float3 eye=normalize(_WorldSpaceCameraPos-i.world);
+                float3 r=reflect(-eye,n);
+                half rim=pow(1-saturate(dot(n,eye)),3);
+                // Slight parallax between the outer skin and suspended bubbles.
+                half3 skin=tex2D(_MainTex,i.uv).rgb;
+                half3 core=tex2D(_MainTex,.82*i.uv+.09+.037*r.xy).rgb;
+                half density=saturate(.46*skin.r+.27*core.g+.16*skin.g);
+                half3 body=lerp(half3(.28,.033,.004),half3(1,.55,.048),density);
+                half3 sun=normalize(_WorldSpaceLightPos0.xyz);
+                half wrap=saturate(.58+.42*dot(n,sun));
+                half3 color=body*(.55+.47*wrap+.61*_Heat-.21*_FarmNight);
+                color+=half3(.86,.33,.027)*(.32*rim+.15*core.r+.18*_Heat);
+                half glint=pow(saturate(dot(r,sun)),64);
+                half strip=1-smoothstep(.02,.105,abs(r.y-.46+.14*r.x));
+                color+=half3(1,.89,.61)*(glint*.68+strip*(.18+.34*rim)+.26*skin.b);
+                UNITY_APPLY_FOG(i.fogCoord,color);
+                return half4(color,1);
+            }
+            ENDCG
+        }
+    }
+}

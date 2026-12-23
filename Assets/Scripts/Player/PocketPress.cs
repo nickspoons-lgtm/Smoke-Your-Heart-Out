@@ -67,7 +67,7 @@ namespace SmokeYourHeartOut
             Mount(hinge,plate,brass,new(.374f,.052f,0),new(1.018f,.37f,1.018f));
             Mount(Root,plate,brass,new(-.031f,-.048f,0),new(1.018f,.32f,1.018f));
             flower=Mount(Root,plate,leaf,new(-.031f,.045f,0),Vector3.one);
-            rosin=Mount(Root,plate,amber,new(-.031f,.009f,0),Vector3.one);
+            rosin=Mount(Root,Own(AmberFinish.Pool()),Own(AmberFinish.Create(.48f)),new(-.031f,.009f,0),Vector3.one);
             // A continuous lever from the hinge to a turned walnut grip.
             var spine=new FarmCraft();
             spine.Tube(28,t=>new(.02f+t*.835f,.103f+.148f*Mathf.Sin(t*2.05f),0),.04f,Vector3.forward,14);
@@ -125,7 +125,7 @@ namespace SmokeYourHeartOut
             flower.localPosition=new(-.031f,.004f+Mathf.Lerp(.048f,.008f,pressed),0);
             float size=.47f+.24f*pressed;
             flower.localScale=new(size,Mathf.Lerp(1.82f,.3f,pressed),size);
-            rosin.localScale=new(.85f*pressed,.18f,.81f*pressed);
+            rosin.localScale=new(.363f*pressed,.014f,.354f*pressed);
             rosin.gameObject.SetActive(pressed>.01f);
             for(int i=0;i<lamps.Length;i++)lamps[i].gameObject.SetActive(squeeze*6>i);
         }

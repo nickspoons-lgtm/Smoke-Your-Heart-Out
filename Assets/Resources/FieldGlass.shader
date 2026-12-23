@@ -93,7 +93,11 @@ Shader "SmokeYourHeartOut/Field Glass"
                     glass = lerp(environment*_Color.rgb,glass,.17+rim*.67);
                     glass *= 1-.65*darkLine;
                     glass += .48*glint+.48*streak+.34*fresnel+sun*half3(.95,.69,.41);
-                    opacity = .44;
+                    // Ground reflection across the inner wall keeps thin tubing legible in backlight.
+                    half wall = smoothstep(.055,.49,rim)*(1-smoothstep(.64,.98,rim));
+                    half3 ground = lerp(half3(.043,.103,.14),half3(.15,.084,.19),saturate((_Color.r-.74)*14));
+                    glass = lerp(glass,ground,wall*.78);
+                    opacity = .44+.31*wall;
                     if (_Style>.5)
                     {
                         float y=i.local.y;

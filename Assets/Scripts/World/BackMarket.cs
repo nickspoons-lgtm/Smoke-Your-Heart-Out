@@ -99,27 +99,47 @@ namespace SmokeYourHeartOut
             sellerHead=seller.Find("Head");
             seller.gameObject.SetActive(true);
             PrepareJars(brass,teal,red);
+            var stillLife=Group(open,"Counter hardware");
+            var occlusion=Keep(new Material(Resources.Load<Shader>("PaletteParticles")){
+                mainTexture=ProceduralArt.SoftParticleTexture, color=new Color(.09f,.034f,.021f,.76f),renderQueue=2987
+            });
             for(int i=0;i<fills.Length;i++)
             {
                 bool dab=i>=4;
-                float x=(i%4)*.507f+(dab?.48f:-2.64f);
+                float x=(i%4)*.566f+(dab?.075f:-2.66f);
                 var jar=Group(open,dab?"Dab jar":"Bud jar");
-                jar.localPosition=new(x,1.13f,-1.18f);
+                jar.localPosition=new(x,1.106f,-1.18f);
+                PrimitivePart(stillLife,PrimitiveType.Quad,"Contact",new(x,1.118f,-1.18f),new(.84f,.805f,1),occlusion).localRotation=Quaternion.Euler(90,0,0);
                 Vector3 size=new(.795f,.776f,.795f);
                 Shell(jar,Vector3.zero,size,dab);
                 fills[i]=Contents(jar,Vector3.zero,size,dab,i);
-                RoundedPart(jar,"Gilt border",new(0,.26f,-.251f),new(.412f,.206f,.033f),brass);
-                RoundedPart(jar,"Tag",new(0,.26f,-.267f),new(.385f,.184f,.036f),dab?red:teal);
-                Letter(jar,dab?"DABS":"BUD",new(0,.26f,-.29f),.31f,Palette.Cream);
+                FarmCraft.Mount(stillLife,foil,brass,jar.localPosition);
+                FarmCraft.Mount(stillLife,sleeve,dab?red:teal,jar.localPosition);
+                // Individual letters follow the curved front of the label.
+                string name=dab?"DABS":"BUD";
+                for(int c=0;c<name.Length;c++)
+                {
+                    float angle=(c-(name.Length-1)*.5f)*.285f;
+                    Vector3 at=new(.268f*Mathf.Sin(angle),.232f,-.268f*Mathf.Cos(angle));
+                    var glyph=Letter(jar,name[c].ToString(),at,.063f,Palette.Cream);
+                    glyph.transform.localRotation=Quaternion.Euler(0,-angle*Mathf.Rad2Deg,0);
+                }
             }
             for(int i=0;i<2;i++)
             {
-                float x=i==0?-1.57f:.8f;
-                RoundedPart(open,"Price card",new(x,2.09f,-.57f),new(2.15f,.43f,.08f),teal);
-                Letter(open,i==0?"BUD   5":"DABS   8",new(x,2.09f,-.623f),1.44f,Palette.Cream);
+                float x=i==0?-1.77f:1.23f;
+                RoundedPart(stillLife,"Price frame",new(x,2.09f,-.526f),new(1.902f,.453f,.073f),brass);
+                foreach(int side in new[]{-1,1})
+                {
+                    PrimitivePart(stillLife,PrimitiveType.Sphere,"Price stud",new(x+.807f*side,2.09f,-.62f),new(.061f,.061f,.032f),brass);
+                    RoundedPart(stillLife,"Bracket",new(x+.674f*side,2.413f,-.492f),new(.045f,.229f,.045f),brass);
+                }
+                RoundedPart(stillLife,"Price card",new(x,2.09f,-.57f),new(1.83f,.39f,.08f),teal);
+                Letter(open,i==0?"BUD   5":"DABS   8",new(x,2.09f,-.623f),1.19f,Palette.Cream);
             }
+            BatchDisplay(stillLife);
             var lamp=Group(open,"Counter light").gameObject.AddComponent<Light>();
-            lamp.transform.localPosition=new(0,2.32f,-1.69f);lamp.range=4;lamp.intensity=2.7f;lamp.color=new(1,.64f,.31f);
+            lamp.transform.localPosition=new(0,2.32f,-1.69f);lamp.range=4;lamp.intensity=1.95f;lamp.color=new(1,.64f,.31f);
             BuildRoad(wood,teal,cream,red,black,brass,glow);
             open.gameObject.SetActive(false);
         }

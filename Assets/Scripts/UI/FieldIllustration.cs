@@ -507,7 +507,15 @@ namespace SmokeYourHeartOut
                     if (_rolling) break;
                     Disc(74,56,12,Ink); Disc(75,57,8,Rust);
                     Disc(77,60,4+4*_pulse,Honey);
-                    Disc(89,74+7*_pulse,3,Palette.Gold);
+                    if (_phase >= 0)
+                    {
+                        for (int j=0;j<3;j++)
+                        {
+                            float drift=Mathf.Repeat(_phase*1.65f+j/3f,1);
+                            float x=77+7*Mathf.Sin(drift*5+_phase*4);
+                            Disc(x,63+31*drift,(3+5*drift)*_pulse,new Color(1,.94f,.8f,.95f*(1-drift)));
+                        }
+                    }
                     break;
                 case 1:
                     // Wide, flat beaker with a tall straight neck and angled socket.
@@ -601,7 +609,10 @@ namespace SmokeYourHeartOut
                     {
                         float orbit=_phase*4*Mathf.PI;
                         Disc(80+9*Mathf.Cos(orbit),35+9*Mathf.Sin(orbit),4,Color.white);
-                        Disc(14,63,5*_pulse,Honey);
+                        float heat=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.42f,_phase));
+                        float remain=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.43f,.88f,_phase));
+                        Stroke(14-5*heat,63,14+5*heat,63,(10-4*heat)*remain,Honey);
+                        Disc(31,44+21*Mathf.Repeat(_phase*3,1),3*_pulse,Color.white);
                     }
                     Stroke(43,31,46,36,4,Color.white);
                     break;

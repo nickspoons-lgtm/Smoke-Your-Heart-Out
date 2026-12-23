@@ -79,6 +79,8 @@ namespace SmokeYourHeartOut
             _saw?.Dispose();
             if (_tipSmoke != null) Destroy(_tipSmoke.sharedMaterial);
             if (_seaGlass) Destroy(_seaGlass);
+            if(_dabPool)Destroy(_dabPool);
+            if(_dabResin)Destroy(_dabResin);
             if (_violetGlass) Destroy(_violetGlass);
             if (_lagoon != null) Destroy(_lagoon);
             if (_orchid != null) Destroy(_orchid);
@@ -97,6 +99,9 @@ namespace SmokeYourHeartOut
 
         private Transform _leftArm, _rightArm, _joint, _ember;
         private Transform _bongProp, _bongBubbleA, _bongBubbleB, _bongBubbleC;
+        private Material _dabResin;
+        private Mesh _dabPool;
+        private Transform _concentrate;
         private Transform _rigProp, _rigBanger, _rigVapor, _rigCarbCap;
         private Vector3 _leftArmHome, _rightArmHome;
         private Transform _char, _filter;
@@ -599,7 +604,12 @@ namespace SmokeYourHeartOut
                 float sizzle = Mathf.Sin(p * Mathf.PI * 18f) * lift;
                 _violetGlass.SetFloat("_Draw",p);
                 TiltLiquid(_rigProp, _orchid, p, lift);
-                _rigBanger.localScale = Vector3.one * (1f + Mathf.Abs(sizzle)*.045f);
+                float melt=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.13f,.41f,p));
+                float spent=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.43f,.88f,p));
+                float poolWidth=(.079f+.029f*melt)*(1-.92f*spent);
+                _concentrate.localScale=new(poolWidth,(.043f-.024f*melt+.004f*sizzle)*(1-.9f*spent),poolWidth);
+                _concentrate.localPosition=new(0,-.073f+.5f*_concentrate.localScale.y,0);
+                _dabResin.SetFloat("_Heat",.17f+melt*(1-spent));
                 float vapor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((p - .25f) / .28f)) * lift;
                 _rigVapor.localScale = Vector3.one * (.46f + vapor*.48f + Mathf.Abs(sizzle)*.06f);
                 _rigVapor.localPosition = new Vector3(0, .115f + vapor*.042f, 0);
@@ -813,7 +823,8 @@ namespace SmokeYourHeartOut
             {
                 MeshProp(parent, StudioGlass.Rim,"Rolled trim",new Vector3(x,y,0),new Vector3(r,r*thickness,r),finish);
             }
-            Material hot = FarmWorld.Mat(Palette.Orange, .16f);
+            _dabResin=AmberFinish.Create(.18f);
+            _dabPool=AmberFinish.Pool();
 
             _pocketPress=new PocketPress(_handsRoot);
             _pocketPress.Root.localScale=Vector3.one*.382f;
@@ -863,7 +874,11 @@ namespace SmokeYourHeartOut
                 _returnBubbles[i] = PropPart(_rigProp,PrimitiveType.Sphere,"Return bubble",Vector3.zero,Vector3.one*.001f,bubble);
             MeshProp(_rigProp,StudioGlass.Inlet,"Quartz inlet",Vector3.zero,Vector3.one,glass);
             MeshProp(_rigProp,StudioGlass.Sleeve,"Ground joint",new(-.26f,.473f,0),new(1.06f,1.24f,1.06f),frost);
-            MeshProp(_rigProp,StudioGlass.Bridge,"Quartz elbow",Vector3.zero,Vector3.one,glass);
+            MeshProp(_rigProp,StudioGlass.Bridge,"Quartz elbow",Vector3.zero,Vector3.one,amethyst);
+            Rim(_rigProp,.537f,.041f,plum,-.26f,.65f);
+            Rim(_rigProp,.545f,.042f,gilt,-.26f,.32f);
+            Rim(_rigProp,.756f,.075f,gilt,-.489f,.19f);
+            Rim(_rigProp,.599f,.068f,amethyst,-.489f,.47f);
             MeshProp(_rigProp,StudioGlass.Foot,"Weighted base",new(0,-.054f,0),Vector3.one*.94f,amethyst);
             Rim(_rigProp,-.073f,.222f,glass,0,.38f);
             Rim(_rigProp,.202f,.146f,glass,0,.42f);
@@ -871,7 +886,7 @@ namespace SmokeYourHeartOut
             Rim(_rigProp,.657f,.12f,gilt,0,.18f);
             _orchid = Liquid(_rigProp,new Color(.42f,.48f,.87f),1);
             _rigBanger = MeshProp(_rigProp,StudioGlass.Bucket,"Quartz cup",new(-.489f,.68f,0),Vector3.one,glass);
-            PropPart(_rigBanger,PrimitiveType.Sphere,"Amber concentrate",new(0,-.062f,0),new(.103f,.024f,.103f),hot);
+            _concentrate=MeshProp(_rigBanger,_dabPool,"Amber concentrate",new(0,-.062f,0),new(.103f,.024f,.103f),_dabResin);
             var mist = TransparentPropMaterial(new Color(.85f,.78f,.92f),.26f,.02f);
             mist.renderQueue = 2985;
             _rigVapor = MeshProp(_rigProp,StudioGlass.Chamber,"Swirling vapor",Vector3.zero,Vector3.one,mist);

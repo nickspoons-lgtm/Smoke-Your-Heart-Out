@@ -6,7 +6,7 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class BackMarket
     {
-        Mesh jarShell,capMesh,sealMesh,stockFlower,stockResin,farContents;
+        Mesh foil,sleeve,jarShell,capMesh,sealMesh,stockFlower,stockResin,farContents;
         Material jarGlass,jarLid,jarBud,jarResin,leafSeal,honeySeal;
         Mesh Remember(Mesh mesh){owned.Add(mesh);return mesh;}
         void PrepareJars(Material brass,Material teal,Material red)
@@ -16,12 +16,19 @@ namespace SmokeYourHeartOut
             jarBud=Keep(new Material(GetComponent<FarmWorld>().FlowerFinish));
             jarBud.color=new Color(.51f,.81f,.34f);
             jarBud.SetFloat("_SwayStrength",0);
-            var resin=Resources.Load<Texture2D>("Textures/Generated/LedgerPaper");
-            jarResin=Keep(FarmWorld.Mat(new Color(.88f,.34f,.074f),.08f,resin,null,Vector2.one));
-            jarResin.SetFloat("_Glossiness",.61f);
-            jarResin.EnableKeyword("_EMISSION");
-            jarResin.SetTexture("_EmissionMap",resin);
-            jarResin.SetColor("_EmissionColor",new Color(.13f,.036f,.004f));
+            jarResin=Keep(AmberFinish.Create(.055f));
+            Mesh Band(string title,float angle,float bottom,float top,float radius)
+            {
+                var label=new FarmCraft();
+                label.Skin(32,2,(u,v)=>{
+                    float a=(u-.5f)*angle;
+                    float corner=SmoothStep(0,1,(Abs(u-.5f)-.42f)/.08f)*.016f;
+                    return new(radius*Sin(a),Lerp(bottom+corner,top-corner,v),-radius*Cos(a));
+                },true);
+                return Remember(label.Bake(title));
+            }
+            foil=Band("Foil margin",2.3f,.135f,.328f,.26f);
+            sleeve=Band("Bottle label",2.21f,.148f,.315f,.264f);
             jarShell=Remember(ProceduralArt.BuildLatheMesh("Blown glass",new Vector2[]{
                 new(0,.012f),new(.267f,.012f),new(.301f,.025f),new(.318f,.058f),new(.317f,.089f),
                 new(.309f,.113f),new(.309f,.71f),new(.307f,.755f),new(.293f,.794f),
@@ -57,10 +64,10 @@ namespace SmokeYourHeartOut
                 float phase=a*7.8f+layer;
                 var rotation=Quaternion.Euler(33*Sin(phase),a*Rad2Deg,48*Cos(phase*.71f));
                 Vector3 center=p+Vector3.up*(.028f*Sin(phase*1.73f));
-                pieces.Skin(9,6,(u,v)=>{
+                pieces.Skin(12,7,(u,v)=>{
                     float theta=u*2*PI;
-                    float scale=Pow(Max(0,Sin(v*PI)),.27f)*(.098f+.018f*Sin(3*theta+a)+.012f*Cos(5*theta-a));
-                    return center+rotation*new Vector3(scale*Cos(theta),(.102f+.03f*Cos(phase))*(v-.5f),scale*Sin(theta));
+                    float scale=Pow(Max(0,Sin(v*PI)),.27f)*(.104f+.012f*Sin(3*theta+a)+.011f*Cos(5*theta-a));
+                    return center+rotation*new Vector3(scale*Cos(theta),(.123f+.027f*Cos(phase))*(v-.5f),scale*Sin(theta));
                 },true);
             }
             farContents=Remember(ProceduralArt.BuildLatheMesh("Distant preserves",new Vector2[]{

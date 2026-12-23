@@ -20,10 +20,12 @@ namespace SmokeYourHeartOut
             var mesh=Remember(new Mesh{name="Press flower"});
             mesh.SetVertices(v);mesh.SetNormals(n);mesh.SetUVs(0,uv);mesh.SetTriangles(tri,0);mesh.RecalculateTangents();
             for(int i=0;i<flowers.Length;i++)flowers[i]=FarmCraft.Mount(inlinePress,mesh,jarBud,default);
-            var amber=Keep(new Material(jarResin));
-            amber.SetColor("_EmissionColor",new Color(1.7f,.49f,.025f));
-            puddle=PrimitivePart(inlinePress,PrimitiveType.Sphere,"Pressed resin",default,Vector3.one,amber);
-            stream=PrimitivePart(inlinePress,PrimitiveType.Cylinder,"Amber runoff",default,Vector3.one,amber);
+            var amber=Keep(AmberFinish.Create(.7f));
+            puddle=FarmCraft.Mount(inlinePress,Remember(AmberFinish.Pool()),amber,default);
+            var strand=ProceduralArt.BuildLatheMesh("Amber runoff",new Vector2[]{
+                new(0,-1),new(.48f,-.97f),new(.61f,-.85f),new(.57f,-.67f),new(.43f,-.5f),
+                new(.31f,-.28f),new(.32f,.24f),new(.43f,.67f),new(.66f,.91f),new(.77f,1),new(0,1)},24);
+            stream=FarmCraft.Mount(inlinePress,Remember(strand),amber,default);
         }
 
         // One cycle per delivery. All parts stay behind the inspection glass.
@@ -47,12 +49,12 @@ namespace SmokeYourHeartOut
             float flow=Ease(.52f,.74f),tail=Ease(.74f,.93f);
             float left=Mathf.Lerp(-.22f,.3f,tail),right=Mathf.Lerp(-.22f,.34f,flow);
             puddle.gameObject.SetActive(right>left && tail<1);
-            puddle.localPosition=new((left+right)/2,1.225f,.51f);
-            puddle.localScale=new(right-left,.051f,.18f);
+            puddle.localPosition=new((left+right)/2,1.225f,.526f);
+            puddle.localScale=new(right-left,.047f,.174f-.045f*tail);
             float head=Ease(.71f,.81f),end=Ease(.91f,.99f);
             stream.gameObject.SetActive(head>end);
-            stream.localPosition=new(.3f,1.226f-.05f*(head+end),.51f);
-            stream.localScale=new(.047f,.05f*(head-end),.047f);
+            stream.localPosition=new(.3f,1.226f-.05f*(head+end),.526f);
+            stream.localScale=new(.05f,.05f*(head-end),.05f);
         }
     }
 }
