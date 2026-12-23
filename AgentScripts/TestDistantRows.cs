@@ -25,6 +25,6 @@ for(int i=0;i<plants.Length;i++)
     if(present == g.World.IsHarvested(i) || present!=(plants[i].w>0)) throw new System.Exception("Mismatch at "+i);
     if(present)standing++;
 }
-if(standing+d.harvested!=42000000 || standing!=byTile || d.goldenBud!=1 || d.harvested<700)throw new System.Exception("Inventory mismatch");
+if(standing+d.harvested!=4200000 || standing!=byTile || d.goldenBud!=1 || d.harvested<700)throw new System.Exception("Inventory mismatch");
 g.Notify();
 new {standing,byTile,d.harvested,d.goldenBud}

@@ -1,5 +1,5 @@
 if(!UnityEditor.SessionState.GetBool("SYHO.PreviewOnly",false))throw new System.Exception("Preview only");
-if(SmokeYourHeartOut.GameData.Goal!=42000000)throw new System.Exception("Wrong field size");
+if(SmokeYourHeartOut.GameData.Goal!=4200000)throw new System.Exception("Wrong field size");
 var count=0;
 foreach(var label in new[]{"Twine bound rolls","Tandem hay wagon"})
 {

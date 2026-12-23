@@ -4,7 +4,7 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class GameManager
     {
-        public const int DropsPrice=45_000, CarrotPrice=90_000;
+        public const int DropsPrice=9_000, CarrotPrice=18_000;
         public enum Visit { Unscheduled, Expected, Passed, Grounded, Past }
         public Visit CoffeeState => (Visit)Data.coffeeVisit;
         public int EveningMinute => DayNightWeather.ClockMinutes(Data.smoked);

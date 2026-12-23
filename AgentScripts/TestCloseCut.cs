@@ -7,11 +7,11 @@ var field=Object.FindFirstObjectByType<MillionPlantFieldRenderer>();
 var grid=new MillionPlantFieldRenderer.PlantGrid(g.World);
 var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
 var method=field.GetType().GetMethod("AimPlant",flags);
-int id=6000*80+3057;
+int id=2000*80+1057;
 var root=(Vector3)grid[id];
 int attempts=0,correct=0;
 foreach(float z in new[]{.12f,.28f,.48f,.71f,.96f})
-foreach(float x in new[]{-.37f,-.28f,-.16f,0,.16f,.28f,.37f})
+foreach(float x in new[]{-.40f,-.37f,-.28f,-.16f,0,.16f,.28f,.37f,.40f})
 foreach(float pitch in new[]{0f,8f,24f,46f})
 {
     var eye=root+new Vector3(x,1.55f,-z);
@@ -26,7 +26,7 @@ foreach(float z in new[]{.03f,.15f,.3f})
 {
     var eye=root+new Vector3(.04f,1.55f,z);
     int hit=(int)method.Invoke(field,new object[]{eye,Vector3.forward,5f});
-    if(hit!=id+6000)throw new System.Exception("Target behind camera "+hit);
+    if(hit!=id+2000)throw new System.Exception("Target behind camera "+hit);
 }
 var p=g.Player;
 p.transform.position=root+new Vector3(.24f,1.55f,-.31f)-p.View.localPosition;
@@ -44,10 +44,10 @@ try
     }
     finally {g.SetPaused(true);}
     if(!g.HarvestNearest() || !g.World.IsHarvested(id))throw new System.Exception("Cut through foliage");
-    if(!g.HarvestNearest() || !g.World.IsHarvested(id+6000))throw new System.Exception("Next plant");
+    if(!g.HarvestNearest() || !g.World.IsHarvested(id+2000))throw new System.Exception("Next plant");
     p.transform.position=root+new Vector3(.08f,1.55f,2.04f)-p.View.localPosition;
     p.View.forward=Quaternion.Euler(82,0,0)*Vector3.forward;
-    if(!g.HarvestNearest() || !g.World.IsHarvested(id+12000))throw new System.Exception("Looking down");
+    if(!g.HarvestNearest() || !g.World.IsHarvested(id+4000))throw new System.Exception("Looking down");
 }
 finally {controller.enabled=false;}
 new {correct,attempts,g.Data.harvested}

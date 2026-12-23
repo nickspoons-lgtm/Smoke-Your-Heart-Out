@@ -175,6 +175,22 @@ namespace SmokeYourHeartOut
 
         void OnEnable(){last=transform.position;motion=step=0;}
 
+        internal void AcceptTrophy(float t,float lift,float walk)
+        {
+            float stride=Sin(t*8)*walk;
+            for(int i=0;i<2;i++)
+            {
+                float swing=(2*i-1)*stride;
+                hips[i].localRotation=Quaternion.Euler(27*swing,0,0);
+                knees[i].localRotation=Quaternion.Euler(18*Max(0,swing),0,0);
+                shoulders[i].localRotation=Quaternion.Euler(-20*swing-107*lift,0,(2*i-1)*(9+14*lift));
+                elbows[i].localRotation=Quaternion.Euler(-12-34*lift,0,0);
+                eyes[i].localScale=new(1,Max(.08f,Clamp01(Abs(Repeat(t,3.3f)-.6f)*14)),1);
+            }
+            head.localRotation=Quaternion.Euler(-13*lift+4*Sin(t*3),-18*lift+9*Sin(1.8f*t),-4*lift);
+            Grip.rotation=transform.rotation;
+        }
+
         void LateUpdate()
         {
             float dt=Time.deltaTime;

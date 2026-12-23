@@ -9,16 +9,16 @@ try
         if(g.DeviceRequirement(type)!="")throw new System.Exception("Unexpected progress lock "+type);
     int invested=GameManager.PriceAt(UpgradeType.Combine,0);
     for(int i=0;i<GameManager.MaxLevel(UpgradeType.Tractor);i++)invested+=GameManager.PriceAt(UpgradeType.Tractor,i);
-    if(invested!=8400000)throw new System.Exception("Tractor credit");
+    if(invested!=956000)throw new System.Exception("Tractor credit");
     d.harvestCrate=d.jointCase=d.autoRoller=d.lungs=d.rolling=d.bong=8;
-    if(g.HarvestCapacity!=4200000 || g.JointCapacity!=2100000 || g.RollerCapacity!=4200000)throw new System.Exception("Max storage");
-    d.bud=4200000;d.joints=d.goldenJoints=d.goldenBud=d.smoked=d.vibes=0;
+    if(g.HarvestCapacity!=420000 || g.JointCapacity!=210000 || g.RollerCapacity!=420000)throw new System.Exception("Max storage");
+    d.bud=420000;d.joints=d.goldenJoints=d.goldenBud=d.smoked=d.vibes=0;
     for(int i=0;i<500;i++)if(!g.Roll())throw new System.Exception("Roll "+i);
-    if(d.bud!=2100000 || d.joints!=2100000 || g.Roll())throw new System.Exception("Case");
+    if(d.bud!=210000 || d.joints!=210000 || g.Roll())throw new System.Exception("Case");
     d.goldenJoints=1;d.selectedSmokeTool=0;
     if(!g.Smoke() || d.vibes!=100000 || d.smoked!=1000 || d.goldenJoints!=0)throw new System.Exception("Rare payout");
-    if(!g.Smoke() || d.vibes!=102100 || d.smoked!=3100)throw new System.Exception("Regular payout");
-    if(GameManager.PriceAt(UpgradeType.Tractor,0)!=2100000)throw new System.Exception("Tractor");
+    if(!g.Smoke() || d.vibes!=100280 || d.smoked!=1280)throw new System.Exception("Regular payout");
+    if(GameManager.PriceAt(UpgradeType.Tractor,0)!=210000)throw new System.Exception("Tractor");
 }
 finally{UnityEngine.JsonUtility.FromJsonOverwrite(before,d);}
 int sum=0;

@@ -6,14 +6,14 @@ if(!g.Paused || g.Player.enabled || g.Data.harvested!=0)throw new System.Excepti
 var field=Object.FindFirstObjectByType<MillionPlantFieldRenderer>();
 var grid=new MillionPlantFieldRenderer.PlantGrid(g.World);
 var method=field.GetType().GetMethod("AimPlant",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
-int center=6000*60+3057;
-int side=center-6000*2-1;
+int center=2000*60+1057;
+int side=center-2000*2-1;
 var eye=(Vector3)grid[center]+new Vector3(-.13f,1.52f,-4);
 var view=new Vector3(0,-.17f,1).normalized;
 for(int r=-10;r<3;r++)
 for(int c=-7;c<=7;c++)
 {
-    int id=center+r*6000+c;
+    int id=center+r*2000+c;
     if(id!=center && id!=side)g.World.MarkHarvested(id);
 }
 System.Func<float,int> aim=range=>(int)method.Invoke(field,new object[]{eye,view,range});

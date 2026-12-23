@@ -31,11 +31,11 @@ foreach(var spec in new[]{("RollSeconds",0,10),("JointSeconds",0,10),("BongSecon
 }
 d.harvestCrate=d.jointCase=8;
 d.lungs=d.rolling=10;
-d.bud=48300;d.vibes=0;
+d.bud=4830;d.vibes=0;
 g.SelectSmokeTool(SmokeTool.Joint);
-if(!g.Roll() || d.joints!=16800 || !g.Smoke() || d.vibes!=16800)throw new System.Exception("Joints");
+if(!g.Roll() || d.joints!=1680 || !g.Smoke() || d.vibes!=1680)throw new System.Exception("Joints");
 g.SelectSmokeTool(SmokeTool.Bong);
-if(!g.Smoke() || d.bud!=21000 || d.vibes!=27300)throw new System.Exception("Bong");
+if(!g.Smoke() || d.bud!=2100 || d.vibes!=2730)throw new System.Exception("Bong");
 d.portablePress=true;
-if(!g.Press() || d.concentrate!=21000 || !g.Dab() || d.smoked!=48300 || d.vibes!=90300)throw new System.Exception("Rig");
+if(!g.Press() || d.concentrate!=2100 || !g.Dab() || d.smoked!=4830 || d.vibes!=9030)throw new System.Exception("Rig");
 new {d.jetpack,d.rolling,d.lungs,d.bong,d.press,d.rig,d.smoked,d.vibes}

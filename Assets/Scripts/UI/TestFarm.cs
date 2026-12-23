@@ -164,11 +164,12 @@ namespace SmokeYourHeartOut
                 Mathf.Min(GameData.Goal-1,(g.Data.smoked/(GameData.Goal/4)+1)*(GameData.Goal/4))));
             Option(13,"Sky   /   Full night",()=>Sky(DayNightWeather.FullNight));
             // This is an audio preview only. Keep the menu open for replays and never enter test-save mode.
-            var preview=CreateButton("Test thunder",t,"Test thunder",new(.045f,.165f),new(.952f,.234f),Ochre,Pine,26);
+            var preview=CreateButton("Test thunder",t,"Test thunder",new(.045f,.165f),new(.487f,.234f),Ochre,Pine,26);
             preview.onClick.AddListener(()=>g.GetComponent<DayNightWeather>().PreviewThunder());
+            Option(15,"Green jackpot ceremony",ShowJackpot,false);
             Option(16,"F8   /   Resume",()=>{},false);
             Option(17,"End test and reload",()=>g.EndTesting(),false);
-            CreateText("Hint",t,"F8 to reopen     /     Space skips a visit",21,Palette.Cream,TextAnchor.MiddleCenter,FontStyle.Normal,new(0,.007f),new(1,.082f));
+            CreateText("Hint",t,"F8 to reopen     /     Space skips a scene",21,Palette.Cream,TextAnchor.MiddleCenter,FontStyle.Normal,new(0,.007f),new(1,.082f));
         }
     }
 }

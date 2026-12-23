@@ -35,7 +35,7 @@ g.BuyUpgrade(UpgradeType.Bong);
 if(d.bong!=0 || d.vibes!=4199)throw new System.Exception("Underpayment");
 d.vibes++;
 g.BuyUpgrade(UpgradeType.Bong);
-if(d.bong!=1 || d.vibes!=0 || g.UpgradeCost(UpgradeType.Bong)!=12500)throw new System.Exception("Bong debit");
+if(d.bong!=1 || d.vibes!=0 || g.UpgradeCost(UpgradeType.Bong)!=8500)throw new System.Exception("Bong debit");
 g.HUD.SetShop(false);
 g.SetPaused(true);
 var lines=(string[])typeof(GameHUD).GetField("Rules",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static).GetValue(null);

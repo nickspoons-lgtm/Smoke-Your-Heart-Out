@@ -17,12 +17,12 @@ if(d.fleet!=0)throw new System.Exception("No bin");
 click("Main catalog");
 click("Buy display item");
 click("Accessories");
-d.vibes=12*210000;
+d.vibes=12*32000;
 g.Notify();
 for(int i=1;i<=12;i++)
 {
     click("Buy display item");
-    if(d.fleet!=i || d.silo!=1 || d.vibes!=(12-i)*210000)throw new System.Exception("Order "+i);
+    if(d.fleet!=i || d.silo!=1 || d.vibes!=(12-i)*32000)throw new System.Exception("Order "+i);
     d.loads[i-1]=i;
 }
 g.BuyUpgrade(UpgradeType.Fleet);

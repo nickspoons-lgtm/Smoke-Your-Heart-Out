@@ -25,7 +25,7 @@ namespace SmokeYourHeartOut
             level=Mathf.Clamp(level,1,GameManager.ForkLimit);
             if(current==level)return;
             current=level;
-            Span=.154f+.015f*(level-1);
+            Span=.132f+.008f*(level-1);
             var previous=filter.sharedMesh;
             filter.sharedMesh=new Smith().Forge(Span,level);
             if(previous)Object.Destroy(previous);

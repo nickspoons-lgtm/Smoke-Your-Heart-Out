@@ -182,8 +182,10 @@ namespace SmokeYourHeartOut
                 {
                     spinning=false;
                     if(RouletteTable.ColorIndex(result)==choice)JuiceSystem.Instance.Doorbell();
+                    bool jackpot=choice==2 && RouletteTable.ColorIndex(result)==2;
                     choice=-1;
                     RefreshRoulette();
+                    if(jackpot)ShowJackpot();
                 }
                 return;
             }

@@ -80,7 +80,7 @@ namespace SmokeYourHeartOut
             }
             net.NetworkConfig=new NetworkConfig {
                 NetworkTransport=transport,EnableSceneManagement=false,ConnectionApproval=true,
-                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=39,TickRate=20
+                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=40,TickRate=20
             };
             if(!Guest)net.ConnectionApprovalCallback=(req,res)=>{
                 bool self=req.ClientNetworkId==NetworkManager.ServerClientId;
@@ -286,7 +286,7 @@ namespace SmokeYourHeartOut
             }
             if(op==Op.Raid)
             {
-                if(Guest || g.Data.smoked>=GameData.Goal-100000)
+                if(Guest || g.Data.smoked>=GameData.Goal-10000)
                 {ending=true;g.BeginRaid("Step away from the farm!");}
                 return;
             }

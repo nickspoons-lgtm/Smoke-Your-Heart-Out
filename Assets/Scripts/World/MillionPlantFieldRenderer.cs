@@ -131,15 +131,17 @@ namespace SmokeYourHeartOut
             CenteredPlant(eye,direction,range,0);
 
         // Just under half the row spacing, so adjacent stalks stay distinct.
-        const float CloseCanopyRadius=.38f;
-        const float FarCanopyRadius=.14f;
+        const float CloseCanopyRadius=.41f;
+        const float FarCanopyRadius=.18f;
 
         int CenteredPlant(Vector3 eye,Vector3 direction,float range,int tool)
         {
             direction.Normalize();
             Vector3 axis=new Vector3(direction.x,0,direction.z).normalized;
             if(tool>0 && (axis==Vector3.zero || direction.y>.65f))return -1;
-            float cosine=Mathf.Cos(GameManager.SweepDegrees(tool)*.5f*Mathf.Deg2Rad);
+            float halfAngle=GameManager.SweepDegrees(tool)*.5f*Mathf.Deg2Rad;
+            float cosine=Mathf.Cos(halfAngle);
+            float halfWidth=GameManager.HarvestRange(tool)*Mathf.Sin(halfAngle);
             float offset=(Columns-1)*.5f;
             int x0=Mathf.Max(0,Mathf.FloorToInt((eye.x-range)/SpacingX+offset));
             int x1=Mathf.Min(Columns-1,Mathf.CeilToInt((eye.x+range)/SpacingX+offset));
@@ -163,7 +165,7 @@ namespace SmokeYourHeartOut
                 float distance=delta.sqrMagnitude;
                 if(distance>range*range)continue;
                 float along=Vector3.Dot(delta,axis);
-                if(tool>0 && (along<=0 || along*along<distance*cosine*cosine))continue;
+                if(tool>0 && (along<=0 || along*along<distance*cosine*cosine || distance-along*along>halfWidth*halfWidth))continue;
 
                 // Minimize projected distance to the crosshair along the standing
                 // plant, so holes in the foliage and wind never change the pick.
@@ -186,7 +188,8 @@ namespace SmokeYourHeartOut
                         delta.y=baseY+.86f;
                 }
                 float depth=Vector3.Dot(direction,delta);
-                if(depth<=0 || depth>range)continue;
+                // Reach is measured on the ground, independent of camera height or pitch.
+                if(depth<=0)continue;
                 float missSquared=(delta-direction*depth).sqrMagnitude;
                 if(radius>0)
                 {
@@ -212,6 +215,7 @@ namespace SmokeYourHeartOut
             _nearby.Clear();
             bool manual=forward!=Vector3.zero;
             bool sweep=manual && tool>0;
+            if(manual)limit=Mathf.Min(limit,GameManager.SweepLimit(tool));
             int target=manual?CenteredPlant(position,forward,range,tool):-1;
             if(manual && !sweep)
             {
@@ -222,7 +226,9 @@ namespace SmokeYourHeartOut
             // Project the swing onto the rows. Looking down does not narrow
             // the arc or make a gap under the crosshair cancel the swing.
             var axis=new Vector3(forward.x,0,forward.z).normalized;
-            float cosine=Mathf.Cos(GameManager.SweepDegrees(tool)*.5f*Mathf.Deg2Rad);
+            float halfAngle=GameManager.SweepDegrees(tool)*.5f*Mathf.Deg2Rad;
+            float cosine=Mathf.Cos(halfAngle);
+            float halfWidth=GameManager.HarvestRange(tool)*Mathf.Sin(halfAngle);
             if(sweep && (axis==Vector3.zero || forward.y>.65f))return 0;
             int centerRow = Mathf.RoundToInt((position.z - _startZ) / SpacingZ);
             int centerColumn = Mathf.RoundToInt(position.x / SpacingX + (Columns - 1) * .5f);
@@ -246,7 +252,7 @@ namespace SmokeYourHeartOut
                     delta.y=0;
                     distance=delta.sqrMagnitude;
                     float along=Vector3.Dot(delta,axis);
-                    if(along<=0 || distance>radiusSquared || along*along<distance*cosine*cosine)continue;
+                    if(along<=0 || distance>radiusSquared || along*along<distance*cosine*cosine || distance-along*along>halfWidth*halfWidth)continue;
                     if(Physics.Linecast(position,plantPosition+Vector3.up*.86f,
                         Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     // With limited storage take the aimed plant, then favor

@@ -158,20 +158,24 @@ namespace SmokeYourHeartOut
         // Index zero is starter gear (or locked). Keep purchase levels stable across saves.
         internal static int CrateSize(int level) => level switch { 0=>3, 1=>16, 2=>36, 3=>128, 4=>512, 5=>2048, 6=>10500, 7=>70000, _=>GameData.Goal/10 };
         internal static int CaseSize(int level) => level==0?3:CrateSize(level) / 2;
-        // The largest sweep covers under 1,100 plants at the current row spacing.
-        internal const int SweepLimit=1500;
+        // Reach extends the leading edge. Only a tool upgrade can change
+        // the width or plant budget of a swing.
+        public static int SweepLimit(int tier)=>tier switch
+        {
+            1=>3,2=>5,3=>7,4=>9,5=>12,6=>16,7=>22,8=>28,_=>1
+        };
         public static int SweepDegrees(int tier)=>tier switch
         {
-            1=>42, 2=>50, 3=>58, 4=>66, 5=>74, 6=>88, 7=>102, 8=>116, _=>0
+            1=>30,2=>34,3=>38,4=>42,5=>48,6=>54,7=>60,8=>66,_=>0
         };
-        public static float ReachBonus(int level)=>level switch {0=>0,1=>1.5f,2=>3.5f,3=>6,4=>9,_=>13};
+        public static float ReachBonus(int level)=>level switch {0=>0,1=>.5f,2=>1,3=>1.5f,4=>2,_=>2.5f};
         public float HandReach=>HarvestRange(Data.harvesting)+ReachBonus(Data.reach);
-        internal static float HarvestRange(int level) => level==0 ? 5f : level >= 8 ? 17 : level == 7 ? 12 : 4.5f + level * .75f;
-        internal static float TractorRange(int level) => level>6 ? 14+3*(level-6) : level >= 6 ? 14 : level == 5 ? 10 : 4 + level;
-        internal static int RollBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>10, 4=>24, 5=>64, 6=>256, 7=>1024, 8=>4200, 9=>8400, _=>16800 };
-        internal static int LungBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>8, 4=>18, 5=>48, 6=>168, 7=>560, 8=>2100, 9=>6300, _=>16800 };
-        internal static int BongBatch(int level) => level switch { 0=>0, 1=>3, 2=>6, 3=>12, 4=>24, 5=>60, 6=>210, 7=>700, 8=>2625, 9=>5250, _=>10500 };
-        internal static int PressBatch(int level) => level switch { 0=>0, 1=>8, 2=>20, 3=>56, 4=>210, 5=>840, 6=>4200, 7=>10500, _=>21000 };
+        internal static float HarvestRange(int level)=>level<=4?5f:5f+(level-4)*.5f;
+        internal static float TractorRange(int level)=>level<=6?3+.75f*level:8+(level-7);
+        internal static int RollBatch(int level) => level switch {0=>1,1=>2,2=>4,3=>8,4=>16,5=>36,6=>84,7=>210,8=>420,9=>840,_=>1680};
+        internal static int LungBatch(int level) => level switch {0=>1,1=>2,2=>4,3=>8,4=>16,5=>32,6=>64,7=>140,8=>280,9=>630,_=>1680};
+        internal static int BongBatch(int level) => level switch {0=>0,1=>3,2=>6,3=>12,4=>20,5=>36,6=>72,7=>140,8=>280,9=>525,_=>1050};
+        internal static int PressBatch(int level) => level switch {0=>0,1=>8,2=>16,3=>32,4=>72,5=>168,6=>420,7=>1050,_=>2100};
         internal static int DabBatch(int level) => PressBatch(level);
 
         // Timings are shared by input, hand animations and the equipment catalogs.
@@ -180,7 +184,7 @@ namespace SmokeYourHeartOut
         internal static float BongSeconds(int level)=>Mathf.Max(.12f,1.08f*Mathf.Pow(.78f,level-1));
         internal static float RigSeconds(int level)=>Mathf.Max(.14f,.7f*Mathf.Pow(.8f,level-1));
         internal static float HarvestSeconds(int level)=>Mathf.Max(.12f,.76f*Mathf.Pow(.79f,level));
-        internal static int TractorBatch(int level) => level switch { 0=>0, 1=>48, 2=>80, 3=>120, 4=>180, 5=>256, 6=>384, 7=>560, 8=>780, 9=>1080, _=>1500 };
+        internal static int TractorBatch(int level) => level switch { 0=>0, 1=>20, 2=>28, 3=>38, 4=>50, 5=>64, 6=>80, 7=>100, 8=>125, 9=>155, _=>190 };
         internal static float TractorInterval(int level) => level>6 ? .20f-.025f*(level-6) : Mathf.Max(.20f, .68f - level * .08f);
 
         internal int Gather(Vector3 origin, float range, int limit, out Vector3 first, out int gold)
@@ -210,7 +214,7 @@ namespace SmokeYourHeartOut
         public bool HarvestNearest()
         {
             if (Data.bud + Data.goldenBud >= HarvestCapacity) { HUD.Toast("Crate full. Roll, smoke or upgrade storage."); return false; }
-            int count = GatherFacing(Player.View.position, HandReach, Data.harvesting==0?1:SweepLimit, out var pos, out int gold, Player.View.forward);
+            int count = GatherFacing(Player.View.position, HandReach, SweepLimit(Data.harvesting), out var pos, out int gold, Player.View.forward);
             if (count == 0) { if(FarmCoop.Guest)return Coop && Coop.Waiting; HUD.Toast($"Aim at a plant within {HandReach:0.#} m."); return false; }
             bool saw=Data.harvesting>ForkLimit;
             JuiceSystem.Instance.PlayHarvest(saw);
@@ -221,7 +225,7 @@ namespace SmokeYourHeartOut
         }
 
         public const int ForkLimit=4;
-        public static int AutoBatch(int level)=>level switch {0=>0,1=>1,2=>2,3=>6,4=>16,5=>48,6=>210,7=>840,_=>4200};
+        public static int AutoBatch(int level)=>level switch {0=>0,1=>1,2=>2,3=>6,4=>12,5=>24,6=>60,7=>168,_=>420};
         public static float AutoInterval(int level)=>level switch {1=>6,2=>4,3=>2.5f,4=>1.6f,5=>1.2f,6=>.85f,7=>.55f,_=>.36f};
         public float AutoProgress { get; private set; }
         public int LastAutoBatch { get; private set; }
@@ -484,26 +488,26 @@ namespace SmokeYourHeartOut
         // One entry per purchasable rank. Rank zero buys the device or first upgrade.
         static readonly System.Collections.Generic.Dictionary<UpgradeType,int[]> Prices = new()
         {
-            [UpgradeType.Lungs] = new[] { 8, 32, 120, 480, 1_950, 7_800, 24_000, 72_000, 180_000, 420_000 },
-            [UpgradeType.Rolling] = new[] { 6, 24, 90, 360, 1_500, 6_000, 18_000, 54_000, 135_000, 315_000 },
-            [UpgradeType.Harvesting] = new[] { 500, 3_600, 13_000, 46_000, 150_000, 480_000, 1_440_000, 4_320_000 },
-            [UpgradeType.Bong] = new[] { 4_200, 12_500, 37_500, 95_000, 210_000, 420_000, 650_000, 1_000_000, 1_550_000, 2_400_000 },
-            [UpgradeType.Press] = new[] { 18_000, 54_000, 162_000, 405_000, 630_000, 980_000, 1_540_000, 2_450_000 },
-            [UpgradeType.Rig] = new[] { 24_000, 72_000, 180_000, 450_000, 720_000, 1_120_000, 1_750_000, 2_800_000 },
-            [UpgradeType.Tractor] = new[] { 2_100_000, 240_000, 400_000, 640_000, 960_000, 1_500_000 },
-            [UpgradeType.HarvestCrate] = new[] { 12, 90, 480, 2_700, 18_000, 180_000, 540_000, 1_620_000 },
-            [UpgradeType.JointCase] = new[] { 18, 105, 540, 3_000, 15_000, 150_000, 450_000, 1_350_000 },
-            [UpgradeType.Tolerance] = new[] { 6_000, 60_000, 600_000 },
-            [UpgradeType.Tobacco] = new[] { 3_600, 36_000, 300_000 },
-            [UpgradeType.Truck] = new[] { 960_000, 1_650_000, 2_100_000, 3_100_000 },
-            [UpgradeType.AutoRoller] = new[] { 1_200, 24_000, 72_000, 180_000, 360_000, 720_000, 1_440_000, 2_880_000 },
-            [UpgradeType.Traction] = new[] { 18_000, 65_000, 240_000, 850_000 },
-            [UpgradeType.PortablePress] = new[] { 720_000 },
-            [UpgradeType.Reach] = new[] { 36, 270, 2_700, 36_000, 390_000 },
-            [UpgradeType.Combine] = new[] { 2_560_000, 850_000, 1_350_000, 2_200_000 },
-            [UpgradeType.Fleet] = new[] { 210_000 },
-            [UpgradeType.Silo] = new[] { 42_000, 84_000, 168_000, 336_000, 735_000, 1_470_000 },
-            [UpgradeType.Jetpack] = new[] { 84_000, 168_000, 336_000, 672_000, 1_344_000 },
+            [UpgradeType.Lungs] = new[] { 8, 32, 120, 480, 1_800, 4_800, 9_600, 18_000, 36_000, 84_000 },
+            [UpgradeType.Rolling] = new[] { 6, 24, 90, 360, 1_400, 3_600, 7_200, 15_000, 30_000, 68_000 },
+            [UpgradeType.Harvesting] = new[] { 500, 3_600, 12_000, 75_000, 88_000, 120_000, 170_000, 670_000 },
+            [UpgradeType.Bong] = new[] { 4_200, 8_500, 12_000, 16_000, 22_000, 32_000, 48_000, 72_000, 110_000, 270_000 },
+            [UpgradeType.Press] = new[] { 18_000, 22_000, 28_000, 36_000, 48_000, 65_000, 100_000, 215_000 },
+            [UpgradeType.Rig] = new[] { 24_000, 30_000, 38_000, 48_000, 63_000, 84_000, 125_000, 265_000 },
+            [UpgradeType.Tractor] = new[] { 210_000, 28_000, 48_000, 75_000, 115_000, 190_000 },
+            [UpgradeType.HarvestCrate] = new[] { 12, 90, 480, 2_700, 7_500, 18_000, 42_000, 180_000 },
+            [UpgradeType.JointCase] = new[] { 18, 105, 540, 3_000, 6_500, 15_000, 36_000, 150_000 },
+            [UpgradeType.Tolerance] = new[] { 6_000, 24_000, 84_000 },
+            [UpgradeType.Tobacco] = new[] { 3_600, 16_000, 58_000 },
+            [UpgradeType.Truck] = new[] { 145_000, 160_000, 180_000, 295_000 },
+            [UpgradeType.AutoRoller] = new[] { 1_200, 5_400, 10_500, 18_000, 32_000, 54_000, 88_000, 235_000 },
+            [UpgradeType.Traction] = new[] { 8_500, 14_500, 28_000, 85_000 },
+            [UpgradeType.PortablePress] = new[] { 115_000 },
+            [UpgradeType.Reach] = new[] { 36, 650, 6_500, 65_000, 520_000 },
+            [UpgradeType.Combine] = new[] { 290_000, 115_000, 180_000, 345_000 },
+            [UpgradeType.Fleet] = new[] { 32_000 },
+            [UpgradeType.Silo] = new[] { 8_500, 14_000, 22_000, 33_000, 52_000, 145_000 },
+            [UpgradeType.Jetpack] = new[] { 18_000, 24_000, 32_000, 48_000, 140_000 },
         };
         public int UpgradeCost(UpgradeType type)=>PriceAt(type,UpgradeLevel(type));
         public static int PriceAt(UpgradeType type,int level)
@@ -513,8 +517,8 @@ namespace SmokeYourHeartOut
         }
         public static int MaxLevel(UpgradeType type)=>Prices[type].Length;
 
-        // The six tractor purchases total 5,840,000 vibes. Adding a combine
-        // brings the total investment to 8,400,000.
+        // The six tractor purchases total 666,000 vibes. Adding a combine
+        // brings the total investment to 956,000.
         public string DeviceRequirement(UpgradeType type)
         {
             if(type==UpgradeType.Fleet && Data.silo==0)

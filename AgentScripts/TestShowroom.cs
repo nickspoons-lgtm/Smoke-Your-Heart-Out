@@ -51,7 +51,7 @@ if(UnityEngine.GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.B
 UnityEngine.GameObject.Find("Main catalog").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 int balance=d.vibes;
 buy();
-if(d.truck!=1 || balance-d.vibes!=960000)throw new System.Exception("Truck");
+if(d.truck!=1 || balance-d.vibes!=145000)throw new System.Exception("Truck");
 tab();buy();
 if(d.traction!=1)throw new System.Exception("Tires");
 balance=d.vibes;
@@ -63,11 +63,11 @@ if(d.vibes!=balance || d.truck!=1 || d.traction!=1)throw new System.Exception("R
 g.HUD.SetShop(false);
 g.HUD.SetShop(true);
 if(g.HUD.ShopOpen)throw new System.Exception("Owned truck opened catalog");
-d.vibes=2099999;
+d.vibes=209999;
 open(-13.42f,-13.1f,5);
 g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Tractor);
 if(d.tractor!=0)throw new System.Exception("Early tractor");
-d.vibes=2100000;
+d.vibes=210000;
 open(-13.42f,-13.1f,5);
 buy();
 if(d.vibes!=0)throw new System.Exception("Tractor debit");

@@ -1,7 +1,7 @@
 using SmokeYourHeartOut;
 int goal=GameData.Goal;
-if(goal!=42000000 || FarmWorld.PlantsPerRow!=6000 || FarmWorld.CropRows!=7000 || MillionPlantFieldRenderer.TotalPlants!=goal)throw new System.Exception("Field size");
-if(DayNightWeather.StartHour!=4 || DayNightWeather.VisitMinute!=180 || DayNightWeather.ClockMinutes(0)!=0 || DayNightWeather.FullNight!=36960000 || DayNightWeather.ClockMinutes(goal)!=240 || DayNightWeather.ClockMinutes(DayNightWeather.FullNight-1)!=239)throw new System.Exception("Clock");
+if(goal!=4200000 || FarmWorld.PlantsPerRow!=2000 || FarmWorld.CropRows!=2100 || MillionPlantFieldRenderer.TotalPlants!=goal)throw new System.Exception("Field size");
+if(DayNightWeather.StartHour!=4 || DayNightWeather.VisitMinute!=180 || DayNightWeather.ClockMinutes(0)!=0 || DayNightWeather.FullNight!=3696000 || DayNightWeather.ClockMinutes(goal)!=240 || DayNightWeather.ClockMinutes(DayNightWeather.FullNight-1)!=239)throw new System.Exception("Clock");
 int AtMinute(int minute)
 {
     int lo=0,hi=goal;

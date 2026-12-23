@@ -10,7 +10,6 @@ namespace SmokeYourHeartOut
         readonly List<Object> owned=new();
         readonly List<Light> lamps=new();
         Material lettering;
-        static readonly int Shelter=Shader.PropertyToID("_ShopShelter");
         public Vector3 Ledger=>transform.TransformPoint(new Vector3(0,1.19f,-.66f));
         public bool Contains(Vector3 world)
         {
@@ -71,7 +70,6 @@ namespace SmokeYourHeartOut
         {
             transform.SetParent(parent,false);
             transform.localPosition=origin;
-            Shader.SetGlobalVector(Shelter,new Vector4(origin.x,origin.z,8.3f,6.3f));
             Solid(new(0,.022f,0),new(15.7f,.114f,12.15f));
             for(int i=-15;i<=15;i++)
                 wood.Timber(new(i*.504f,.024f,0),new(.499f,.11f,12.15f));
@@ -386,7 +384,6 @@ namespace SmokeYourHeartOut
         }
         void OnDestroy()
         {
-            Shader.SetGlobalVector(Shelter,Vector4.zero);
             displaySaw?.Dispose();
             foreach(var sample in samples)sample?.Dispose();
             foreach(var item in owned)Destroy(item);

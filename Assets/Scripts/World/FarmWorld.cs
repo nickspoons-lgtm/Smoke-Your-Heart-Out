@@ -5,8 +5,8 @@ namespace SmokeYourHeartOut
 {
     public sealed class FarmWorld : MonoBehaviour
     {
-        public const int CropRows = 7000;
-        public const int PlantsPerRow = 6000;
+        public const int CropRows = 2100;
+        public const int PlantsPerRow = 2000;
         public const float FieldWidth = PlantsPerRow * MillionPlantFieldRenderer.SpacingX;
         public const float FieldDepth = CropRows * MillionPlantFieldRenderer.SpacingZ;
         // Pre-expansion farms were centred on the same lane, 1000 plants wide.
@@ -126,15 +126,6 @@ namespace SmokeYourHeartOut
                     if (loaded.Length == _harvestBits.Length)
                     {
                         System.Array.Copy(loaded, _harvestBits, loaded.Length);
-                        return;
-                    }
-                    // Both earlier fields share the same front edge and centre lane.
-                    if (loaded.Length == 525000)
-                    {
-                        const int oldWidth=2000;
-                        const int leftBytes=(PlantsPerRow-oldWidth)/16;
-                        for (int row=0; row<loaded.Length/(oldWidth/8); row++)
-                            System.Buffer.BlockCopy(loaded,row*oldWidth/8,_harvestBits,row*PlantsPerRow/8+leftBytes,oldWidth/8);
                         return;
                     }
                     if (loaded.Length == 125000)

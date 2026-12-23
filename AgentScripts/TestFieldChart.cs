@@ -22,14 +22,14 @@ System.Action<int> check=expected=>{
    if(UnityEngine.Mathf.Abs(UnityEngine.Mathf.Sqrt(best)-UnityEngine.Vector3.Distance(pos,(UnityEngine.Vector3)args[1]))>.002f)throw new System.Exception("Wrong nearest");
  }
 };
-check(42000000);
+check(4200000);
 System.Action<int> remove=i=>{cut(i);game.World.MarkHarvested(i);game.Data.harvested++;};
 for(int i=0;i<roots.Length;i++){
- int row=i/6000,col=i%6000;
+ int row=i/2000,col=i%2000;
  if(row<570 || (col>1190 && col<1700 && row<1080) || (row>1600 && col<410))remove(i);
 }
 field.GetType().GetField("_visibleSetDirty",flags).SetValue(field,true);
-check(42000000-game.Data.harvested);
+check(4200000-game.Data.harvested);
 game.Notify();
 int partial=game.Data.harvested;
 for(int i=0;i<roots.Length-1;i++) if(roots[i].w>0)remove(i);

@@ -183,6 +183,20 @@ namespace SmokeYourHeartOut
             ParticleSystemRenderer renderer = _rain.GetComponent<ParticleSystemRenderer>(); renderer.renderMode = ParticleSystemRenderMode.Stretch;
             renderer.velocityScale=.022f; renderer.lengthScale=1;
             renderer.sharedMaterial = new Material(Resources.Load<Shader>("RainStreak"));
+            // Keep showers visible through windows. Each footprint is in
+            // world XZ and clips only the part of a streak below the roof.
+            var home=Farmhouse.Site;
+            var workshop=TestWorkshop.Site;
+            renderer.sharedMaterial.SetVectorArray("_Roofs",new Vector4[]{
+                new(-36,-22,8.3f,6.3f),
+                new(home.x,home.z,4.97f,3.78f),
+                new(home.x,home.z+5,4.94f,1.52f),
+                new(-36,-60.8f,6.5f,4.37f),
+                new(-20.5f,-14.75f,3.9f,1.88f),
+                new(-19,-22,5f,4.3f),
+                new(workshop.x,workshop.z,WorkshopAccess.Allowed?1.7f:0f,2.31f)
+            });
+            renderer.sharedMaterial.SetFloatArray("_RoofY",new[]{8.8f,7.9f,4.4f,6f,4.85f,5.4f,3.7f});
             _rain.Play();
         }
 

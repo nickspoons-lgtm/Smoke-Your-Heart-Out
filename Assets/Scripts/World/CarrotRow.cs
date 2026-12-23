@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SmokeYourHeartOut
 {
-    // A separate front furrow preserves the harvest IDs and all 42 million crops.
+    // A separate front furrow preserves the harvest IDs and all 4.2 million crops.
     public sealed class CarrotRow : YardMesh
     {
         readonly System.Random random=new(704);

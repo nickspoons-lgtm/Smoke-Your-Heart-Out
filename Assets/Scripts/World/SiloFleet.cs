@@ -7,8 +7,8 @@ namespace SmokeYourHeartOut
     {
         static readonly Vector3 Dock=new(-53.12f,0,-20.45f);
         public static bool Near(Vector3 p)=>(p-Dock).sqrMagnitude<7;
-        public static int Capacity(int n)=>n switch {0=>0,1=>120,2=>840,3=>4200,4=>GameData.Goal/1000,5=>GameData.Goal/100,_=>GameData.Goal/10};
-        public static int Load(int n)=>n switch {0=>0,1=>12,2=>36,3=>120,4=>420,5=>1400,_=>4200};
+        public static int Capacity(int n)=>n switch {0=>0,1=>120,2=>420,3=>1400,4=>GameData.Goal/1000,5=>GameData.Goal/100,_=>GameData.Goal/10};
+        public static int Load(int n)=>n switch {0=>0,1=>12,2=>36,3=>72,4=>140,5=>240,_=>420};
         public const float Speed=3.2f;
         static Vector3 Berth(int lane)=>Dock+new Vector3((lane%2==0?-1:1)*(1.85f+lane%4/2*1.75f),0,1.35f+lane/4*2.65f);
 

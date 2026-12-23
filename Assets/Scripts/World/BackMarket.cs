@@ -5,7 +5,7 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class BackMarket : MonoBehaviour
     {
-        const int Price=84000;
+        const int Price=24000;
         static readonly Vector3 Window=new(-36,0,-61.5f);
         public static bool Near(Vector3 p)=>p.z>=-62.6f && (p-Window).sqrMagnitude<10;
         readonly System.Collections.Generic.List<Object> owned=new();
@@ -119,7 +119,7 @@ namespace SmokeYourHeartOut
 
         internal static int Capacity(GameData d)=>d.marketTier==0?420:840;
         internal static int Available(GameData d)=>Mathf.Clamp(Capacity(d)-d.marketStock-d.marketDabs,0,d.marketReserve);
-        internal static int NextPrice(GameData d)=>!d.marketOwned?Price:d.marketTier==0?126000:d.marketTier==1?336000:0;
+        internal static int NextPrice(GameData d)=>!d.marketOwned?Price:d.marketTier==0?36000:d.marketTier==1?84000:0;
         public static string Hint(GameData d)=>d.marketOwned?"F   Cheefas Spot catalog":$"F   Cheefas Spot   /   {Price:N0} vibes";
         static bool CanUse(GameManager g)=>Near(g.Player.transform.position) && (!g.Paused || g.HUD.MarketOpen)
             && !g.RaidActive && g.Started && (!g.Coop || g.Coop.Ready);
