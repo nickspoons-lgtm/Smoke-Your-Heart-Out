@@ -82,6 +82,38 @@ namespace SmokeYourHeartOut
             float u = 1-t;
             return a*(u*u*u)+b*(3*u*u*t)+c*(3*u*t*t)+d*(t*t*t);
         }
+        static Mesh diffuser, bubbles;
+        public static Mesh Diffuser => diffuser ? diffuser : diffuser = Curve("Inner return",
+            new(-.125f,.288f,0),new(-.044f,.28f,0),new(-.049f,.21f,0),new(-.049f,.061f,0),.018f);
+
+        // One shared mesh for both streams. The glass vertex shader moves each
+        // sphere from its outlet to the same tilted waterline used by the tank.
+        public static Mesh Bubbles
+        {
+            get
+            {
+                if(bubbles)return bubbles;
+                const int count=16;
+                var batch=new FarmCraft();
+                for(int i=0;i<count;i++)
+                    batch.Skin(12,8,(u,v)=>{
+                        float longitude=2*Mathf.PI*u, latitude=Mathf.PI*(v-.5f);
+                        float r=Mathf.Cos(latitude);
+                        return new Vector3(Mathf.Sin(longitude)*r,Mathf.Sin(latitude),-Mathf.Cos(longitude)*r);
+                    },true);
+                bubbles=batch.Bake("Rising pearls");
+                var seeds=new Vector2[bubbles.vertexCount];
+                for(int i=0;i<seeds.Length;i++)
+                {
+                    int k=i*count/seeds.Length;
+                    seeds[i]=new Vector2(k+.5f,Mathf.Repeat(.618034f*k+.31f,1));
+                }
+                bubbles.uv2=seeds;
+                bubbles.bounds=new Bounds(Vector3.up*.068f,new Vector3(.36f,.27f,.36f));
+                return bubbles;
+            }
+        }
+
         public static Mesh Inlet => inlet ? inlet : inlet = Curve("Swept inlet",
             new(-.125f,.288f,0),new(-.288f,.332f,0),new(-.26f,.224f,0),new(-.26f,.423f,0),.034f);
 

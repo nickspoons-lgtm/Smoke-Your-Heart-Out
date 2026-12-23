@@ -7,6 +7,7 @@ namespace SmokeYourHeartOut
     public static class ProceduralArt
     {
         private static Mesh _plantMesh;
+        internal static Mesh CloseFlowers { get; private set; }
         private static Mesh _roundedBoxMesh;
         private static Mesh _jointMesh;
         private static Sprite _roundedSprite;
@@ -215,6 +216,12 @@ namespace SmokeYourHeartOut
             var stemTriangles = new List<int>();
             var leafTriangles = new List<int>();
             var budTriangles = new List<int>();
+            var heads = new FlowerHeads();
+            void Flower(Vector3 center,float scale)
+            {
+                AddBudCluster(vertices,normals,uv,budTriangles,center,scale);
+                heads.Add(center,scale);
+            }
 
             AddBranch(vertices, normals, uv, stemTriangles, new Vector3(0, -.14f, 0), new Vector3(0, 1.56f, 0), .025f, .009f, 7);
             for (int level = 0; level < 7; level++)
@@ -235,11 +242,11 @@ namespace SmokeYourHeartOut
                     AddBranch(vertices, normals, uv, stemTriangles, node, branchEnd, .009f, .004f, 5);
                     AddPalmLeaf(vertices, normals, uv, stemTriangles, leafTriangles, branchEnd, armYaw+17f*Mathf.Cos(phase),
                         reach*(1.05f+.055f*Mathf.Sin(phase*1.6f)), .23f*Mathf.Cos(phase*2.1f)+.033f*(level-3));
-                    if (level >= 4) AddBudCluster(vertices, normals, uv, budTriangles, branchEnd + Vector3.up * .024f, (.044f + level * .005f)*(1+.17f*Mathf.Cos(phase)));
+                    if (level >= 4) Flower(branchEnd + Vector3.up * .024f, (.044f + level * .005f)*(1+.17f*Mathf.Cos(phase)));
                 }
             }
-            AddBudCluster(vertices, normals, uv, budTriangles, new Vector3(0, 1.56f, 0), .115f);
-            AddBudCluster(vertices, normals, uv, budTriangles, new Vector3(0, 1.4f, 0), .085f);
+            Flower(new Vector3(0, 1.56f, 0), .115f);
+            Flower(new Vector3(0, 1.4f, 0), .085f);
             for(int fan=0;fan<4;fan++)
                 AddPalmLeaf(vertices, normals, uv, stemTriangles, leafTriangles, new Vector3(0, 1.47f+fan*.016f, 0), fan*97f, .205f);
             AddPalmLeaf(vertices, normals, uv, stemTriangles, leafTriangles, new Vector3(0, 1.36f, 0), 18f, .32f);
@@ -250,6 +257,7 @@ namespace SmokeYourHeartOut
             mesh.SetTriangles(stemTriangles, 0); mesh.SetTriangles(leafTriangles, 1); mesh.SetTriangles(budTriangles, 2);
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
+            CloseFlowers=heads.Bake();
             mesh.UploadMeshData(true);
             return mesh;
         }

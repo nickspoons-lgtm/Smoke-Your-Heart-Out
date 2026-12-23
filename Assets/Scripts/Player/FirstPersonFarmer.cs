@@ -64,7 +64,7 @@ namespace SmokeYourHeartOut
         private bool _plumeActive;
         private Transform _bowlTip;
         private PocketPress _pocketPress;
-        private Material _seaGlass, _violetGlass;
+        private Material _seaGlass, _violetGlass, _beakerAir, _rigAir, _loopAir;
         private Material _emberHeat, _lagoon, _orchid;
         private readonly Transform[] _returnBubbles = new Transform[5];
         private static readonly int Slope = Shader.PropertyToID("_Slope");
@@ -80,6 +80,9 @@ namespace SmokeYourHeartOut
             _shears?.Dispose();
             _saw?.Dispose();
             if (_tipSmoke != null) Destroy(_tipSmoke.sharedMaterial);
+            if(_beakerAir)Destroy(_beakerAir);
+            if(_rigAir)Destroy(_rigAir);
+            if(_loopAir)Destroy(_loopAir);
             if (_seaGlass) Destroy(_seaGlass);
             if(_dabPool)Destroy(_dabPool);
             if(_dabResin)Destroy(_dabResin);
@@ -100,7 +103,7 @@ namespace SmokeYourHeartOut
         }
 
         private Transform _leftArm, _rightArm, _joint, _ember;
-        private Transform _bongProp, _bongBubbleA, _bongBubbleB, _bongBubbleC;
+        private Transform _bongProp;
         private Material _dabResin;
         private Mesh _dabPool;
         private Transform _concentrate;
@@ -605,9 +608,10 @@ namespace SmokeYourHeartOut
                 float lift = ActionHold(p, .17f, .82f);
                 _rigProp.localPosition = Vector3.Lerp(new Vector3(.48f, -.76f, .86f), new Vector3(.118f, -.19f, .665f), lift);
                 _rigProp.localRotation = Quaternion.Euler(Mathf.Lerp(8f, -9f, lift), -16f, -5f);
+                FollowBreath(_rigProp,p);
                 float sizzle = Mathf.Sin(p * Mathf.PI * 18f) * lift;
                 _violetGlass.SetFloat("_Draw",p);
-                TiltLiquid(_rigProp, _orchid, p, lift);
+                TiltLiquid(_rigProp, _orchid, _rigAir, p, lift);
                 float melt=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.13f,.41f,p));
                 float spent=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.43f,.88f,p));
                 float poolWidth=(.079f+.029f*melt)*(1-.92f*spent);
@@ -682,14 +686,12 @@ namespace SmokeYourHeartOut
                 {
                     _bongProp.localPosition = Vector3.Lerp(new Vector3(.34f, -.78f, .86f), new Vector3(.076f, -.215f, .692f), lift);
                     _bongProp.localRotation = Quaternion.Euler(Mathf.Lerp(6f, -11f, lift), -8f, -6f);
+                    FollowBreath(_bongProp,p);
                     GripGlass(_bongProp, lift);
                     Wisp(_bowlTip.position,lift,.17f);
                     cradle=lift; grasp=.38f*lift; support=.26f*lift;
                     _seaGlass.SetFloat("_Draw",p);
-                    TiltLiquid(_bongProp, _lagoon, p, lift);
-                    AnimateBubble(_bongBubbleA, p * 3.2f, -.08f, lift);
-                    AnimateBubble(_bongBubbleB, p * 3.9f + .31f, -.047f, lift);
-                    AnimateBubble(_bongBubbleC, p * 4.6f + .64f, -.021f, lift);
+                    TiltLiquid(_bongProp, _lagoon, _beakerAir, p, lift);
                 }
             }
             else
@@ -750,6 +752,16 @@ namespace SmokeYourHeartOut
             _leftArm.localPosition = Vector3.Lerp(_leftArmHome, palm - angle * Vector3.forward * .58f, lift);
         }
 
+        // Let the glass settle to the lips and ease away before lowering it.
+        static void FollowBreath(Transform prop,float phase)
+        {
+            float draw=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.19f,.51f,phase));
+            float release=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.84f,phase));
+            float settle=draw*(1-release);
+            prop.localPosition+=new Vector3(-.013f,.009f,-.037f)*settle;
+            prop.localRotation*=Quaternion.Euler(-3.5f*settle,4*settle,1.3f*settle);
+        }
+
         void GripGlass(Transform prop, float lift)
         {
             bool beaker=prop==_bongProp;
@@ -773,21 +785,15 @@ namespace SmokeYourHeartOut
             _rightArm.localPosition = Vector3.Lerp(_rightArmHome, palm - angle * Vector3.forward * .58f, lift);
         }
 
-        private static void TiltLiquid(Transform vessel, Material liquid, float phase, float lift)
+        private static void TiltLiquid(Transform vessel, Material liquid, Material air, float phase, float lift)
         {
             Vector3 up = vessel.InverseTransformDirection(Vector3.up);
             float wobble = .065f * Mathf.Sin(phase*19f)*lift;
             Vector2 slope = new Vector2(-up.x, -up.z) / Mathf.Max(.4f,up.y);
             slope = Vector2.ClampMagnitude(slope + new Vector2(wobble,wobble*.45f), .32f);
-            liquid.SetVector(Slope, new Vector4(slope.x,slope.y,0,0));
-        }
-
-        private static void AnimateBubble(Transform bubble, float phase, float x, float strength)
-        {
-            float rise = Mathf.Repeat(phase, 1f);
-            bubble.localPosition = new Vector3(x + Mathf.Sin(phase * 11f) * .012f, -.035f + rise * .151f, -.043f + Mathf.Cos(phase * 8f) * .025f);
-            float size = (.029f + rise * .023f) * strength * Mathf.Clamp01((1-rise)*8);
-            bubble.localScale = Vector3.one * Mathf.Max(.002f, size);
+            var tilt=new Vector4(slope.x,slope.y,phase,lift);
+            liquid.SetVector(Slope,tilt);
+            if(air)air.SetVector(Slope,tilt);
         }
 
         private static float ActionHold(float progress, float enterEnd, float exitStart)
@@ -882,11 +888,19 @@ namespace SmokeYourHeartOut
             MeshProp(socket,StudioGlass.Stem,"Pull tab",new(.04f,.157f,0),Vector3.one*.295f,glass).localRotation=Quaternion.Euler(0,0,106);
             _bowlTip=PropPart(socket,PrimitiveType.Sphere,"Bowl ember",new(0,.187f,0),new(.054f,.016f,.054f),_emberHeat);
             _lagoon = Liquid(_bongProp,new Color(.15f,.67f,.74f),1);
-            Material bubble = TransparentPropMaterial(Palette.Cream, .82f, .05f);
-            bubble.renderQueue = 2990;
-            _bongBubbleA = PropPart(_bongProp, PrimitiveType.Sphere, "Bong Bubble A", Vector3.zero, Vector3.one * .02f, bubble);
-            _bongBubbleB = PropPart(_bongProp, PrimitiveType.Sphere, "Bong Bubble B", Vector3.zero, Vector3.one * .02f, bubble);
-            _bongBubbleC = PropPart(_bongProp, PrimitiveType.Sphere, "Bong Bubble C", Vector3.zero, Vector3.one * .02f, bubble);
+            Material Stream(Transform parent,Material water,Vector3 outlet)
+            {
+                if(!water.HasProperty("_Outlet"))return null;
+                var air=new Material(water){name="Bubble highlights",renderQueue=2990};
+                air.SetFloat("_Liquid",2);
+                air.SetVector("_Outlet",outlet);
+                water.SetVector("_Outlet",outlet);
+                MeshProp(parent,StudioGlass.Bubbles,"Inhale stream",Vector3.zero,Vector3.one,air);
+                return air;
+            }
+            _beakerAir=Stream(_bongProp,_lagoon,socket.localPosition+socket.localRotation*Vector3.down*.26f);
+            _loopAir=TransparentPropMaterial(Palette.Cream,.82f,.05f);
+            _loopAir.renderQueue=2990;
             _bongProp.localScale = Vector3.one * .51f;
             _bongProp.gameObject.SetActive(false);
 
@@ -901,7 +915,7 @@ namespace SmokeYourHeartOut
             MeshProp(_rigProp,StudioGlass.Return,"Back loop",Vector3.zero,Vector3.one,glass).localRotation=Quaternion.Euler(0,180,0);
             MeshProp(_rigProp,StudioGlass.Bypass,"Side bypass",Vector3.zero,Vector3.one,glass);
             for (int i=0; i<_returnBubbles.Length; i++)
-                _returnBubbles[i] = PropPart(_rigProp,PrimitiveType.Sphere,"Return bubble",Vector3.zero,Vector3.one*.001f,bubble);
+                _returnBubbles[i] = PropPart(_rigProp,PrimitiveType.Sphere,"Return bubble",Vector3.zero,Vector3.one*.001f,_loopAir);
             MeshProp(_rigProp,StudioGlass.Inlet,"Quartz inlet",Vector3.zero,Vector3.one,glass);
             MeshProp(_rigProp,StudioGlass.Sleeve,"Ground joint",new(-.26f,.473f,0),new(1.06f,1.24f,1.06f),frost);
             MeshProp(_rigProp,StudioGlass.Bridge,"Quartz elbow",Vector3.zero,Vector3.one,amethyst);
@@ -915,6 +929,10 @@ namespace SmokeYourHeartOut
             Rim(_rigProp,.203f,.148f,gilt,0,.14f);
             Rim(_rigProp,.657f,.12f,gilt,0,.18f);
             _orchid = Liquid(_rigProp,new Color(.42f,.48f,.87f),1);
+            MeshProp(_rigProp,StudioGlass.Diffuser,"Internal feed",Vector3.zero,Vector3.one,glass);
+            Rim(_rigProp,.064f,.036f,amethyst,-.049f,.92f);
+            Rim(_rigProp,.053f,.034f,gilt,-.049f,.39f);
+            _rigAir=Stream(_rigProp,_orchid,new Vector3(-.049f,.053f,0));
             _rigBanger = MeshProp(_rigProp,StudioGlass.Bucket,"Quartz cup",new(-.489f,.68f,0),Vector3.one,glass);
             _concentrate=MeshProp(_rigBanger,_dabPool,"Amber concentrate",new(0,-.062f,0),new(.103f,.024f,.103f),_dabResin);
             var mist = TransparentPropMaterial(new Color(.85f,.78f,.92f),.26f,.02f);

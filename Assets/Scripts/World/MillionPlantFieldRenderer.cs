@@ -50,6 +50,22 @@ namespace SmokeYourHeartOut
         private DistantRows _distance;
         internal DistantRows Survey => _distance;
         private Mesh _mesh;
+        // Near roots occupy a prefix of each existing instance buffer. Stems
+        // and leaves draw the full buffer, flower passes draw disjoint ranges.
+        readonly ComputeBuffer[] _headArgs=new ComputeBuffer[2];
+        readonly Material[] _heads=new Material[2];
+        readonly int[] _headCount=new int[2];
+        static readonly int StartRoot=Shader.PropertyToID("_StartRoot");
+        static void InsertRoot(Vector4[] roots,ref int count,ref int close,Vector4 plant,bool detailed)
+        {
+            if(detailed)
+            {
+                if(count>close)roots[count]=roots[close];
+                roots[close++]=plant;
+            }
+            else roots[count]=plant;
+            count++;
+        }
         private Bounds _bounds;
         private FarmWorld _world;
         private float _startZ;
@@ -111,6 +127,17 @@ namespace SmokeYourHeartOut
                 _goldArgsBuffers[subMesh] = new ComputeBuffer(1, sizeof(uint) * 5, ComputeBufferType.IndirectArguments);
                 SetArgs(_argsBuffers, subMesh, 0);
                 SetArgs(_goldArgsBuffers, subMesh, 0);
+            }
+
+            for(int i=0;i<2;i++)
+            {
+                _headArgs[i]=new ComputeBuffer(1,sizeof(uint)*5,ComputeBufferType.IndirectArguments);
+                _heads[i]=new Material(i==0?_materials[2]:_goldMaterials[2]);
+                _heads[i].SetBuffer("_VisiblePlantData",i==0?_visiblePlantBuffer:_visibleGoldenBuffer);
+                _heads[i].SetFloat("_PlantPart",2);
+                _heads[i].SetFloat("_GoldMode",i);
+                _heads[i].SetFloat("_CloseFlower",1);
+                _heads[i].SetTexture("_Bract",Resources.Load<Texture2D>("Textures/Generated/Calyx"));
             }
 
             float depth = _rows * SpacingZ;
@@ -355,6 +382,10 @@ namespace SmokeYourHeartOut
                 UploadPlants(camera.transform.position, false);
             }
             _distance.Draw(camera,_mesh,_materials);
+            for(int i=0;i<2;i++)
+                if(_headCount[i]>0)
+                    Graphics.DrawMeshInstancedIndirect(ProceduralArt.CloseFlowers,0,_heads[i],_bounds,_headArgs[i],0,null,
+                        ShadowCastingMode.Off,true,gameObject.layer);
 
             for (int subMesh = 0; subMesh < _materials.Length; subMesh++)
             {
@@ -377,6 +408,7 @@ namespace SmokeYourHeartOut
             int columnRadius = Mathf.CeilToInt(DetailedDrawDistance / SpacingX);
             int visibleCount = 0;
             int goldenCount = 0;
+            _headCount[0]=_headCount[1]=0;
 
             for (int row = Mathf.Max(0, centerRow - rowRadius); row <= Mathf.Min(_rows - 1, centerRow + rowRadius); row++)
             for (int column = Mathf.Max(0, centerColumn - columnRadius); column <= Mathf.Min(Columns - 1, centerColumn + columnRadius); column++)
@@ -393,8 +425,10 @@ namespace SmokeYourHeartOut
                 plantBounds.center = offset + new Vector3(plant.x, plant.y, plant.z);
                 if (!GeometryUtility.TestPlanesAABB(_planes, plantBounds)) continue;
                 if (visibleCount >= MaxVisiblePlants) break;
-                if (IsGoldenIndex(index)) _visibleGoldenPlants[goldenCount++] = plant;
-                else _visiblePlants[visibleCount++] = plant;
+                float dy=focus.y-1.55f;
+                bool close=dx*dx+dz*dz+dy*dy<25f;
+                if(IsGoldenIndex(index))InsertRoot(_visibleGoldenPlants,ref goldenCount,ref _headCount[1],plant,close);
+                else InsertRoot(_visiblePlants,ref visibleCount,ref _headCount[0],plant,close);
             }
 
             _standingNormal = visibleCount;
@@ -412,8 +446,19 @@ namespace SmokeYourHeartOut
             if (goldenCount > goldStart) _visibleGoldenBuffer.SetData(_visibleGoldenPlants, goldStart, goldStart, goldenCount-goldStart);
             for (int subMesh = 0; subMesh < _materials.Length; subMesh++)
             {
-                SetArgs(_argsBuffers, subMesh, visibleCount);
-                SetArgs(_goldArgsBuffers, subMesh, goldenCount);
+                SetArgs(_argsBuffers, subMesh, visibleCount-(subMesh==2?_headCount[0]:0));
+                SetArgs(_goldArgsBuffers, subMesh, goldenCount-(subMesh==2?_headCount[1]:0));
+            }
+            if(!full)return;
+            var mesh=ProceduralArt.CloseFlowers;
+            for(int i=0;i<2;i++)
+            {
+                (i==0?_materials[2]:_goldMaterials[2]).SetInt(StartRoot,_headCount[i]);
+                _args[0]=mesh.GetIndexCount(0);
+                _args[1]=(uint)_headCount[i];
+                _args[2]=mesh.GetIndexStart(0);
+                _args[3]=mesh.GetBaseVertex(0);
+                _headArgs[i].SetData(_args);
             }
         }
 
@@ -446,6 +491,11 @@ namespace SmokeYourHeartOut
 
         private void OnDestroy()
         {
+            for(int i=0;i<2;i++)
+            {
+                _headArgs[i]?.Release();
+                if(_heads[i])Destroy(_heads[i]);
+            }
             _distance?.Dispose();
             _canopy?.Dispose();
             _visiblePlantBuffer?.Release();

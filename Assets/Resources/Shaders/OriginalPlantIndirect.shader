@@ -2,6 +2,9 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
 {
     Properties
     {
+        [HideInInspector] _Bract ("Flower detail",2D)="white"{}
+        [HideInInspector] _CloseFlower ("Detailed",Float)=0
+        [HideInInspector] _StartRoot ("Root offset",Float)=0
         _Color ("Tint", Color) = (1,1,1,1)
         _MainTex ("Albedo", 2D) = "white" {}
         _BumpMap ("Normal", 2D) = "bump" {}
@@ -38,6 +41,9 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
         float _SwayStrength;
         half _GoldMode, _FarmRain;
         half _PlantPart;
+        float _CloseFlower;
+        float _StartRoot;
+        sampler2D _Bract;
         float4 _PickupFrame, _CutFocus;
 
         #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
@@ -47,7 +53,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
         void setup()
         {
             #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
-            float4 plant = _VisiblePlantData[unity_InstanceID];
+            float4 plant = _VisiblePlantData[unity_InstanceID+(uint)_StartRoot];
             // Standing roots and transient cut stems both use unit scale.
             plant.w = 1;
             unity_ObjectToWorld._11_21_31_41 = float4(plant.w, 0, 0, 0);
@@ -101,7 +107,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 float flutter = sin(phase*2.9 + dot(vertex.vertex.xyz,float3(8,13,5)));
                 vertex.vertex.y += flex * (.013 * flutter * (.7 + .3*sway) - .023*_FarmRain);
             }
-            float t = -_VisiblePlantData[unity_InstanceID].w-1;
+            float t = -_VisiblePlantData[unity_InstanceID+(uint)_StartRoot].w-1;
             UNITY_BRANCH if (t>=0)
             {
                 // Pop free, hinge about the severed stem and fold into the pickup.
@@ -155,13 +161,17 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 // A raised midrib tapers into each tip. Fade small veins below pixel size.
                 float footprint = max(.001,fwidth(across));
                 float rib = 1-smoothstep(.008,.044+footprint,across);
-                float veinPhase = uv.y*9 - across*.83 + .24*across*across;
+                float veinPhase = uv.y*9 - across*.83 + .24*across*across + .076*sin(uv.y*32+uv.x*6);
                 float spacing = fwidth(veinPhase);
                 float lateralVein = (1-smoothstep(.008,.047+spacing,abs(frac(veinPhase)-.5)))
                                    * (1-smoothstep(.08,.42,spacing));
                 float detail = 1-smoothstep(.07,.33,footprint);
                 float margin = smoothstep(.79,1,across);
-                albedo.rgb *= .75 + .23*across;
+                float crease=abs(frac(veinPhase+.5)-.5);
+                float pleat=smoothstep(.01,.38,crease)*detail;
+                albedo.rgb *= (.67+.17*across+.16*pleat);
+                float secondary=abs(frac(veinPhase*3.0+across*1.74)-.5);
+                albedo.rgb+=float3(.041,.063,.014)*(1-smoothstep(.0,.082,secondary))*detail*(1-smoothstep(.028,.093,spacing));
                 albedo.rgb += float3(.235,.272,.064)*detail*(rib*(1-.58*uv.y)+lateralVein*.35*(1-across));
                 albedo.rgb += float3(.101,.133,.009)*margin*detail;
             }
@@ -170,7 +180,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 float tip = smoothstep(.12,.95,uv.y);
                 float2 blade=uv-float2(4,0);
                 float sideLeaf=step(3.5,uv.x);
-                float2 micro=uv*float2(27,31);
+                float2 micro=uv*float2(37,39);
                 micro.x+=micro.y*.46;
                 micro.y+=micro.x*.28;
                 float2 cell=floor(micro);
@@ -190,6 +200,21 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 tissue *= lerp(.54,1.14,saturate(.48*shoulder+.59*wrap+.21*tip));
                 tissue += float3(.065,.094,.018)*shoulder*wrap;
                 tissue*=.83+.28*jitter.x*fine;
+                if(_CloseFlower>.5)
+                {
+                    float2 tile=frac(float2(input.uv_MainTex.y-uv.y, input.uv_MainTex.y-uv.y)*float2(.343,.287));
+                    float2 detailUV=float2(.257,.428)+tile*float2(.115,.094)+float2(frac(uv.x),uv.y)*float2(.347,.274);
+                    float3 resin=tex2D(_Bract,detailUV).rgb;
+                    float relief=saturate(.22+1.48*resin.g-.21*resin.b);
+                    tissue=lerp(tissue,tissue*(.5+.8*relief)+resin*float3(.24,.32,.19),.65);
+                    tissue*=.57+.49*smoothstep(.01,.47,uv.y);
+                    tissue+=float3(.14,.135,.08)*smoothstep(.46,.85,resin.g)*fine;
+                    tissue=lerp(tissue,tissue*float3(.66,1.06,.76),.86);
+                    float grains=frac(jitter.x+jitter.y);
+                    tissue*=lerp(1,.85+.29*grains,fine);
+                    tissue+=float3(.25,.236,.194)*smoothstep(.61,.9,grains)*fine*shoulder;
+                    hair=0;
+                }
                 tissue=lerp(tissue,float3(.98,.32,.024),hair*.65);
                 tissue+=float3(.63,.62,.49)*crystal*fine*smoothstep(.25,.85,jitter.y);
                 float3 smallLeaf=lerp(float3(.012,.081,.037),float3(.112,.45,.068),tip);
@@ -215,6 +240,10 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             output.Smoothness = saturate((1 - tex2D(_RoughnessMap, surfaceUV).r) * .5h + _Glossiness * .5h);
             if(_PlantPart==1)
             {
+                float across=abs(uv.x-.5)*2;
+                float grooves=sin(6.283185*(uv.y*9-across*.83+.24*across*across+.076*sin(uv.y*32+uv.x*6)));
+                float detail=1-smoothstep(.009,.045,fwidth(uv.y));
+                output.Normal=normalize(output.Normal+float3((uv.x-.5)*.26,.135*grooves,0)*detail);
                 output.Smoothness=lerp(output.Smoothness,.57,_FarmRain);
                 output.Albedo*=1-.14*_FarmRain;
             }
