@@ -24,13 +24,22 @@ namespace SmokeYourHeartOut
                 trucks[lane]=OrchardTruck.Customer(transform,lane==1);
                 var walker=walkers[lane]=Farmhand.Create(transform,lane==0);
                 walker.name="Cheefas Spot visitor";
-                var bag=Group(walker.Find("Shoulder"),"Parcel");
-                bag.localPosition=new(0,-.76f,.05f);
-                RoundedPart(bag,"Paper",default,new(.27f,.39f,.19f),Keep(FarmWorld.Mat(new Color(.81f,.51f,.22f))));
-                RoundedPart(bag,"Band",default,new(.28f,.1f,.2f),Keep(FarmWorld.Mat(new Color(.05f,.31f,.19f))));
+                var bag=Group(walker.GetComponent<Farmhand>().Grip,"Parcel");
+                bag.localPosition=new(-.023f,-.277f,0);
+                var kraft=Keep(FarmWorld.Mat(new Color(.95f,.69f,.411f),0,
+                    Resources.Load<Texture2D>("Textures/Generated/LedgerPaper")));
+                var ribbon=Keep(FarmWorld.Mat(new Color(.05f,.31f,.19f)));
+                RoundedPart(bag,"Paper",default,new(.21f,.322f,.254f),kraft);
+                RoundedPart(bag,"Band",default,new(.216f,.076f,.26f),ribbon);
+                RoundedPart(bag,"Fold",new(0,.143f,0),new(.218f,.042f,.263f),kraft);
+                var handles=new FarmCraft();
+                foreach(int side in new[]{-1,1})
+                    handles.Tube(20,v=>new(.062f*side*(1-Mathf.Sin(Mathf.PI*v)),
+                        .16f+.129f*Mathf.Sin(Mathf.PI*v),.073f*Mathf.Cos(Mathf.PI*v)),.008f,Vector3.right);
+                FarmCraft.Mount(bag,Remember(handles.Bake("Carry loops")),ribbon,default);
             }
             car=trucks[lane];driver=walkers[lane];
-            parcel=driver.Find("Shoulder/Parcel");
+            parcel=driver.GetComponent<Farmhand>().Grip.Find("Parcel");
             parcel.gameObject.SetActive(false);
             car.gameObject.SetActive(true);
         }
@@ -63,7 +72,9 @@ namespace SmokeYourHeartOut
                 // temporarily runs dry. The shop update pauses with gameplay.
                 if(d.customerWait>0)
                 {
-                    d.customerWait=Mathf.Max(0,d.customerWait-dt);
+                    float consumed=Mathf.Min(d.customerWait,dt);
+                    d.customerWait-=consumed;
+                    dt-=consumed;
                     if(d.customerWait>0)return;
                 }
                 if(d.marketStock+d.marketDabs<=0)return;

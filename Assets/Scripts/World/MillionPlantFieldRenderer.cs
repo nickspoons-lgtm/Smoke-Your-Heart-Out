@@ -127,73 +127,57 @@ namespace SmokeYourHeartOut
         readonly (Vector3 root, float start, bool gold)[] _folds = new (Vector3,float,bool)[1536];
         int _nextFold, _activeFolds, _standingNormal, _standingGold;
 
-        // One cooked copy serves every instance. Translate the camera ray into
-        // each candidate's local space instead of attaching colliders to the field.
-        MeshCollider aimMesh;
-        int AimPlant(Vector3 eye,Vector3 direction,float range)
+        int AimPlant(Vector3 eye,Vector3 direction,float range) =>
+            CenteredPlant(eye,direction,range,0);
+
+        int CenteredPlant(Vector3 eye,Vector3 direction,float range,int tool)
         {
-            if(!aimMesh)
-            {
-                var probe=new GameObject("Plant ray template"){layer=2};
-                probe.transform.SetParent(transform,false);
-                probe.transform.position=Vector3.down*50;
-                aimMesh=probe.AddComponent<MeshCollider>();
-                aimMesh.sharedMesh=_mesh;
-            }
-            var ray=new Ray(eye,direction);
-            float best=range;
-            if(Physics.Raycast(ray,out var wall,best,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                best=wall.distance;
-            int target=-1,stem=-1;
-            float closestStem=best;
-            var bounds=_mesh.bounds;
-            // Leaves sway beyond the baked collider. Only assist near misses
-            // after resolving real leaf intersections.
-            float visibleRange=best;
-            float assistScore=float.MaxValue;
-            int assist=-1;
-            var forgiving=bounds;
-            forgiving.Expand(new Vector3(.54f,.94f,.54f));
-            var template=aimMesh.transform.position;
-            var end=eye+ray.direction*best;
+            direction.Normalize();
+            Vector3 axis=new Vector3(direction.x,0,direction.z).normalized;
+            if(tool>0 && (axis==Vector3.zero || direction.y>.65f))return -1;
+            float cosine=Mathf.Cos(GameManager.SweepDegrees(tool)*.5f*Mathf.Deg2Rad);
             float offset=(Columns-1)*.5f;
-            int x0=Mathf.Max(0,Mathf.FloorToInt((Mathf.Min(eye.x,end.x)-bounds.max.x)/SpacingX+offset));
-            int x1=Mathf.Min(Columns-1,Mathf.CeilToInt((Mathf.Max(eye.x,end.x)-bounds.min.x)/SpacingX+offset));
-            int z0=Mathf.Max(0,Mathf.FloorToInt((Mathf.Min(eye.z,end.z)-_startZ-bounds.max.z)/SpacingZ));
-            int z1=Mathf.Min(_rows-1,Mathf.CeilToInt((Mathf.Max(eye.z,end.z)-_startZ-bounds.min.z)/SpacingZ));
+            int x0=Mathf.Max(0,Mathf.FloorToInt((eye.x-range)/SpacingX+offset));
+            int x1=Mathf.Min(Columns-1,Mathf.CeilToInt((eye.x+range)/SpacingX+offset));
+            int z0=Mathf.Max(0,Mathf.FloorToInt((eye.z-range-_startZ)/SpacingZ));
+            int z1=Mathf.Min(_rows-1,Mathf.CeilToInt((eye.z+range-_startZ)/SpacingZ));
+            float top=_mesh.bounds.max.y;
+            // A circular window inside the normal 72 degree vertical field of view.
+            // Keep selection identical on host and guest regardless of aspect ratio.
+            float best=.52786f; // tan(36 degrees) squared
+            float nearest=float.MaxValue;
+            int target=-1;
             for(int row=z0;row<=z1;row++)
             for(int col=x0;col<=x1;col++)
             {
                 int id=row*Columns+col;
-                if(_plantData[id].w<=0)continue;
-                Vector3 root=_plantData[id];
-                var local=new Ray(eye-root,ray.direction);
-                if(!forgiving.IntersectRay(local,out float entry) || entry>best)continue;
-                if(aimMesh.Raycast(new Ray(template+local.origin,local.direction),out var hit,best) && hit.distance>=.05f)
-                {
-                    best=hit.distance;
-                    target=id;
-                }
-                // Catch gaps in the swaying canopy before a leaf in a farther row.
-                float t=-(local.origin.x*direction.x+local.origin.z*direction.z)/
-                    Mathf.Max(.000001f,direction.x*direction.x+direction.z*direction.z);
-                var p=local.GetPoint(t);
-                float miss=p.x*p.x+p.z*p.z;
-                float score=miss+.023f*t;
-                if(t>.05f && t<=visibleRange && p.y>=0 && p.y<bounds.max.y+.46f &&
-                    miss<.49f*.49f && score<assistScore &&
-                    !Physics.Linecast(eye,root+Vector3.up*.86f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                {
-                    assist=id;
-                    assistScore=score;
-                }
-                if(t>.05f && t<closestStem && p.y>=0 && p.y<bounds.max.y+.06f && p.x*p.x+p.z*p.z<.27f*.27f)
-                {
-                    stem=id;
-                    closestStem=t;
-                }
+                var plant=_plantData[id];
+                if(plant.w<=0)continue;
+                Vector3 delta=(Vector3)plant-eye;
+                float baseY=delta.y;
+                delta.y=0;
+                float distance=delta.sqrMagnitude;
+                if(distance>range*range)continue;
+                float along=Vector3.Dot(delta,axis);
+                if(tool>0 && (along<=0 || along*along<distance*cosine*cosine))continue;
+
+                // Minimize projected distance to the crosshair along the standing
+                // plant, so holes in the foliage and wind never change the pick.
+                float flatDot=Vector3.Dot(direction,delta);
+                float ideal=flatDot>1e-6f ? direction.y*distance/flatDot :
+                    (direction.y<0 ? baseY+.15f : baseY+top);
+                delta.y=Mathf.Clamp(ideal,baseY+.15f,baseY+top);
+                float depth=Vector3.Dot(direction,delta);
+                if(depth<=.05f || depth>range)continue;
+                float score=(delta-direction*depth).sqrMagnitude/(depth*depth);
+                if(score>best+1e-7f || (score>=best-1e-7f && distance>=nearest))continue;
+                Vector3 point=tool>0 ? (Vector3)plant+Vector3.up*.86f : eye+delta;
+                if(Physics.Linecast(eye,point,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                best=score;
+                nearest=distance;
+                target=id;
             }
-            return stem>=0 && closestStem<best?stem:target>=0?target:assist;
+            return target;
         }
 
         internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward,int tool=0,int sector=0)
@@ -204,7 +188,7 @@ namespace SmokeYourHeartOut
             _nearby.Clear();
             bool manual=forward!=Vector3.zero;
             bool sweep=manual && tool>0;
-            int target=manual?AimPlant(position,forward,range):-1;
+            int target=manual?CenteredPlant(position,forward,range,tool):-1;
             if(manual && !sweep)
             {
                 if(target<0)return 0;
@@ -292,7 +276,7 @@ namespace SmokeYourHeartOut
             {
                 var view=g.Player.View;
                 if(view.position.z+g.HandReach>FarmWorld.RowStart-1)
-                    id=AimPlant(view.position,view.forward,g.HandReach);
+                    id=CenteredPlant(view.position,view.forward,g.HandReach,g.Data.harvesting);
             }
             Shader.SetGlobalVector(FocusRoot,id<0?Vector4.zero:_plantData[id]);
             if(g && g.HUD)g.HUD.ShowCutFocus(id>=0);

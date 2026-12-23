@@ -2,11 +2,11 @@
 
 42,000,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
 
-[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.42.0/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.42.1/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.42.0/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.42.1/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to play solo, or use the co-op buttons. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -27,7 +27,7 @@ This early two-player mode uses a direct LAN connection on UDP 27942. Only play 
 
 ## First trip to the barn
 
-Hold **E** near the plants to cut them. Hold **R** to roll, then use **right mouse** to smoke. Use the mouse wheel to cycle owned devices or press 1 for joints, 2 for the bong and 3 for the dab rig. Shears cut one plant at a time within 5 metres. Pitchforks and chainsaws clear the rows inside a forward arc until your crate fills. Five Reach upgrades add up to 13 metres. The top chainsaw reaches 30 metres.
+Hold **E** near the plants to cut them. Hold **R** to roll, then use **right mouse** to smoke. Use the mouse wheel to cycle owned devices or press 1 for joints, 2 for the bong and 3 for the dab rig. Shears select one plant nearest the center of your view. They start with a reach of 5 metres. Pitchforks and chainsaws clear the rows inside a forward arc until your crate fills. Five Reach upgrades add up to 13 metres. The top chainsaw reaches 30 metres.
 
 Walk inside the red barn. Approach the counter, face the open book and press F to shop. Press Esc to close the ledger. Press F beside equipment to buy and upgrade it. Visit the field tools rack inside the barn, the roller and press outside, the glass pieces at After Hours Lab and the red tractor stand past the lab. The first bong costs 4,200 vibes. Iron Lungs starts at 8 vibes and Quick Fingers starts at 6. The bong and rig appear on your belt after purchase. The tractor costs 2,100,000 personal vibes. Equipment purchases have no percentage or smoke-count gates. It follows planted sections and waits when your crate fills. The Combine tab at the red tractor stand lets you add a separate combine after reaching tractor level 6 for 2,560,000 vibes (8,400,000 total including the tractor and its upgrades) and fit three more upgrades. Both machines keep working on separate halves of the field and have distinct map markers. They share your crate. Combine travel ranges from 5 to 7.25 m/s. The largest crate and roller bins hold 4,200,000 each. The largest joint case holds 2,100,000. Hold E to harvest. Each regular joint earns 1 vibe. The first pitchfork costs 500 vibes. Four pitchfork upgrades lead to four chainsaw tiers. Rolling, lungs and the bong reach level 10. The press and rig reach level 8. Your best cutter equips automatically.
 
