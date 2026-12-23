@@ -40,7 +40,7 @@ namespace SmokeYourHeartOut
                 FarmCraft.Mount(rack,mesh,batch.Key,Vector3.zero);
             }
         }
-        void BuildRoad(Material wood,Material teal,Material cream,Material red,Material black,Material brass,Material glow,Material glass,Material green,Material wax)
+        void BuildRoad(Material wood,Material teal,Material cream,Material red,Material black,Material brass,Material glow)
         {
             var yard=Group(transform,"Cheefas Spot • Orchard Road");
             var marquee=Group(yard,"Roulette marquee");
@@ -167,19 +167,34 @@ namespace SmokeYourHeartOut
                         for(int k=0;k<10;k++)
                         {
                             Vector3 at=new((k-4.5f)*.412f,y+.056f,0);
-                            PrimitivePart(rack,PrimitiveType.Cylinder,"Mason jar",at+Vector3.up*.21f,new(.365f,.42f/2,.365f),glass);
-                            PrimitivePart(rack,PrimitiveType.Cylinder,"Glass foot",at+Vector3.up*.026f,new(.38f,.015f,.38f),glass);
-                            PrimitivePart(rack,PrimitiveType.Cylinder,"Lid",at+Vector3.up*.435f,new(.36f,.028f,.36f),brass);
-                            PrimitivePart(rack,PrimitiveType.Cylinder,"Band",at+Vector3.up*.434f,new(.368f,.009f,.368f),k<5?teal:red);
+                            Shell(rack,at,new(.593f,.462f,.593f),k>=5);
                         }
                         continue;
                     }
-                    for(int k=-5;k<=5;k++)
+                    for(int k=-2;k<=2;k++)
                     {
-                        float x=k*.374f;
-                        RoundedPart(rack,"Tin",new(x,y+.25f,0),new(.31f,.39f,.31f),(k+j)%3==0?red:cream);
-                        RoundedPart(rack,"Lid",new(x,y+.45f,0),new(.32f,.05f,.32f),brass);
-                        RoundedPart(rack,"Seal",new(x,y+.25f,-.16f),new(.16f,.14f,.012f),teal);
+                        float x=k*.834f;
+                        RoundedPart(rack,"Reserve drawer",new(x,y+.253f,0),new(.804f,.403f,.436f),wood);
+                        for(int strip=-1;strip<=1;strip++)
+                            RoundedPart(rack,"Slat",new(x,y+.254f+strip*.121f,-.225f),new(.762f,.111f,.045f),wood);
+                        for(int side=-1;side<=1;side+=2)
+                        {
+                            RoundedPart(rack,"Corner strap",new(x+.336f*side,y+.25f,-.255f),new(.058f,.394f,.026f),teal);
+                            for(int v=-1;v<=1;v+=2)
+                                RoundedPart(rack,"Fastener",new(x+.336f*side,y+.25f+v*.138f,-.27f),new(.026f,.026f,.019f),brass);
+                        }
+                        RoundedPart(rack,"Pull",new(x,y+.312f,-.26f),new(.257f,.084f,.066f),brass);
+                        RoundedPart(rack,"Index",new(x,y+.176f,-.252f),new(.194f,.077f,.029f),cream);
+                    }
+                }
+                if(s>0)
+                {
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        float x=side*1.032f;
+                        RoundedPart(rack,"Brass lip",new(x,2.58f,-.186f),new(2,.201f,.066f),brass);
+                        RoundedPart(rack,"Enamel strip",new(x,2.58f,-.236f),new(1.95f,.178f,.047f),side<0?teal:red);
+                        Letter(rack,side<0?"FLOWER":"DABS",new(x,2.58f,-.274f),side<0?.69f:.47f,Palette.Cream);
                     }
                 }
                 var edge=rack.gameObject.AddComponent<BoxCollider>();
@@ -194,17 +209,7 @@ namespace SmokeYourHeartOut
                     {
                         bool dab=i>=20;
                         int k=i%5+(dab?5:0),j=i%20/5;
-                        var fill=wallStock[i]=Group(rack,dab?"Amber dabs":"Bud");
-                        fill.localPosition=new((k-4.5f)*.412f,.486f+j*.56f,0);
-                        PrimitivePart(fill,PrimitiveType.Cylinder,"Body",new(0,.166f,0),new(.304f,.16f,.304f),dab?wax:green);
-                        for(int n=0;n<7;n++)
-                        {
-                            float angle=n*2.4f+i;
-                            PrimitivePart(fill,PrimitiveType.Sphere,"Crown",new(.091f*Mathf.Sin(angle),.31f+.012f*(n%3),.091f*Mathf.Cos(angle)),
-                                new(.139f,dab?.062f:.135f,.139f),dab?wax:green);
-                        }
-                        BatchDisplay(fill);
-                        fill.gameObject.SetActive(false);
+                        wallStock[i]=Contents(rack,new((k-4.5f)*.412f,.486f+j*.56f,0),new(.593f,.462f,.593f),dab,i);
                     }
                 }
                 Lamp(house,new(s*4.65f,4,-.42f),7);

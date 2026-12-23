@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace SmokeYourHeartOut
+{
+    public sealed partial class BackMarket
+    {
+        Mesh jarShell,capMesh,sealMesh,stockFlower,stockResin,farContents;
+        Material jarGlass,jarLid,jarBud,jarResin,leafSeal,honeySeal;
+        Mesh Remember(Mesh mesh){owned.Add(mesh);return mesh;}
+        void PrepareJars(Material brass,Material teal,Material red)
+        {
+            jarLid=brass;leafSeal=teal;honeySeal=red;
+            jarGlass=Keep(new Material(Resources.Load<Shader>("PreserveGlass")));
+            jarBud=Keep(new Material(GetComponent<FarmWorld>().FlowerFinish));
+            jarBud.color=new Color(.51f,.81f,.34f);
+            jarBud.SetFloat("_SwayStrength",0);
+            var resin=Resources.Load<Texture2D>("Textures/Generated/LedgerPaper");
+            jarResin=Keep(FarmWorld.Mat(new Color(.88f,.34f,.074f),.08f,resin,null,Vector2.one));
+            jarResin.SetFloat("_Glossiness",.61f);
+            jarResin.EnableKeyword("_EMISSION");
+            jarResin.SetTexture("_EmissionMap",resin);
+            jarResin.SetColor("_EmissionColor",new Color(.13f,.036f,.004f));
+            jarShell=Remember(ProceduralArt.BuildLatheMesh("Blown glass",new Vector2[]{
+                new(0,.012f),new(.267f,.012f),new(.301f,.025f),new(.318f,.058f),new(.317f,.089f),
+                new(.309f,.113f),new(.309f,.71f),new(.307f,.755f),new(.293f,.794f),
+                new(.254f,.834f),new(.25f,.853f),new(.267f,.867f),new(.269f,.881f),
+                new(.247f,.896f),new(.245f,.94f)},32));
+            sealMesh=Remember(ProceduralArt.BuildLatheMesh("Seal",new Vector2[]{
+                new(.246f,.877f),new(.275f,.893f),new(.275f,.915f),new(.26f,.929f)},32));
+            var cap=new FarmCraft();
+            cap.Skin(96,6,(u,v)=>{
+                float angle=u*PI*2;
+                float r=v==1?0:v>.8f?.25f:.276f+.006f*Cos(angle*48)*Sin(v*PI);
+                return new(r*Cos(angle),.914f+.085f*v,r*Sin(angle));
+            },true);
+            capMesh=Remember(cap.Bake("Knurled lid"));
+            var vertices=new List<Vector3>();var normals=new List<Vector3>();
+            var uv=new List<Vector2>();var indices=new List<int>();
+            var pieces=new FarmCraft();
+            for(int layer=0;layer<5;layer++)
+            for(int i=0;i<7;i++)
+            {
+                float a=i*PI/3+layer*2.4f;
+                float radius=i==6?0:.158f+.014f*Sin(a*5.3f);
+                Vector3 p=new(radius*Cos(a),.117f+layer*.14f+.009f*Sin(i*7+layer),radius*Sin(a));
+                int start=vertices.Count;
+                ProceduralArt.AddBudCluster(vertices,normals,uv,indices,p,.137f+.011f*Cos(a*7));
+                Quaternion q=Quaternion.Euler(32*Sin(a),a*Rad2Deg,29*Cos(a));
+                for(int k=start;k<vertices.Count;k++)
+                {
+                    vertices[k]=p+q*(vertices[k]-p);
+                    normals[k]=q*normals[k];
+                }
+                // Stagger the faces of adjacent pieces so they catch different highlights.
+                float phase=a*7.8f+layer;
+                var rotation=Quaternion.Euler(33*Sin(phase),a*Rad2Deg,48*Cos(phase*.71f));
+                Vector3 center=p+Vector3.up*(.028f*Sin(phase*1.73f));
+                pieces.Skin(9,6,(u,v)=>{
+                    float theta=u*2*PI;
+                    float scale=Pow(Max(0,Sin(v*PI)),.27f)*(.098f+.018f*Sin(3*theta+a)+.012f*Cos(5*theta-a));
+                    return center+rotation*new Vector3(scale*Cos(theta),(.102f+.03f*Cos(phase))*(v-.5f),scale*Sin(theta));
+                },true);
+            }
+            farContents=Remember(ProceduralArt.BuildLatheMesh("Distant preserves",new Vector2[]{
+                new(0,.025f),new(.26f,.061f),new(.275f,.59f),new(.232f,.739f),new(0,.763f)},12));
+            stockResin=Remember(pieces.Bake("Honeycomb"));
+            stockFlower=Remember(new Mesh{name="Frosted flower"});
+            stockFlower.SetVertices(vertices);stockFlower.SetNormals(normals);stockFlower.SetUVs(0,uv);
+            stockFlower.SetTriangles(indices,0);stockFlower.RecalculateTangents();
+        }
+        void Shell(Transform parent,Vector3 position,Vector3 size,bool dab)
+        {
+            FarmCraft.Mount(parent,jarShell,jarGlass,position).localScale=size;
+            FarmCraft.Mount(parent,capMesh,jarLid,position).localScale=size;
+            FarmCraft.Mount(parent,sealMesh,dab?honeySeal:leafSeal,position).localScale=size;
+        }
+        Transform Contents(Transform parent,Vector3 position,Vector3 size,bool dab,int index)
+        {
+            var root=Group(parent,dab?"Amber dabs":"Bud");
+            root.localPosition=position;
+            var t=FarmCraft.Mount(root,dab?stockResin:stockFlower,dab?jarResin:jarBud,Vector3.zero);
+            t.localScale=size;
+            t.localRotation=Quaternion.Euler(0,137.5f*index,0);
+            var far=FarmCraft.Mount(root,farContents,dab?jarResin:jarBud,Vector3.zero);
+            far.localScale=size;
+            var lod=root.gameObject.AddComponent<LODGroup>();
+            lod.SetLODs(new[]{
+                new LOD(.048f,new Renderer[]{t.GetComponent<Renderer>()}),
+                new LOD(.005f,new Renderer[]{far.GetComponent<Renderer>()})});
+            lod.RecalculateBounds();
+            root.gameObject.SetActive(false);
+            return root;
+        }
+    }
+}

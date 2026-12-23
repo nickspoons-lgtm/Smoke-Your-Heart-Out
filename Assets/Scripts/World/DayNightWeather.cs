@@ -58,6 +58,13 @@ namespace SmokeYourHeartOut
             clip.SetData(samples,0);
             return clip;
         }
+        internal void PreviewThunder()
+        {
+            // The test bench pauses simulation. Play directly on the audio clock.
+            thunder.volume=JuiceSystem.Instance ? JuiceSystem.Instance.SfxVolume*.38f : 0;
+            thunder.Stop();
+            thunder.Play();
+        }
         void Storm(GameManager game,float rain)
         {
             thunder.volume=JuiceSystem.Instance ? JuiceSystem.Instance.SfxVolume*.38f : 0;

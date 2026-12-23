@@ -67,8 +67,8 @@ namespace SmokeYourHeartOut
             CreateText("Save notice",t,"Your first test saves the farm. Test changes are temporary.",26,Ochre,TextAnchor.MiddleCenter,FontStyle.Normal,new(.02f,.8f),new(.98f,.89f));
             void Option(int index,string title,System.Action action,bool test=true)
             {
-                float x=.045f+(index%2)*.465f,y=.787f-.089f*(index/2);
-                var button=CreateButton(title,t,title,new(x,y-.077f),new(x+.442f,y),index<10?Palette.Cream:Ochre,Pine,26);
+                float x=.045f+(index%2)*.465f,y=.787f-.079f*(index/2);
+                var button=CreateButton(title,t,title,new(x,y-.069f),new(x+.442f,y),index<10?Palette.Cream:Ochre,Pine,26);
                 button.onClick.AddListener(()=>{
                     if(test && !g.BeginTesting()){CloseBench(g);return;}
                     CloseBench(g);action();
@@ -123,8 +123,11 @@ namespace SmokeYourHeartOut
             Option(12,"Sky   /   Next quarter",()=>Sky(g.Data.smoked>=GameData.Goal-1?0:
                 Mathf.Min(GameData.Goal-1,(g.Data.smoked/(GameData.Goal/4)+1)*(GameData.Goal/4))));
             Option(13,"Sky   /   Full night",()=>Sky(DayNightWeather.FullNight));
-            Option(14,"F8   /   Resume",()=>{},false);
-            Option(15,"End test and reload",()=>g.EndTesting(),false);
+            // This is an audio preview only. Keep the menu open for replays and never enter test-save mode.
+            var preview=CreateButton("Test thunder",t,"Test thunder",new(.045f,.165f),new(.952f,.234f),Ochre,Pine,26);
+            preview.onClick.AddListener(()=>g.GetComponent<DayNightWeather>().PreviewThunder());
+            Option(16,"F8   /   Resume",()=>{},false);
+            Option(17,"End test and reload",()=>g.EndTesting(),false);
             CreateText("Hint",t,"F8 to reopen     /     Space skips a visit",21,Palette.Cream,TextAnchor.MiddleCenter,FontStyle.Normal,new(0,.007f),new(1,.082f));
         }
     }

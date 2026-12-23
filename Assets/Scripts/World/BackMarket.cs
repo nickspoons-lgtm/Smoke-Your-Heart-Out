@@ -90,31 +90,19 @@ namespace SmokeYourHeartOut
             RoundedPart(open,"Register",new(1.96f,1.56f,-1.08f),new(.83f,.26f,.37f),black);
             Letter(open,"OPEN",new(1.96f,1.56f,-1.29f),.66f,Palette.Sun);
             for(int i=0;i<6;i++)RoundedPart(open,"Key",new(1.61f+i*.14f,1.46f,-1.377f),new(.104f,.063f,.12f),cream);
-            var glass=Keep(new Material(Resources.Load<Shader>("PickupGlass")));
-            glass.SetTexture("_Valley",Resources.Load<Texture2D>("Textures/ApricotValley"));
-            glass.SetTexture("_Billows",Resources.Load<Texture2D>("Textures/SunsetBillows"));
-            var green=Keep(FarmWorld.Mat(new Color(.36f,.59f,.078f)));
-            var wax=Keep(FarmWorld.Mat(new Color(1,.42f,.025f),.21f));
+            PrepareJars(brass,teal,red);
             for(int i=0;i<fills.Length;i++)
             {
                 bool dab=i>=4;
                 float x=-2.44f+(i%4)*.58f+(dab?2.37f:0);
                 var jar=Group(open,dab?"Dab jar":"Bud jar");
                 jar.localPosition=new(x,1.13f,-.98f);
-                PrimitivePart(jar,PrimitiveType.Cylinder,"Glass",new(0,.342f,0),new(.51f,.34f,.51f),glass);
-                PrimitivePart(jar,PrimitiveType.Cylinder,"Neck",new(0,.69f,0),new(.45f,.04f,.45f),glass);
-                for(int j=0;j<3;j++)
-                    PrimitivePart(jar,PrimitiveType.Cylinder,"Ribbed lid",new(0,.723f+j*.021f,0),new(.487f,.0096f,.487f),j==1?cream:brass);
-                var fill=fills[i]=Group(jar,"Contents");
-                PrimitivePart(fill,PrimitiveType.Cylinder,"Fill",new(0,.27f,0),new(.425f,.263f,.425f),dab?wax:green);
-                for(int j=0;j<15;j++)
-                {
-                    float angle=2.4f*j;
-                    PrimitivePart(fill,PrimitiveType.Sphere,dab?"Amber":"Flower",new(.149f*Mathf.Cos(angle),.096f+j*.034f,.149f*Mathf.Sin(angle)),
-                        dab?new(.154f,.083f,.154f):new(.17f,.193f,.17f),dab?wax:green);
-                }
-                RoundedPart(jar,"Tag",new(0,.26f,-.258f),new(.385f,.184f,.036f),dab?red:teal);
-                Letter(jar,dab?"DABS":"BUD",new(0,.26f,-.281f),.31f,Palette.Cream);
+                Vector3 size=new(.795f,.776f,.795f);
+                Shell(jar,Vector3.zero,size,dab);
+                fills[i]=Contents(jar,Vector3.zero,size,dab,i);
+                RoundedPart(jar,"Gilt border",new(0,.26f,-.251f),new(.412f,.206f,.033f),brass);
+                RoundedPart(jar,"Tag",new(0,.26f,-.267f),new(.385f,.184f,.036f),dab?red:teal);
+                Letter(jar,dab?"DABS":"BUD",new(0,.26f,-.29f),.31f,Palette.Cream);
             }
             for(int i=0;i<2;i++)
             {
@@ -124,7 +112,7 @@ namespace SmokeYourHeartOut
             }
             var lamp=Group(open,"Counter light").gameObject.AddComponent<Light>();
             lamp.transform.localPosition=new(0,2.32f,-1.69f);lamp.range=4;lamp.intensity=2.7f;lamp.color=new(1,.64f,.31f);
-            BuildRoad(wood,teal,cream,red,black,brass,glow,glass,green,wax);
+            BuildRoad(wood,teal,cream,red,black,brass,glow);
             open.gameObject.SetActive(false);
         }
         void OnDestroy(){foreach(var item in owned)if(item)Destroy(item);}
