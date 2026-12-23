@@ -17,6 +17,8 @@ namespace SmokeYourHeartOut
             finish=new Material(Resources.Load<Shader>("ForgedSteel")) {
                 mainTexture=Resources.Load<Texture2D>("Textures/Generated/CedarGrain")
             };
+            finish.SetTexture("_ScaleMap",Resources.Load<Texture2D>("Textures/Generated/HammerScale"));
+            finish.SetFloat("_Density",5.5f);
             root.gameObject.AddComponent<MeshRenderer>().sharedMaterial=finish;
         }
 
@@ -80,8 +82,9 @@ namespace SmokeYourHeartOut
                 // The visible face is on the camera side of the fork (-Z).
                 for(int i=0;i<4;i++)
                 {
-                    float radius=i==3?0:i==2?.81f*r:r;
-                    Ring(new(x,y,z-i*r*.16f),Vector3.right*radius,Vector3.up*radius,c,i,sides);
+                    float radius=i==3?0:i==2?.77f*r:r;
+                    Color tint=Color.Lerp(c,gunmetal,i==0?.48f:i==1?.22f:0);
+                    Ring(new(x,y,z-i*r*.16f),Vector3.right*radius,Vector3.up*radius,tint,i,sides);
                 }
             }
 
@@ -100,7 +103,7 @@ namespace SmokeYourHeartOut
                     Vector3 center=new(x*(1+.086f*t),h,z);
                     Color metal=Color.Lerp(gunmetal,steel,Mathf.SmoothStep(0,1,t*4));
                     metal=Color.Lerp(metal,edge,Mathf.SmoothStep(0,1,(t-.69f)*3.4f));
-                    Ring(center,Vector3.right*r,depth*r*.78f,metal,i,16,.89f);
+                    Ring(center,Vector3.right*r,depth*r*.78f,metal,i,24,.72f);
                 }
             }
 
@@ -125,22 +128,36 @@ namespace SmokeYourHeartOut
                     bool cap=j<0 || j>64;
                     Ring(new((span+(cap?.006f:0))*u,.214f+.033f*u*u,0),
                          Vector3.down*(cap?0:radius),Vector3.forward*(cap?0:.018f),
-                         tier>=5?enamel:gunmetal,j+1,20,.57f);
+                         tier==GameManager.ForkLimit?enamel:gunmetal,j+1,20,.39f);
                 }
                 for(int i=0;i<n;i++)
                 {
                     float u=2f*i/(n-1)-1;
                     Tooth(u,span,tier);
-                    Stud(span*u,.214f+.033f*u*u,-.015f,.009f,tier<3?steel:brass,8);
+                    if(Mathf.Abs(span*u)<.036f)continue; // The centre teeth share the badge boss.
+                    float y=.214f+.033f*u*u;
+                    Stud(span*u,y,-.016f,.012f,gunmetal);
+                    Stud(span*u,y,-.021f,.009f,tier<3?steel:brass,8);
+                    Stud(span*u,y,-.025f,.0038f,gunmetal,6);
                 }
-                Stud(0,.202f,-.032f,.034f,brass,32);
-                Stud(0,.202f,-.045f,.028f,enamel,32);
+                Stud(0,.202f,-.031f,.035f,gunmetal,40);
+                Stud(0,.202f,-.042f,.032f,brass,40);
+                Stud(0,.202f,-.052f,.026f,enamel,40);
                 // Stamped rising sun, with one ray for each level.
-                Stud(0,.196f,-.056f,.011f,brass,24);
-                for(int i=0;i<tier;i++)
+                Stud(0,.198f,-.064f,.009f,brass,24);
+                for(int i=0;i<4;i++)
                 {
-                    float a=(i-(tier-1)*.5f)*.52f;
-                    Stud(.019f*Mathf.Sin(a),.199f+.019f*Mathf.Cos(a),-.056f,.0038f,edge,8);
+                    float a=(i-1.5f)*.62f;
+                    Vector3 ray=new(Mathf.Sin(a),Mathf.Cos(a),0);
+                    Vector3 across=new(ray.y,-ray.x,0);
+                    Vector3 origin=new(0,.198f,-.064f);
+                    Color inlay=i<tier?brass:gunmetal;
+                    for(int k=0;k<=6;k++)
+                    {
+                        float t=k/6f;
+                        float r=.0036f*Mathf.Sin(t*Mathf.PI)*(1.28f-.8f*t);
+                        Ring(origin+ray*(.011f+.013f*t),across*r,Vector3.forward*r*.75f,inlay,k,8);
+                    }
                 }
                 Mesh mesh=new() {name="Field fork "+n+" tines"};
                 mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetColors(color);mesh.SetTriangles(faces,0);

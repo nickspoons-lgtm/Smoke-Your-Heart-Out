@@ -126,9 +126,8 @@ namespace SmokeYourHeartOut
                     new(0,-.5f),new(.87f,-.5f),new(1,-.38f),new(1,.36f),new(.86f,.5f),new(0,.5f)
                 },24);
             }
-            steel=new Material(Resources.Load<Shader>("ForgedSteel")) {
-                mainTexture=Resources.Load<Texture2D>("Textures/Generated/OrchardSteel")
-            };
+            steel=new Material(Resources.Load<Shader>("ForgedSteel"));
+            steel.SetTexture("_ScaleMap",Resources.Load<Texture2D>("Textures/Generated/HammerScale"));
             polish=FarmWorld.Mat(new Color(.96f,.98f,1f),.28f);
             polish.EnableKeyword("_EMISSION");
             polish.SetColor("_EmissionColor",new Color(.29f,.32f,.31f));
