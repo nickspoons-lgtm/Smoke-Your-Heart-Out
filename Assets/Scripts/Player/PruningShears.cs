@@ -201,7 +201,7 @@ namespace SmokeYourHeartOut
             return Root.localPosition + Root.localRotation*seat;
         }
 
-        public void Snip(bool golden,Vector3? saw=null)
+        public void Snip(bool golden,Vector3? saw=null,Vector3 along=default)
         {
             Vector3 cut = Fork.gameObject.activeSelf ? Fork.localPosition + Fork.localRotation * Vector3.up * .34f : Root.localPosition + Root.localRotation*Vector3.up*.129f;
             if(saw.HasValue)cut=saw.Value;
@@ -210,9 +210,14 @@ namespace SmokeYourHeartOut
             for(int i=0;i<pieces;i++)
             {
                 float angle=(i+.35f)*2.4f;
+                float fraction=(float)i/(pieces-1);
+                Vector3 scatter=sweep?Fork.localRotation*new Vector3(forkModel.Span*(2*fraction-1),.04f*Mathf.Sin(angle),.02f):
+                    saw.HasValue?along*(fraction-.5f):Vector3.zero;
+                Vector3 speed=new(.48f*Mathf.Cos(angle),.27f+.53f*Mathf.Sin(angle),.07f*i);
+                if(saw.HasValue)speed+=along.normalized*(.47f+.32f*Mathf.Cos(3*angle))+Vector3.up*.41f-Vector3.forward*.34f;
                 clippings.Emit(new ParticleSystem.EmitParams {
-                    position=cut+(sweep?Fork.localRotation*new Vector3(forkModel.Span*(2f*i/(pieces-1)-1),.04f*Mathf.Sin(angle),.02f):Vector3.zero),
-                    velocity=new Vector3(.48f*Mathf.Cos(angle),.27f+.53f*Mathf.Sin(angle),.07f*i),
+                    position=cut+scatter,
+                    velocity=speed,
                     startSize=.022f+(i%7)*.004f, startLifetime=.22f+(i%7)*.019f, rotation=angle*Mathf.Rad2Deg,
                     startColor=golden || i==1 ? Palette.Gold : Color.Lerp(Palette.LeafLight,Palette.Leaf,i*.13f)
                 },1);

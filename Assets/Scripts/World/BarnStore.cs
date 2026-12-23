@@ -157,6 +157,24 @@ namespace SmokeYourHeartOut
             if(side<0)Stock(x,fixtures);
             else
             {
+                // Recess the tools against walnut and carry the barn trim around each bay.
+                wood.Timber(new(x,.493f,-.542f),new(3.57f,.023f,1.055f));
+                pine.Timber(new(x,.465f,-.544f),new(3.63f,.035f,1.109f));
+                for(int s=-1;s<=1;s+=2)
+                {
+                    dark.Timber(new(x+s*1.755f,1.5f,-.83f),new(.123f,1.98f,.157f));
+                    gold.Timber(new(x+s*1.755f,1.5f,-.746f),new(.017f,1.98f,.015f));
+                    gold.Timber(new(x,2.672f+s*.211f,-.782f),new(3.56f,.02f,.024f));
+                    gold.Timber(new(x+s*1.594f,2.672f,-.78f),new(.091f,.091f,.024f),45);
+                    wood.Timber(new(x+s*1.754f,.259f,-.013f),new(.087f,.35f,.049f));
+                }
+                dark.Timber(new(x+.94f,1.878f,-.883f),new(1.543f,1.075f,.071f));
+                pine.Timber(new(x+.94f,1.884f,-.84f),new(1.485f,1.016f,.023f));
+                for(int row=0;row<7;row++)
+                for(int col=0;col<15;col++)
+                    ink.Timber(new(x+.94f+(col-7)*.096f,1.58f+.122f*row,-.824f),new(.013f,.013f,.011f),45);
+                ServiceTools(x+.94f);
+                dark.Timber(new(x-.78f,1.346f,-.855f),new(1.778f,.122f,.098f));
                 for(int i=0;i<4;i++)
                 {
                     float u=x-1.48f+i*.472f;
@@ -169,22 +187,86 @@ namespace SmokeYourHeartOut
                     pine.Timber(new(u,.54f,-.47f),new(.31f,.082f,.27f));
                     gold.Timber(new(u,.589f,-.47f),new(.168f,.039f,.151f));
                     dark.Timber(new(u,1.339f,-.72f),new(.146f,.076f,.389f));
-                    for(int j=0;j<=i;j++)gold.Timber(new(u+(j-i*.5f)*.118f,.28f,.003f),new(.067f,.067f,.035f),45);
+                    dark.Timber(new(u,.272f,-.001f),new(.448f,.254f,.021f));
+                    ink.Timber(new(u,.273f,.012f),new(.43f,.22f,.012f));
+                    for(int s=-1;s<=1;s+=2)
+                    {
+                        gold.Timber(new(u+s*.057f,1.358f,-.491f),new(.023f,.061f,.112f));
+                        gold.Timber(new(u,.272f+s*.105f,.019f),new(.424f,.012f,.011f));
+                    }
+                    for(int j=0;j<=i;j++)gold.Timber(new(u+(j-i*.5f)*.104f,.28f,.027f),new(.067f,.067f,.035f),45);
                 }
                 // Show the first powered tool side-on, above its own shelf.
                 float shelf=x+.94f;
                 pine.Timber(new(shelf,1.20f,-.49f),new(1.56f,.14f,.76f));
                 gold.Timber(new(shelf,1.27f,-.49f),new(1.58f,.026f,.77f));
+                dark.Timber(new(shelf,1.29f,-.49f),new(1.54f,.018f,.731f));
+                wood.Timber(new(shelf,1.301f,-.49f),new(1.497f,.008f,.69f));
+                for(int s=-1;s<=1;s+=2)
+                {
+                    float support=shelf-.21f+s*.096f;
+                    ink.Timber(new(support,1.314f,-.48f),new(.069f,.022f,.315f));
+                    gold.Timber(new(support,1.315f,-.32f),new(.069f,.019f,.012f));
+                    dark.Timber(new(shelf+.728f*s,.957f,-.562f),new(.043f,.72f,.058f),0,58);
+                    gold.Timber(new(shelf+.672f*s,1.199f,-.108f),new(.033f,.033f,.02f),45);
+                    gold.Timber(new(shelf+.642f*s,.89f,-.787f),new(.031f,.031f,.016f),45);
+                }
+                dark.Timber(new(shelf+.435f,1.335f,-.48f),new(.061f,.061f,.138f));
+                gold.Timber(new(shelf+.435f,1.366f,-.48f),new(.064f,.009f,.14f));
                 displaySaw=new ChainSaw(transform,displayOnly:true);
                 var saw=displaySaw.Root;
                 saw.name="Display chainsaw";
                 saw.localRotation=Quaternion.Euler(0,90,0);
-                saw.localPosition=new(shelf-.21f,1.45f,-.48f);
+                saw.localPosition=new(shelf-.21f,1.471f,-.48f);
                 saw.localScale=Vector3.one*1.38f;
                 pine.Timber(new(shelf,.89f,-.84f),new(1.52f,.34f,.086f));
-                Label("CHAINSAW",new(shelf,.89f,-.79f),1.24f);
+                Label("CHAINSAW",new(shelf,.89f,-.79f),1.065f);
             }
         }
+        void ServiceTools(float x)
+        {
+            var chrome=new FarmCraft();
+            var hooks=new FarmCraft();
+            Vector3 Arc(float a)=>new(Mathf.Sin(a),Mathf.Cos(a),0);
+            const float circle=2*Mathf.PI;
+            for(int i=0;i<4;i++)
+            {
+                float size=1-i*.107f;
+                Vector3 eye=new(x+.576f-.192f*i,2.19f,-.759f);
+                Vector3 foot=eye-Vector3.up*(.31f*size);
+                chrome.Tube(36,t=>eye+Arc(circle*t)*(.047f*size),.013f*size,Vector3.forward);
+                chrome.Tube(12,t=>Vector3.Lerp(eye-Vector3.up*.047f*size,foot,t),.019f*size,Vector3.forward,12);
+                chrome.Tube(24,t=>foot+Vector3.down*.046f*size+Arc((t-.5f)*4.43f)*(.055f*size),
+                    .016f*size,Vector3.forward,12);
+                for(int side=-1;side<=1;side+=2)
+                    chrome.Tube(5,t=>foot+size*new Vector3(side*(.044f-.009f*t),-.078f-.041f*t,0),
+                        .015f*size,Vector3.forward,10);
+                ink.Timber(eye-Vector3.up*(.166f*size)+Vector3.forward*.018f,new(.012f*size,.167f*size,.005f));
+                hooks.Tube(16,t=>eye+new Vector3(0,.011f+.03f*t*t,-.074f+.117f*t),.009f,Vector3.right);
+            }
+            for(int j=0;j<3;j++)
+            {
+                Vector3 grip=new(x-.192f*(j+1),2.119f,-.764f);
+                hooks.Tube(8,t=>grip+new Vector3(0,-.022f,t*.103f-.073f),.014f,Vector3.right);
+                hooks.Tube(7,t=>grip+new Vector3(.12f*(t-.5f),-.017f,.019f),.009f,Vector3.forward);
+                (j==1?red:dark).Timber(grip,new(.068f,.214f,.067f));
+                gold.Timber(grip-Vector3.up*.107f,new(.069f,.028f,.068f));
+                cream.Timber(grip+Vector3.up*.067f,new(.07f,.012f,.068f));
+                chrome.Tube(10,t=>grip-Vector3.up*(.12f+t*(.133f+.039f*j)),.012f,Vector3.forward);
+            }
+            void Mount(FarmCraft craft,string name,Color color,string texture)
+            {
+                var material=new Material(Resources.Load<Shader>("OrchardFinish")){color=color};
+                material.mainTexture=Resources.Load<Texture2D>("Textures/Generated/"+texture);
+                material.SetFloat("_Type",2);
+                Mesh mesh=craft.Bake(name);
+                FarmCraft.Mount(transform,mesh,material,default);
+                owned.Add(mesh);owned.Add(material);
+            }
+            Mount(chrome,"Ring spanners and drivers",new Color(.59f,.7f,.74f),"OrchardSteel");
+            Mount(hooks,"Pegboard hooks",new Color(.92f,.48f,.125f),"RollerBrass");
+        }
+
         static readonly Vector3 TruckCounter=new(5.56f,0,10.28f);
         static readonly Vector3 TractorCounter=new(22.58f,0,7.17f);
         bool AtDesk(Vector3 position,Vector3 counter)

@@ -1,60 +1,33 @@
 using UnityEngine;
-using static SmokeYourHeartOut.Coachwork;
+
 
 namespace SmokeYourHeartOut
 {
-    internal sealed class ChainSaw
+    internal sealed partial class ChainSaw
     {
         public readonly Transform Root;
         readonly Transform bar;
-        readonly Transform[] teeth=new Transform[38];
-        readonly Material paint=FarmWorld.Mat(new Color(.88f,.146f,.024f),.23f);
-        readonly Material rubber=FarmWorld.Mat(new Color(.044f,.049f,.057f));
-        readonly Material metal=FarmWorld.Mat(new Color(.55f,.62f,.67f),.65f);
-        readonly Material brass=FarmWorld.Mat(new Color(.96f,.54f,.1f),.46f);
+        readonly Material paint=Finish(new Color(.88f,.146f,.024f),0);
+        readonly Material rubber=Finish(new Color(.042f,.051f,.062f),1);
+        readonly Material metal=Finish(new Color(.58f,.68f,.72f),2);
+        readonly Material brass=Finish(new Color(.98f,.58f,.15f),3);
+        readonly Material ivory=Finish(new Color(.98f,.85f,.57f),0);
         readonly AudioSource motor;
         readonly AudioClip whine;
         int rank;
         public Vector3 Front=>Root.localPosition+Root.localRotation*new Vector3(-.128f,.144f,.084f);
-        public Vector3 Contact=>Root.localPosition+Root.localRotation*new Vector3(0,0,.51f);
+        public Vector3 CutSpan=>Root.localRotation*Vector3.forward*(length*.42f);
+        public Vector3 Contact=>Root.localPosition+Root.localRotation*new Vector3(0,.054f,.14f+length*.78f);
         public ChainSaw(Transform parent, bool displayOnly=false)
         {
-            metal.EnableKeyword("_EMISSION");
-            metal.SetColor("_EmissionColor",new Color(.079f,.088f,.094f));
             Root=new GameObject("Orchard chainsaw").transform;
             Root.SetParent(parent,false);
-            void Rod(Vector3 start,Vector3 end,float size,Material finish)
-            {
-                var t=PrimitivePart(Root,PrimitiveType.Cylinder,"Saw tubing",(start+end)*.5f,
-                    new(size,Vector3.Distance(start,end)*.5f,size),finish);
-                t.localRotation=Quaternion.FromToRotation(Vector3.up,end-start);
-            }
-            RoundedPart(Root,"Engine",Vector3.zero,new(.25f,.191f,.31f),paint);
-            RoundedPart(Root,"Air filter",new(0,.094f,-.03f),new(.206f,.058f,.191f),rubber);
-            for(int j=-3;j<=3;j++)
-                RoundedPart(Root,"Cooling fin",new(0,.125f,j*.023f-.03f),new(.175f,.012f,.01f),metal);
-            Rod(new(-.136f,0,0),new(.136f,0,0),.16f,rubber);
-            Rod(new(-.142f,0,0),new(.142f,0,0),.131f,paint);
-            Rod(new(-.146f,0,0),new(.146f,0,0),.053f,brass);
-            Rod(new(0,.058f,-.135f),new(0,.06f,-.344f),.053f,rubber);
-            Rod(new(0,.06f,-.344f),new(0,-.08f,-.294f),.043f,rubber);
-            Rod(new(0,-.08f,-.294f),new(0,-.071f,-.139f),.043f,paint);
-            Rod(new(-.18f,.144f,.084f),new(.142f,.144f,.084f),.043f,rubber);
-            for(int s=-1;s<=1;s+=2)
-                Rod(new(s*.097f,-.053f,.079f),new(s*(s<0?.18f:.142f),.144f,.084f),.038f,rubber);
+            Engine();
+            Batch(Root);
             bar=new GameObject("Guide bar").transform;
             bar.SetParent(Root,false);
             bar.localPosition=Vector3.forward*.14f;
-            RoundedPart(bar,"Chain",new(0,0,.23f),new(.029f,.121f,.467f),rubber);
-            RoundedPart(bar,"Alloy",new(0,0,.23f),new(.032f,.098f,.465f),metal);
-            for(int i=0;i<3;i++)
-            {
-                float size=i==0?.12f:i==1?.096f:.03f;
-                PrimitivePart(bar,PrimitiveType.Cylinder,"Sprocket",new(0,0,.46f),new(size,.015f+i*.002f,size),
-                    i==0?rubber:i==1?metal:brass).localRotation=Quaternion.Euler(0,0,90);
-            }
-            for(int i=0;i<teeth.Length;i++)
-                teeth[i]=RoundedPart(bar,"Cutter",Vector3.zero,new(.04f,.018f,.016f),i%2==0?metal:rubber);
+            BuildGuide();
             if(displayOnly)
             {
                 Sweep(0,0,1); // Set the chain teeth without creating a motor.
@@ -97,27 +70,21 @@ namespace SmokeYourHeartOut
             if(rank!=tier)
             {
                 rank=tier;
-                bar.localScale=new(1,1,1+.15f*(rank-1));
+                SizeGuide(rank);
                 paint.color=rank switch {1=>new(.88f,.146f,.024f),2=>new(.98f,.44f,.021f),
                     3=>new(.039f,.51f,.395f),_=>new(.78f,.042f,.02f)};
             }
             float sweep=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.14f,.65f,p));
             Root.localPosition=Vector3.Lerp(new(.24f,-.84f,.49f),new(.22f-.1f*sweep,-.23f+.001f*Mathf.Sin(37*p),.67f),lift);
-            Root.localRotation=Quaternion.Euler(-25+7*sweep,-38-23*sweep,25+11*sweep);
-            for(int i=0;i<teeth.Length;i++)
-            {
-                float arc=Mathf.PI*.06f;
-                float t=Mathf.Repeat(i/(float)teeth.Length+p*.65f,1)*(.92f+arc);
-                float a=Mathf.Clamp((t-.46f)/.06f,0,Mathf.PI);
-                float z=t<.46f?t:t>.46f+arc?.92f+arc-t:.46f+.06f*Mathf.Sin(a);
-                teeth[i].localPosition=new(0,.061f*Mathf.Cos(a),z);
-                teeth[i].localRotation=Quaternion.Euler(a*Mathf.Rad2Deg,0,0);
-            }
+            float bite=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(.29f,.52f,p));
+            Root.localRotation=Quaternion.Euler(-23+8*sweep+2*bite,-40-23*sweep,9+15*sweep-3*bite);
+            AdvanceChain(p);
             return Root.localPosition+Root.localRotation*new Vector3(0,.06f,-.248f);
         }
         public void Dispose()
         {
-            foreach(var obj in new Object[]{paint,rubber,metal,brass,whine})Object.Destroy(obj);
+            foreach(var mesh in owned)Object.Destroy(mesh);
+            foreach(var obj in new Object[]{paint,rubber,metal,brass,ivory,whine})if(obj)Object.Destroy(obj);
         }
     }
 }

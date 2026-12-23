@@ -618,7 +618,7 @@ namespace SmokeYourHeartOut
                 {
                     _cutPending = false;
                     if(saw)_saw.Rev(gear-GameManager.ForkLimit);
-                    _shears.Snip(_cutGold,saw?_saw.Contact:(Vector3?)null);
+                    _shears.Snip(_cutGold,saw?_saw.Contact:(Vector3?)null,saw?_saw.CutSpan:Vector3.zero);
                 }
             }
             else if (_dabAnimation > 0f)
