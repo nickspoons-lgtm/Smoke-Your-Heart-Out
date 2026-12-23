@@ -108,6 +108,18 @@ namespace SmokeYourHeartOut
             }
         }
 
+        // Pack small heads at a fixed tessellation budget for the counter jars.
+        public void Pack(Vector3 center,Quaternion rotation,float width)
+        {
+            int first=positions.Count;
+            Add(center,.071f);
+            for(int i=first;i<positions.Count;i++)
+            {
+                positions[i]=center+rotation*(positions[i]-center)*(width/.071f);
+                normals[i]=rotation*normals[i];
+            }
+        }
+
         public Mesh BakeOnTray(float bed)
         {
             // Trim the low bracts against the tray before fitting the load to the tool.

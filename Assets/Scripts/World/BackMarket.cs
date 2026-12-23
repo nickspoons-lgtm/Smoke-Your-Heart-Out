@@ -11,7 +11,7 @@ namespace SmokeYourHeartOut
         readonly System.Collections.Generic.List<Object> owned=new();
         Transform open,closed;
         readonly Transform[] fills=new Transform[8];
-        TextMesh board;
+        TextMesh budCount,dabCount,totalCount;
         Material ink;
         Transform sellerHead;
         bool inStore;
@@ -85,10 +85,17 @@ namespace SmokeYourHeartOut
                 RoundedPart(closed,"Batten",new(i*1.56f,1.86f,-1.276f),new(2.72f,.21f,.09f),wood).localRotation=Quaternion.Euler(0,0,22*i);
             RoundedPart(closed,"Sale board",new(0,1.84f,-1.36f),new(2.53f,.67f,.12f),cream);
             Letter(closed,"FOR SALE",new(0,1.83f,-1.44f),2.12f,Palette.BarnDark);
-            RoundedPart(open,"Sales board",new(0,.561f,-1.35f),new(4.28f,.578f,.09f),teal);
-            board=Letter(open,"Stock   000,000   /   420,000",new(0,.56f,-1.418f),3.33f,Palette.Cream);
+            TextMesh StockPlaque(float x,string sample,Material material)
+            {
+                RoundedPart(open,"Plaque edge",new(x,.613f,-1.35f),new(1.77f,.448f,.09f),cream);
+                RoundedPart(open,"Stock plaque",new(x,.613f,-1.395f),new(1.72f,.401f,.04f),material);
+                return Letter(open,sample,new(x,.613f,-1.425f),1.34f,Palette.Cream);
+            }
+            budCount=StockPlaque(-1.55f,"Bud 1,680",teal);
+            dabCount=StockPlaque(1.55f,"Dabs 1,680",red);
             RoundedPart(open,"Till",new(2.43f,1.32f,-1.08f),new(.72f,.405f,.64f),teal);
             RoundedPart(open,"Register",new(2.43f,1.56f,-1.08f),new(.693f,.26f,.37f),black);
+            totalCount=Letter(open,"1,680 / 1,680",new(2.43f,1.285f,-1.406f),.64f,Palette.Cream);
             Letter(open,"OPEN",new(2.43f,1.56f,-1.29f),.66f,Palette.Sun);
             for(int i=0;i<6;i++)RoundedPart(open,"Key",new(2.136f+i*.118f,1.46f,-1.377f),new(.104f,.063f,.12f),cream);
             var seller=Farmhand.Create(open,true,true);
@@ -257,7 +264,7 @@ namespace SmokeYourHeartOut
             BatchDisplay(run);
             inlinePress=Group(pipeLine,"Inline press");
             inlinePress.localPosition=new(-47.6f,0,-60.8f);
-            Block(inlinePress,"Anchor",new(0,.38f,0),new(2,.76f,1.35f),iron);
+            RoundedPart(inlinePress,"Anchor",new(0,.38f,0),new(2,.76f,1.35f),iron);
             var housing=Group(inlinePress,"Enclosed press cabinet");
             var shell=inlinePress.gameObject.AddComponent<BoxCollider>();
             shell.center=new(0,1.33f,0);shell.size=new(2.13f,2.66f,1.48f);
@@ -282,8 +289,7 @@ namespace SmokeYourHeartOut
                 for(int i=0;i<5;i++)
                     RoundedPart(housing,"Vent",new(side*1.05f,1.5f+i*.086f,0),new(.028f,.045f,.72f),iron);
             }
-            RoundedPart(housing,"Latch",new(.84f,1.44f,.751f),new(.095f,.337f,.09f),brass);
-            RoundedPart(housing,"Status lamp",new(.681f,1.831f,.752f),new(.188f,.072f,.028f),enamel);
+            DressCabinet(housing,iron,brass,green,enamel);
             RoundedPart(housing,"Lower jaw",new(-.18f,1.115f,.29f),new(.82f,.21f,.55f),brass);
             BuildFeed(housing,iron,brass);
             BatchDisplay(housing);
@@ -357,7 +363,9 @@ namespace SmokeYourHeartOut
             {
                 previous=key;
                 UpdateWall(d);
-                board.text=$"Bud {d.marketStock}    Dabs {d.marketDabs}    /    {Capacity(d)}";
+                budCount.text=$"Bud {d.marketStock:N0}";
+                dabCount.text=$"Dabs {d.marketDabs:N0}";
+                totalCount.text=$"{d.marketStock+d.marketDabs:N0} / {Capacity(d):N0}";
                 for(int i=0;i<fills.Length;i++)
                 {
                     float level=Mathf.Clamp01(4f*(i<4?d.marketStock:d.marketDabs)/Capacity(d)-i%4);

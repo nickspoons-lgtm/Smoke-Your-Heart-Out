@@ -6,6 +6,8 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class BackMarket
     {
+        Mesh packedHeads;
+        Material freshFlower;
         Mesh foil,sleeve,jarShell,capMesh,sealMesh,stockFlower,stockResin,farContents;
         Material jarGlass,jarLid,jarBud,jarResin,leafSeal,honeySeal;
         Mesh Remember(Mesh mesh){owned.Add(mesh);return mesh;}
@@ -45,6 +47,17 @@ namespace SmokeYourHeartOut
             capMesh=Remember(cap.Bake("Knurled lid"));
             var vertices=new List<Vector3>();var normals=new List<Vector3>();
             var uv=new List<Vector2>();var indices=new List<int>();
+            freshFlower=Keep(new Material(Resources.Load<Shader>("PressFlower")));
+            freshFlower.mainTexture=Resources.Load<Texture2D>("Textures/Generated/Calyx");
+            var heads=new FlowerHeads();
+            for(int layer=0;layer<3;layer++)
+            for(int i=0;i<5;i++)
+            {
+                float a=i*PI*.4f+layer*1.87f;
+                Vector3 center=new(.149f*Cos(a),.156f+layer*.227f+.014f*Sin(a*5),.149f*Sin(a));
+                heads.Pack(center,Quaternion.Euler(23*Sin(a),a*Rad2Deg,43*Cos(a)),.163f+.009f*Sin(a*3));
+            }
+            packedHeads=Remember(heads.Bake());
             var pieces=new FarmCraft();
             for(int layer=0;layer<5;layer++)
             for(int i=0;i<7;i++)
@@ -93,9 +106,18 @@ namespace SmokeYourHeartOut
             var far=FarmCraft.Mount(root,farContents,dab?jarResin:jarBud,Vector3.zero);
             far.localScale=size;
             var lod=root.gameObject.AddComponent<LODGroup>();
-            lod.SetLODs(new[]{
+            var levels=new List<LOD>(3);
+            if(!dab)
+            {
+                var near=FarmCraft.Mount(root,packedHeads,freshFlower,Vector3.zero);
+                near.localScale=size;
+                near.localRotation=t.localRotation;
+                levels.Add(new LOD(.21f,new Renderer[]{near.GetComponent<Renderer>()}));
+            }
+            levels.AddRange(new[]{
                 new LOD(.048f,new Renderer[]{t.GetComponent<Renderer>()}),
                 new LOD(.005f,new Renderer[]{far.GetComponent<Renderer>()})});
+            lod.SetLODs(levels.ToArray());
             lod.RecalculateBounds();
             root.gameObject.SetActive(false);
             return root;
