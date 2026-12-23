@@ -5,7 +5,7 @@ var g=GameManager.Instance;
 var d=g.Data;
 if(!g.Paused || g.Player.enabled || d.fleet!=0)throw new System.Exception("Fresh preview only");
 g.Player.GetComponent<CharacterController>().enabled=false;
-g.Player.transform.position=new Vector3(-51.62f,.08f,-18.4f);
+g.Player.transform.position=new Vector3(-53.12f,.08f,-18.4f);
 g.HUD.SetShop(true);
 if(g.DisplaySide!=8 || !g.HUD.ShopOpen)throw new System.Exception("Silo");
 d.vibes=15000000;

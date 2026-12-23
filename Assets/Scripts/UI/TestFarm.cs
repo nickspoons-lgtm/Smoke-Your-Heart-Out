@@ -89,7 +89,7 @@ namespace SmokeYourHeartOut
             Option(0,"Robot crew at silo",()=>{
                 var d=g.Data;d.fleet=Mathf.Max(d.fleet,6);d.EnsureCargo();d.silo=6;d.siloBud=0;
                 g.World.GetComponent<SiloFleet>().Recall();
-                Go(-51.62f,-11.6f,180);
+                Go(-53.12f,-11.6f,180);
             });
             Option(1,"Watch a robot",()=>{
                 var d=g.Data;d.silo=Mathf.Max(1,d.silo);d.fleet=Mathf.Max(1,d.fleet);
@@ -104,7 +104,7 @@ namespace SmokeYourHeartOut
                 d.coffeeVisit=(int)GameManager.Visit.Past;Go(-13.42f,-12.16f,198);
             });
             Option(7,"Farmhouse roulette",()=>{g.Data.vibes+=10000;Go(-61,-21.85f,180);});
-            Option(8,"Silo and fleet upgrades",()=>{g.Data.smoked=Mathf.Max(210000,g.Data.smoked);g.Data.vibes=15000000;Go(-51.62f,-18.2f,180);});
+            Option(8,"Silo and fleet upgrades",()=>{g.Data.smoked=Mathf.Max(210000,g.Data.smoked);g.Data.vibes=15000000;Go(-53.12f,-18.2f,180);});
             Option(9,"Shop scroll",()=>Go(-34.19f,-12.88f,180));
             Option(10,"Jetpack   /   Cycle level",()=>{
                 var d=g.Data;d.jetpack=d.jetpack%5+1;d.vibes+=100000;

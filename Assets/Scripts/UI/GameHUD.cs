@@ -68,7 +68,6 @@ namespace SmokeYourHeartOut
         private float _nextReadoutRefresh;
         private int _popSequence;
         private bool _intro = true, _ending;
-        private DayNightWeather _weather;
         private readonly List<FloatingText> _pops = new();
 
         private sealed class FloatingText
@@ -440,10 +439,8 @@ namespace SmokeYourHeartOut
             _supplyLabel.text = trip > 0 ? $"{(game.AtBarn ? "Field" : "Barn")}    {trip:P0}"
                 : game.AtPress && game.Data.press>0 ? "Hold E   Press bud"
                 : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : game.InsideShop ? "Farm Supply" : "Shop inside barn") : $"Hold B   Barn  ×{game.Data.barnTickets}";
-            if (_weather == null) _weather = FindFirstObjectByType<DayNightWeather>();
-            string weather = _weather != null ? _weather.WeatherName : "CLEAR";
             UpdateCoffeeNote(game);
-            _dayText.text = $"Day {game.Data.day}  ·  {TitleCase(weather)}  ·  {DayNightWeather.Phase}";
+            _dayText.text = $"Day {game.Data.day}  ·  {DayNightWeather.Phase}";
             var d = game.Data;
             _objectiveText.text = $"{Mathf.Max(0, GameData.Goal - d.smoked):N0} left to smoke";
             _progressFill.rectTransform.anchorMax = new(Mathf.Clamp01(d.smoked / (float)GameData.Goal), 1f);
@@ -733,11 +730,5 @@ namespace SmokeYourHeartOut
             return $"{Mathf.FloorToInt(h):00}:{Mathf.FloorToInt((h % 1) * 60):00}";
         }
 
-        private static string TitleCase(string value)
-        {
-            if (string.IsNullOrEmpty(value)) return value;
-            string lower = value.ToLowerInvariant();
-            return char.ToUpperInvariant(lower[0]) + lower.Substring(1);
-        }
     }
 }

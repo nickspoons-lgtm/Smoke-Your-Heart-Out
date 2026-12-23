@@ -42,7 +42,7 @@ namespace SmokeYourHeartOut
         public int tractor;
         public int combine,jetpack;
         public bool marketOwned;
-        public int marketStock;
+        public int marketStock, marketDabs, marketReserve, marketTier;
         public float marketGrowth;
         public long marketEarnings;
         public int fleet,silo,siloBud,siloGold;

@@ -149,7 +149,7 @@ namespace SmokeYourHeartOut
             var shop=GameManager.Instance.World.Shop;
             if(shop && shop.Contains(position+rotation*Vector3.right*2.65f))return true;
             if(shop && shop.Contains(position-rotation*Vector3.right*2.65f))return true;
-            if(Abs(position.x)>TractorRoute.Edge+9 || position.z < -32 || position.z>TractorRoute.Last+6)return true;
+            if(Abs(position.x)>TractorRoute.Edge+9 || position.z < -66 || (position.z < -32 && Abs(position.x)>70) || position.z>TractorRoute.Last+6)return true;
             int n=Physics.OverlapBoxNonAlloc(position+Vector3.up*1.14f,new Vector3(2.65f,.96f,1.14f),hits,
                 rotation,~0,QueryTriggerInteraction.Ignore);
             for(int i=0;i<n;i++)if(hits[i]!=shell)return true;

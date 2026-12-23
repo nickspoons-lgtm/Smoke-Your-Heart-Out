@@ -26,6 +26,7 @@ Shader "SmokeYourHeartOut/FarmSky"
             sampler2D _Billows;
             sampler2D _Valley;
             half _Overcast;
+            float4 _DistantFlash;
             #include "UnityCG.cginc"
 
             fixed4 _TopColor;
@@ -174,6 +175,19 @@ Shader "SmokeYourHeartOut/FarmSky"
                 color=lerp(color,cloud,coverage*lerp(.92,.71,night));
                 color+=crescent*float3(2.15,2.25,2.08);
                 color = lerp(color,float3(.49,.37,.58),_Overcast*.45*(1-night*.86));
+                if (_DistantFlash.z>0)
+                {
+                    float2 axis=_DistantFlash.xy;
+                    float lateral=dot(direction.xz,float2(axis.y,-axis.x));
+                    float h=height-.27;
+                    float pulse=_DistantFlash.z*smoothstep(.36,.9,dot(direction.xz,axis));
+                    float halo=exp2(-12*lateral*lateral-22*h*h)*(.36+coverage*.45);
+                    float y=height+_DistantFlash.w;
+                    float jag=.019*sin(y*56)+.006*sin(y*158)+.003*sin(y*383);
+                    float boltDistance=abs(lateral+jag+.17*h);
+                    float bolt=exp2(-boltDistance*630)*(1-smoothstep(.24,.36,height))*smoothstep(.01,.06,height);
+                    color+=float3(.53,.76,1)*pulse*(halo+bolt*1.9);
+                }
                 if (height < .35)
                 {
                     float4 valley = tex2Dgrad(_Valley,panorama,dx,dy);

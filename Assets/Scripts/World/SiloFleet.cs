@@ -5,7 +5,7 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class SiloFleet : MonoBehaviour
     {
-        static readonly Vector3 Dock=new(-51.62f,0,-20.45f);
+        static readonly Vector3 Dock=new(-53.12f,0,-20.45f);
         public static bool Near(Vector3 p)=>(p-Dock).sqrMagnitude<7;
         public static int Capacity(int n)=>n switch {0=>0,1=>120,2=>840,3=>4200,4=>GameData.Goal/1000,5=>GameData.Goal/100,_=>GameData.Goal/10};
         public static int Load(int n)=>n switch {0=>0,1=>12,2=>36,3=>120,4=>420,5=>1400,_=>4200};

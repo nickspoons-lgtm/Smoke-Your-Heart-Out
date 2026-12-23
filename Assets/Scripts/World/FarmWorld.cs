@@ -437,7 +437,7 @@ namespace SmokeYourHeartOut
             Shop=new GameObject("Farm Supply interior").AddComponent<BarnStore>();
             Shop.Build(transform,barn);
             SupplyDoor = barn + Vector3.forward * 6.4f;
-            Granary.Build(transform,new Vector3(-49.3f,0,-23));
+            Granary.Build(transform,new Vector3(-50.8f,0,-23));
             gameObject.AddComponent<SiloFleet>();
             gameObject.AddComponent<BackMarket>();
             var rack=new GameObject("Jetpack stand");

@@ -27,7 +27,56 @@ namespace SmokeYourHeartOut
         private float _weatherTimer = 35f;
         private float _wetness;
 
-        private void OnDisable() => Shader.SetGlobalFloat("_FarmRain",0);
+        private AudioSource thunder;
+        private float nextStrike=7, afterglow, delay;
+        private Vector4 strike;
+        private void OnDisable()
+        {
+            Shader.SetGlobalFloat("_FarmRain",0);
+            Shader.SetGlobalVector("_DistantFlash",Vector4.zero);
+        }
+        static AudioClip MakeThunder()
+        {
+            // Filtered noise with two rolling echoes, no sampled audio.
+            const int rate=24000;
+            float[] samples=new float[rate*6];
+            var rng=new System.Random(8201);
+            float low=0,rumble=0,air=0,peak=.001f;
+            for(int i=0;i<samples.Length;i++)
+            {
+                float t=(float)i/rate;
+                float noise=(float)rng.NextDouble()*2-1;
+                air+=.11f*(noise-air);
+                low+=.029f*(air-low);
+                rumble+=.008f*(low-rumble);
+                float env=Mathf.Min(1,t*6)*Mathf.Exp(-t*.76f)+.43f*Mathf.Exp(-Mathf.Abs(t-1.25f)*3)+.19f*Mathf.Exp(-Mathf.Abs(t-2.67f)*2);
+                samples[i]=(low-rumble+.06f*air)*env*Mathf.Clamp01(6-t)*Mathf.Min(1,t*20);
+                peak=Mathf.Max(peak,Mathf.Abs(samples[i]));
+            }
+            for(int i=0;i<samples.Length;i++)samples[i]/=peak;
+            var clip=AudioClip.Create("Valley thunder",samples.Length,1,rate,false);
+            clip.SetData(samples,0);
+            return clip;
+        }
+        void Storm(GameManager game,float rain)
+        {
+            thunder.volume=JuiceSystem.Instance ? JuiceSystem.Instance.SfxVolume*.38f : 0;
+            float dt=Time.deltaTime;
+            if(delay>0 && (delay-=dt)<=0)thunder.Play();
+            if(WeatherName!="DRIZZLE")nextStrike=7;
+            else if(rain>.65f && (nextStrike-=dt)<=0)
+            {
+                nextStrike=Random.Range(15f,29f);
+                float angle=(game.Player.transform.eulerAngles.y+Random.Range(-46f,46f))*Mathf.Deg2Rad;
+                strike=new(Mathf.Sin(angle),Mathf.Cos(angle),0,Random.value);
+                afterglow=1;
+                delay=Random.Range(2.8f,5.2f);
+                thunder.pitch=Random.Range(.86f,1.09f);
+            }
+            afterglow=Mathf.Max(0,afterglow-dt*1.38f);
+            strike.z=afterglow*afterglow*rain;
+            Shader.SetGlobalVector("_DistantFlash",strike);
+        }
 
         private void Awake()
         {
@@ -35,6 +84,9 @@ namespace SmokeYourHeartOut
             Shader.SetGlobalFloat(NightId,Night);
             GameObject wind = new("Farm Breeze"); wind.transform.SetParent(transform); wind.transform.rotation = Quaternion.Euler(0, 28f, 0);
             _wind = wind.AddComponent<WindZone>(); _wind.mode = WindZoneMode.Directional; _wind.windMain = .28f; _wind.windTurbulence = .35f; _wind.windPulseMagnitude = .25f; _wind.windPulseFrequency = .18f;
+            thunder=gameObject.AddComponent<AudioSource>();
+            thunder.playOnAwake=false;
+            thunder.clip=MakeThunder();
             BuildRain();
         }
 
@@ -50,6 +102,7 @@ namespace SmokeYourHeartOut
             _sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(12,29,Night),Mathf.Lerp(193,163,Night),0);
             float cloudCover = Mathf.SmoothStep(0,1,_wetness);
             _sun.intensity = Mathf.Lerp(.965f,.69f,cloudCover)*Mathf.Lerp(1,.64f,Night);
+            _sun.intensity+=.23f*strike.z;
             _sun.color = Color.Lerp(new Color(1f,.764f,.546f),new Color(.55f,.72f,1f),Night);
             RenderSettings.ambientSkyColor = Color.Lerp(Palette.SkyNight, Palette.Purple, .28f);
             RenderSettings.ambientEquatorColor = Color.Lerp(Palette.Purple, Palette.Orange, .42f);
@@ -78,6 +131,7 @@ namespace SmokeYourHeartOut
                 var emission = _rain.emission;
                 emission.rateOverTime = 2060f * cloudCover;
             }
+            if(game.Player && !game.Paused)Storm(game,cloudCover);
             if(FarmCoop.Guest)return;
             _weatherTimer -= Time.deltaTime;
             if (_weatherTimer <= 0f)
@@ -85,7 +139,6 @@ namespace SmokeYourHeartOut
                 string[] choices = { "CLEAR", "CLEAR", "BREEZY", "DRIZZLE" };
                 SetWeather(choices[Random.Range(0, choices.Length)]);
                 _weatherTimer = Random.Range(35f, 65f);
-                if (game.HUD != null) game.HUD.Toast($"Weather changed: {WeatherName}");
             }
         }
 
@@ -115,6 +168,7 @@ namespace SmokeYourHeartOut
 
         private void OnDestroy()
         {
+            if(thunder)Destroy(thunder.clip);
             if(_rain) Destroy(_rain.GetComponent<ParticleSystemRenderer>().sharedMaterial);
         }
     }

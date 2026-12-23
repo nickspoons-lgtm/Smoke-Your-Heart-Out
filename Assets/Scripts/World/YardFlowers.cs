@@ -24,8 +24,8 @@ namespace SmokeYourHeartOut
             Bed(-30.91f,-14.18f,1.62f,.88f,.63f);
             Bed(-28.6f,-15.7f,2,.8f,.87f);
             Flush("Barn marigolds");
-            Bed(-46,-19.4f,3,1.8f,.86f);
-            Bed(-49,-18.9f,5.8f,.89f,.54f);
+            Bed(-48,-19.4f,2,1.8f,.75f);
+            Bed(-49,-18.9f,3.9f,.89f,.54f);
             Bed(-54,-18.8f,3.5f,1.9f,.93f);
             Bed(-57.4f,-17.35f,4.2f,1.1f,.84f);
             Bed(-65.3f,-17.45f,4.7f,1.2f,.85f);
@@ -42,6 +42,12 @@ namespace SmokeYourHeartOut
             Bed(30,-19,7,2,.85f);
             Bed(48,-25,8,2,.73f);
             Flush("Hay meadow");
+            foreach(int side in new[]{-1,1})
+            {
+                Bed(-36+side*5,-56.44f,2,.6f,.54f);
+                Bed(-36+side*9,-57.88f,5,1.7f,.78f);
+            }
+            Flush("Market borders");
             points.TrimExcess(); colors.TrimExcess(); faces.TrimExcess();
         }
 
@@ -51,7 +57,7 @@ namespace SmokeYourHeartOut
             {
                 float u=R(-.5f,.5f),v=R(-.5f,.5f);
                 Vector3 root=new(x+width*u,-.018f,z+depth*v);
-                if(Mathf.Abs(root.x+51.62f)<2.45f && root.z>-21 && root.z<-16)continue;
+                if(Mathf.Abs(root.x+53.12f)<2.45f && root.z>-21 && root.z<-16)continue;
                 float h=scale*R(.69f,1.28f)*(1.04f-u*u-v*v);
                 roots.Add(new(root.x,h*.65f,root.z));
                 Grass(root,h);

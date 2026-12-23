@@ -20,7 +20,8 @@ Shader "SmokeYourHeartOut/RainStreak"
                 o.uv=v.texcoord.xy;
                 o.tint=v.color;
                 float2 delta=abs(mul(unity_ObjectToWorld,v.vertex).xz-_ShopShelter.xy);
-                if(all(delta<_ShopShelter.zw))o.tint.a=0;
+                float2 store=abs(mul(unity_ObjectToWorld,v.vertex).xz-float2(-36,-60.4));
+                if(all(delta<_ShopShelter.zw) || all(store<float2(6.3,4.8)))o.tint.a=0;
                 o.tint.a*=smoothstep(.6,2.1,o.pos.w)*(1-smoothstep(9,14,o.pos.w));
                 return o;
             }
