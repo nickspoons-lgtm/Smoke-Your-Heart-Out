@@ -152,7 +152,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             // Orthographic atlas views are captured above the farm. Only store
             // the diffuse tissue, with a soft vertical gradient through the crown.
             half crown=smoothstep(.22,.97,input.plantHeight);
-            half3 green=lerp(half3(.018,.048,.017),half3(.132,.254,.051),crown);
+            half3 green=lerp(half3(.022,.063,.024),half3(.123,.249,.047),crown);
             half3 tissue=green+o.Albedo*half3(.43,.34,.44);
             if(input.worldPos.y>100)color.rgb=tissue;
             else color.rgb=lerp(color.rgb,RowLight(StrainTint(tissue,input.strain,.43),input.worldPos,_FarmRain,input.exposure),fade);

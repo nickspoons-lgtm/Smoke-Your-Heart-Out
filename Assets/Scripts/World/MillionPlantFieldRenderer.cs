@@ -68,6 +68,7 @@ namespace SmokeYourHeartOut
         }
         private Bounds _bounds;
         private FarmWorld _world;
+        SunsetAtmosphere atmosphere;
         private float _startZ;
         private int _rows;
         private readonly Plane[] _planes = new Plane[6];
@@ -331,6 +332,8 @@ namespace SmokeYourHeartOut
                 if ((i < 4 || golden) && JuiceSystem.Instance != null)
                     JuiceSystem.Instance.LeafBurst((Vector3)plant + Vector3.up * .86f, 18 / Mathf.Min(4, count), golden);
             }
+            if(!atmosphere)atmosphere=_world.GetComponent<SunsetAtmosphere>();
+            if(atmosphere)atmosphere.Scatter(first);
             _visibleSetDirty = true;
             return count;
         }

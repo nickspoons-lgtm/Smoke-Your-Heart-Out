@@ -7,6 +7,28 @@ namespace SmokeYourHeartOut
     {
         private ParticleSystem _motes;
 
+        ValleySwallows flock;
+        Mesh horizon;
+        Material mist;
+        Transform belt;
+
+        void CreateHaze()
+        {
+            // Only shade the strip where the far terrain reaches the panorama.
+            // Depth testing leaves the barn, machinery and foreground plants alone.
+            var strip=new FarmCraft();
+            strip.Skin(96,1,(u,v)=>{
+                float angle=(u-.5f)*2*Mathf.PI;
+                return new Vector3(Mathf.Sin(angle),Mathf.Lerp(-.18f,.32f,v),Mathf.Cos(angle))*186;
+            });
+            horizon=strip.Bake("Low valley mist");
+            mist=new Material(Resources.Load<Shader>("ValleyMist"));
+            belt=FarmCraft.Mount(transform,horizon,mist,default);
+            var r=belt.GetComponent<MeshRenderer>();
+            r.shadowCastingMode=ShadowCastingMode.Off;
+            r.receiveShadows=false;
+        }
+        internal void Scatter(Vector3 cut)=>flock?.Scatter(cut);
         Mesh swarm;
         Material lightMaterial;
         MeshRenderer lights;
@@ -47,6 +69,8 @@ namespace SmokeYourHeartOut
 
         void OnDestroy()
         {
+            flock?.Dispose();
+            Destroy(mist);Destroy(horizon);
             Destroy(swarm);
             Destroy(lightMaterial);
         }
@@ -128,11 +152,18 @@ namespace SmokeYourHeartOut
             renderer.material = material;
             _motes.Play();
             CreateFireflies();
+            flock=new ValleySwallows(transform);
+            CreateHaze();
         }
 
         private void LateUpdate()
         {
             FirstPersonFarmer player = GameManager.Instance != null ? GameManager.Instance.Player : null;
+            if(player && player.View)
+            {
+                belt.position=player.View.position;
+                flock.Tick(belt.position,Time.deltaTime,DayNightWeather.Night,Shader.GetGlobalFloat("_FarmRain"));
+            }
             lights.enabled = player && player.transform.position.z > -29 && Shader.GetGlobalFloat("_FarmNight") > .18f;
             if (lights.enabled) lights.transform.position = player.transform.position;
             if (_motes != null && player != null)

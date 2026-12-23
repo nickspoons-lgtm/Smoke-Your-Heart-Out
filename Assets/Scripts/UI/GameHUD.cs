@@ -487,15 +487,15 @@ namespace SmokeYourHeartOut
             _supplyLabel.text = trip > 0 ? $"{(atBarn ? "Field" : "Barn")}    {trip:P0}"
                 : game.AtPress && game.Data.press>0 ? (game.World.PressTable.Busy?"Pressing...":"Hold E   Press bud")
                 : inShop ? shopAction
-                : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : "Shop inside barn") : $"Hold B   Barn  �{game.Data.barnTickets}";
+                : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : "Shop inside barn") : $"Hold B   Barn  \u00d7{game.Data.barnTickets}";
             if(inShop)_driveHint.text=game.Player.ReturnReady && trip<=0?"Hold B   Return":"";
             UpdateCoffeeNote(game);
-            _dayText.text = $"Day {game.Data.day}  ·  {DayNightWeather.Phase}";
+            _dayText.text = $"Day {game.Data.day}  \u00b7  {DayNightWeather.Phase}";
             var d = game.Data;
             _objectiveText.text = $"{Mathf.Max(0, GameData.Goal - d.smoked):N0} left to smoke";
             _progressFill.rectTransform.anchorMax = new(Mathf.Clamp01(d.smoked / (float)GameData.Goal), 1f);
             _resourcesText.text = (game.Coop?"Team   ":"")+$"{d.harvested:N0} cut     /     {d.smoked:N0} smoked";
-            _vibesText.text = $"{d.vibes:N0} vibes     /     T   Boost  ×{d.tobacco}";
+            _vibesText.text = $"{d.vibes:N0} vibes     /     T   Boost  \u00d7{d.tobacco}";
             int load=d.bud+d.goldenBud;
             bool full=load>=game.HarvestCapacity;
             _rollFill.transform.parent.gameObject.SetActive(d.autoRoller>0);
@@ -654,7 +654,7 @@ namespace SmokeYourHeartOut
                 var button=_endingRoot.GetComponentInChildren<Button>();
                 button.GetComponentInChildren<Text>().text="End preview";
             }
-            _endingStats.text = $"Cleared {game.Data.smoked:N0} / {GameData.Goal:N0}  ·  Day {game.Data.day}  ·  {game.Data.playSeconds / 60f:0.0} min";
+            _endingStats.text = $"Cleared {game.Data.smoked:N0} / {GameData.Goal:N0}  \u00b7  Day {game.Data.day}  \u00b7  {game.Data.playSeconds / 60f:0.0} min";
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
         }
 

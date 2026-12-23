@@ -65,9 +65,15 @@ half3 RowLight(half3 pigment,float3 world,half rain,half exposure)
     half3 fill=lerp(dusk,moon,_FarmNight);
     half3 tint=lerp(half3(1,1,1),half3(.91,.82,1.05),_FarmNight);
     half3 sky=FieldLight(world,rain);
-    half3 color=pigment*tint*sky*exposure;
+    // Low peach light catches the upper bracts while leaf undersides pick
+    // up scattered blue sky. Preserve the distinction at grazing angles.
+    half lit=smoothstep(.16,.36,max(pigment.g,max(pigment.r,pigment.b)));
+    half3 bounce=lerp(half3(.71,.78,.97),half3(1.07,1.09,.96),lit);
+    half3 color=pigment*tint*sky*exposure*bounce;
+    half edge=lit*lit*sun*(1-rain)*(1-_FarmNight);
+    color+=half3(.054,.027,.003)*edge;
     // Reflected sky remains visible even under the shadows of passing clouds.
-    color+=fill*(.84+.23*sky+.24*veil);
+    color+=fill*(.72+.19*lit+.23*sky+.24*veil);
     half air=smoothstep(529,12100,range2);
     half3 distanceTint=lerp(half3(.014,.024,.019),half3(.068,.043,.014),sun);
     color+=distanceTint*air*(1-_FarmNight)*(1-rain);
