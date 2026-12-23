@@ -26,6 +26,8 @@ namespace SmokeYourHeartOut
         private ParticleSystem _rain;
         private float _weatherTimer = 35f;
         private float _wetness;
+        float gust;
+        static readonly int GustId=Shader.PropertyToID("_RowGust");
 
         private AudioSource thunder;
         readonly AudioClip[] rolls=new AudioClip[25];
@@ -99,6 +101,7 @@ namespace SmokeYourHeartOut
 
         private void Awake()
         {
+            Shader.SetGlobalFloat(GustId,0);
             Night=Darkness(GameManager.Instance.Data.smoked);
             Shader.SetGlobalFloat(NightId,Night);
             GameObject wind = new("Farm Breeze"); wind.transform.SetParent(transform); wind.transform.rotation = Quaternion.Euler(0, 28f, 0);
@@ -116,6 +119,8 @@ namespace SmokeYourHeartOut
             if (_sun == null || game == null || !game.Started) return;
             _wetness = Mathf.MoveTowards(_wetness, WeatherName == "DRIZZLE" ? 1f : 0f, Time.deltaTime*.19f);
             Shader.SetGlobalFloat("_FarmRain",_wetness);
+            gust=Mathf.MoveTowards(gust,WeatherName=="BREEZY"?1f:WeatherName=="DRIZZLE"?.52f:0,Time.deltaTime*.42f);
+            Shader.SetGlobalFloat(GustId,gust);
             Night=Mathf.MoveTowards(Night,Darkness(game.Data.smoked),Time.unscaledDeltaTime*.115f);
             Shader.SetGlobalFloat(NightId,Night);
             _sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(12,29,Night),Mathf.Lerp(193,163,Night),0);

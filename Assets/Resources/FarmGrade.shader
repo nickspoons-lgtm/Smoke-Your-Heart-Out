@@ -107,7 +107,12 @@ Shader "SmokeYourHeartOut/FarmGrade"
                     tex2D(_MainTex, input.uv - float2(0, texel.y)).rgb) * .25;
                 // Reduce high-contrast foliage shimmer without softening low-contrast textures.
                 float edge = abs(dot(sample.rgb-neighbour,float3(.2126,.7152,.0722)));
-                sample.rgb = lerp(sample.rgb, neighbour, smoothstep(.055,.26,edge)*.34);
+                // Fine, alternating leaf silhouettes can flicker without meeting
+                // the high-contrast edge threshold. Limit the softer pass to foliage.
+                float3 localColor=(sample.rgb+neighbour)*.5;
+                float foliage=smoothstep(.012,.073,localColor.g-max(localColor.r,localColor.b*.84));
+                float weight=max(smoothstep(.055,.26,edge)*.34,foliage*smoothstep(.013,.117,edge)*.58);
+                sample.rgb=lerp(sample.rgb,neighbour,weight);
                 float3 bloom = tex2D(_BloomTex, input.uv).rgb;
                 float3 scatter = tex2D(_ScatterTex, input.uv).rgb;
                 float3 color = FilmicShoulder(sample.rgb + bloom * _BloomIntensity + scatter);

@@ -65,7 +65,7 @@ Shader "SmokeYourHeartOut/DistantRows"
                 float elevation=smoothstep(.08,.44,(_WorldSpaceCameraPos.y-center.y)/distanceXZ);
                 o.uv=(float2(frame & 3u,frame >> 2)+uv)*.25;
                 o.other=(float2(next & 3u,next >> 2)+uv)*.25;
-                o.detail=float4(distanceXZ,0,frac(sector),elevation);
+                o.detail=float4(distanceXZ,RowExposure(root)+.14*RowWind(root),frac(sector),elevation);
                 o.world=world;
                 o.strain=FarmStrain(root);
                 o.pos=UnityWorldToClipPos(world);
@@ -86,11 +86,10 @@ Shader "SmokeYourHeartOut/DistantRows"
                     sampleColor=lerp(sampleColor,high,i.detail.w);
                 }
                 // Filtered coverage is premultiplied against the transparent clear colour.
-                clip(sampleColor.a-lerp(.128,.062,smoothstep(35,165,i.detail.x)));
+                clip(sampleColor.a-lerp(.338,.116,smoothstep(35,158,i.detail.x)));
                 half3 rgb=sampleColor.rgb/max(sampleColor.a,.015);
                 rgb=StrainTint(rgb,i.strain,.43);
-                rgb*=half3(.94,1.01,1.02)*FieldLight(i.world,_FarmRain);
-                rgb*=1-.21*_FarmRain;
+                rgb=RowLight(rgb,i.world,_FarmRain,i.detail.y);
                 half4 result=half4(rgb,1);
                 UNITY_APPLY_FOG(i.fogCoord,result);
                 return result;

@@ -120,7 +120,7 @@ namespace SmokeYourHeartOut
             projection.mainTexture=atlas;
         }
 
-        // Capture once with the real submeshes and lighting, before post processing.
+        // Capture unlit tissue once from the real submeshes. RowLight follows the live sky.
         // Orthographic views cover eight headings and two elevations.
         void Capture(Mesh mesh,Material[] finishes)
         {

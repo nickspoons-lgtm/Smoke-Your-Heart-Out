@@ -22,6 +22,14 @@ half3 StrainTint(half3 baseColor,half strain,half blend)
 // Broad cloud shadows drift across the rows. Project along the low sun ray
 // so the light on a flower continues onto the earth behind its stem.
 float _FarmNight;
+float _RowGust;
+// Slow wind fronts carry a soft band of reflected light across the same plants
+// whose tips are bending. Keep this independent of the player's camera.
+float RowWind(float2 root)
+{
+    float front=dot(root,float2(.31,.16))-_Time.y*1.64;
+    return _RowGust*smoothstep(.23,.96,sin(front+.68*sin(.18*root.y+_Time.y*.39)));
+}
 half3 FieldLight(float3 world, half rain)
 {
     float2 q=world.xz-world.y*float2(1.058,4.584)+float2(.72,.15)*_Time.y;
@@ -34,6 +42,36 @@ half3 FieldLight(float3 world, half rain)
     float2 delta=world.xz-_WorldSpaceCameraPos.xz;
     half haze=smoothstep(2304,25600,dot(delta,delta));
     return lerp(tint,half3(1,1,1),max(rain*.83,haze*.91))*lerp(half3(1,1,1),half3(.38,.62,.97),_FarmNight);
+}
+// Both representations use the same response once a whole leaflet fits inside
+// a pixel. The cached views store unlit pigment, independent of the loading hour.
+half RowExposure(float2 root)
+{
+    // A stable amount of shade for each root. Keep this phase small on the outer plots.
+    float3 p=frac(round(root.xyx*10)*float3(.1031,.1030,.0973));
+    p+=dot(p,p.yzx+33.33);
+    return .91+.18*frac((p.x+p.y)*p.z);
+}
+half3 RowLight(half3 pigment,float3 world,half rain,half exposure)
+{
+    float3 ray=world-_WorldSpaceCameraPos;
+    float range2=max(.01,dot(ray,ray));
+    float alignment=saturate(dot(ray*rsqrt(range2),float3(.22,.208,.953)));
+    float sun=alignment*alignment;
+    sun=sun*sun*sun;
+    float veil=smoothstep(1225,62500,range2);
+    half3 dusk=lerp(half3(.093,.049,.127),half3(.166,.079,.119),sun);
+    half3 moon=half3(.107,.098,.171);
+    half3 fill=lerp(dusk,moon,_FarmNight);
+    half3 tint=lerp(half3(1,1,1),half3(.91,.82,1.05),_FarmNight);
+    half3 sky=FieldLight(world,rain);
+    half3 color=pigment*tint*sky*exposure;
+    // Reflected sky remains visible even under the shadows of passing clouds.
+    color+=fill*(.84+.23*sky+.24*veil);
+    half air=smoothstep(529,12100,range2);
+    half3 distanceTint=lerp(half3(.014,.024,.019),half3(.068,.043,.014),sun);
+    color+=distanceTint*air*(1-_FarmNight)*(1-rain);
+    return color*(1-.16*rain);
 }
 float4 _CanopyArea;
 sampler2D _CanopyHeight;

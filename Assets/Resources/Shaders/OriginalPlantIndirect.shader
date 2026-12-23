@@ -24,7 +24,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
         Cull Off
 
         CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows addshadow vertex:vert
+        #pragma surface surf Standard fullforwardshadows addshadow vertex:vert finalcolor:finishRows
         #pragma target 4.5
         #include "Canopy.cginc"
         #pragma multi_compile_instancing
@@ -71,6 +71,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             float2 uv_MainTex;
             half plantHeight;
             half targeted;
+            half exposure;
             half strain;
             float3 worldPos;
         };
@@ -82,11 +83,15 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             float height = saturate(vertex.vertex.y / 1.65);
             output.plantHeight = height;
             output.strain=FarmStrain(worldOrigin.xz);
+            float wind=RowWind(worldOrigin.xz);
+            output.exposure=RowExposure(worldOrigin.xz)+.14*wind;
             float2 delta=worldOrigin.xz-_CutFocus.xz;
             output.targeted=_CutFocus.w*(1-step(.01,dot(delta,delta)));
+            // Keep each crown intact as wind passes down the row.
             float phase = _Time.y * 1.25 + worldOrigin.x * 0.19 + worldOrigin.z * 0.13;
+            phase+=(output.exposure-1)*3.2;
             float sway = sin(phase) + sin(phase * 0.47 + 1.8) * 0.35;
-            vertex.vertex.x += sway * _SwayStrength * height * height;
+            vertex.vertex.x += (sway+wind*1.28) * _SwayStrength * height * height;
             vertex.vertex.z += cos(phase * 0.83) * _SwayStrength * 0.55 * height * height;
             #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
             // The pickup parts standing crops without removing their harvest bits.
@@ -105,7 +110,17 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             {
                 float flex = vertex.texcoord.y * vertex.texcoord.y;
                 float flutter = sin(phase*2.9 + dot(vertex.vertex.xyz,float3(8,13,5)));
-                vertex.vertex.y += flex * (.013 * flutter * (.7 + .3*sway) - .023*_FarmRain);
+                vertex.vertex.y += flex * (.019 * flutter * (.7 + .3*sway + wind) - .032*_FarmRain - .014*wind);
+                // Push only the free tips away from the walker. The main stem,
+                // flowers, cursor target and harvest location never move with it.
+                float3 eye=_WorldSpaceCameraPos-worldOrigin;
+                UNITY_BRANCH if(dot(eye.xz,eye.xz)<3.24 && eye.y<2.3)
+                {
+                    float2 gap=vertex.vertex.xz-eye.xz;
+                    float press=(1-smoothstep(.016,.30,dot(gap,gap)))*flex*(1-smoothstep(1.72,2.3,eye.y));
+                    vertex.vertex.xz+=gap*(press*.47);
+                    vertex.vertex.y-=.135*press;
+                }
             }
             float t = -_VisiblePlantData[unity_InstanceID+(uint)_StartRoot].w-1;
             UNITY_BRANCH if (t>=0)
@@ -123,6 +138,24 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 vertex.vertex.y += .21*sin(3.141593*t);
                 vertex.vertex.x -= side*.17*t;
             }
+            #endif
+        }
+
+        void finishRows(Input input, SurfaceOutputStandard o, inout fixed4 color)
+        {
+            float2 delta=input.worldPos.xz-_WorldSpaceCameraPos.xz;
+            half fade=smoothstep(121,729,dot(delta,delta));
+            if(fade<=0)return;
+            #ifdef UNITY_PASS_FORWARDADD
+            color.rgb*=1-fade;
+            #else
+            // Orthographic atlas views are captured above the farm. Only store
+            // the diffuse tissue, with a soft vertical gradient through the crown.
+            half crown=smoothstep(.22,.97,input.plantHeight);
+            half3 green=lerp(half3(.018,.048,.017),half3(.132,.254,.051),crown);
+            half3 tissue=green+o.Albedo*half3(.43,.34,.44);
+            if(input.worldPos.y>100)color.rgb=tissue;
+            else color.rgb=lerp(color.rgb,RowLight(StrainTint(tissue,input.strain,.43),input.worldPos,_FarmRain,input.exposure),fade);
             #endif
         }
 
@@ -225,6 +258,19 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 albedo.rgb=lerp(tissue,smallLeaf+float3(.17,.23,.047)*ridge,sideLeaf);
                 albedo.rgb=lerp(albedo.rgb,lerp(float3(1,.15,.016),float3(1,.73,.25),tip),filament);
             }
+            float2 range=input.worldPos.xz-_WorldSpaceCameraPos.xz;
+            float distance2=dot(range,range);
+            float heightShade = lerp(.29, 1.06, smoothstep(.16, .96, input.plantHeight));
+            float3 shade = lerp(float3(.48,.79,1.42),float3(1,1,1),heightShade);
+            half3 dryPigment=albedo.rgb*shade*heightShade*.6;
+            // Beyond the blend only diffuse pigment contributes to finishRows.
+            // Avoid the normal, roughness, shadow and micro-lighting samples.
+            UNITY_BRANCH if(distance2>=729)
+            {
+                output.Albedo=dryPigment;
+                output.Alpha=1;
+                return;
+            }
             half strength=_PlantPart>1.5?.86:(_PlantPart>.5?.55*smoothstep(.28,.94,input.plantHeight):0);
             albedo.rgb=StrainTint(albedo.rgb,input.strain,strength);
             half glint = _GoldMode * step(1.5, _PlantPart) *
@@ -232,8 +278,6 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             float sparkle = pow(saturate(sin(dot(input.worldPos, float3(17.1, 31.7, 13.3)) * 4.0 + _Time.y * 3.2)), 18.0);
             float3 golden = lerp(float3(.38, .11, .012), float3(1.0, .72, .055), saturate(input.plantHeight * .78 + .18));
             albedo.rgb = lerp(albedo.rgb, golden * (.65 + .48 * albedo.g), glint);
-            float heightShade = lerp(.29, 1.06, smoothstep(.16, .96, input.plantHeight));
-            float3 shade = lerp(float3(.48,.79,1.42),float3(1,1,1),heightShade);
             output.Albedo = albedo.rgb * shade * heightShade * .6;
             output.Normal = UnpackScaleNormal(tex2D(_BumpMap, surfaceUV), _NormalStrength);
             output.Metallic = _Metallic;
@@ -275,7 +319,10 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
                 output.Emission += float3(.52,.258,.009)*backlight*(.07+.91*edge);
                 // Warm transmitted light along the blade, cool bounce in the lower whorls.
                 float through = (.27+.73*canopy)*(.38+.62*tissue);
+                float closeLight=1-smoothstep(3,12,dist);
+                float transmitted=closeLight*through*(.32+.68*sunlight)*(1-.79*_FarmNight)*(1-.51*_FarmRain);
                 output.Emission += float3(.027,.071,.005)*through;
+                output.Emission += float3(.096,.036,.009)*transmitted*(.35+.65*uv.y);
                 output.Emission += float3(.094,.077,.002)*sunlight*through*uv.y;
                 output.Emission += float3(.003,.026,.012)*(1-canopy)*heightShade;
             }
@@ -289,12 +336,12 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             output.Albedo *= lerp(half3(1,1,1),half3(.60,.74,.91),shadow);
             output.Emission *= 1-.35*shadow;
             output.Emission += (1-shadow)*canopy*float3(.037,.044,.001)*sunlight;
+
             output.Albedo *= 1-.29*haze;
             output.Emission += lerp(float3(.054,.042,.102),float3(.25,.102,.072),sunlight)*haze;
             output.Emission+=filament*lerp(float3(.24,.047,.006),float3(.57,.202,.026),uv.y);
-            // The atlas camera is parked above the valley. Keep its copy neutral.
-            half3 skyLight=input.worldPos.y>100 ? half3(1,1,1) : FieldLight(input.worldPos,_FarmRain);
-            output.Albedo*=skyLight;
+            half3 skyLight=FieldLight(input.worldPos,_FarmRain);
+            output.Albedo=lerp(output.Albedo*skyLight,dryPigment,smoothstep(121,729,distance2));
             output.Emission*=skyLight;
             output.Emission+=input.targeted*half3(.26,.34,.035)*(.72+.28*input.plantHeight);
             output.Alpha = 1;
