@@ -110,6 +110,11 @@ namespace SmokeYourHeartOut
                 if(Input.GetKeyDown(KeyCode.Escape)){reading.SetActive(false);game.SetPaused(false);}
                 return;
             }
+            if(MarketOpen)
+            {
+                if(Input.GetKeyDown(KeyCode.Escape))CloseMarket(game);
+                return;
+            }
             if(PlayingRoulette){UpdateRoulette(game);return;}
             if (_intro && _slotPanel && _slotPanel.activeSelf && Input.GetKeyDown(KeyCode.Escape))
                 _slotPanel.SetActive(false);
@@ -231,7 +236,7 @@ namespace SmokeYourHeartOut
 
         public void TogglePause()
         {
-            if (_intro || _ending || PlayingRoulette || ShopOpen || GameManager.Instance.RaidActive) return;
+            if (_intro || _ending || MarketOpen || PlayingRoulette || ShopOpen || GameManager.Instance.RaidActive) return;
             if (PauseOpen && _resetWarning.activeSelf) { ConfirmReset(false); return; }
             bool open = !PauseOpen;
             if(open) ConfirmReset(false);
@@ -581,6 +586,7 @@ namespace SmokeYourHeartOut
         {
             if (_radio) _radio.text="";
             _ending = true; _intro = false;
+            if(MarketOpen)marketBook.SetActive(false);
             _shopRoot.SetActive(false); _pauseRoot.SetActive(false); _hudRoot.SetActive(false); _titleRoot.SetActive(false); _endingRoot.SetActive(true);
             GameManager game = GameManager.Instance;
             _endingStats.text = $"Cleared {game.Data.smoked:N0} / {GameData.Goal:N0}  ·  Day {game.Data.day}  ·  {game.Data.playSeconds / 60f:0.0} min";

@@ -63,11 +63,11 @@ if(d.vibes!=balance || d.truck!=1 || d.traction!=1)throw new System.Exception("R
 g.HUD.SetShop(false);
 g.HUD.SetShop(true);
 if(g.HUD.ShopOpen)throw new System.Exception("Owned truck opened catalog");
-d.vibes=31499999;
+d.vibes=2099999;
 open(-13.42f,-13.1f,5);
 g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Tractor);
 if(d.tractor!=0)throw new System.Exception("Early tractor");
-d.vibes=31500000;
+d.vibes=2100000;
 open(-13.42f,-13.1f,5);
 buy();
 if(d.vibes!=0)throw new System.Exception("Tractor debit");

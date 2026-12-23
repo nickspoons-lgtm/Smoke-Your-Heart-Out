@@ -12,15 +12,25 @@ namespace SmokeYourHeartOut
         private float _harvestTimer, _speed, _steer;
         private Transform[] _wheels;
 
-        public static TractorController Create(Transform parent, Material paint)
+        public int Sector {get;private set;}
+        int Tier=>CombineLevel>0?6+CombineLevel:GameManager.Instance.Data.tractor;
+
+        internal void AssignSector(int sector)
+        {
+            Sector=sector;
+            _route=new TractorRoute(transform.parent.GetComponent<FarmWorld>().IsHarvested,sector);
+            _route.Plan(Tier);
+            transform.SetPositionAndRotation(_route.Position,Quaternion.Euler(0,_route.Heading,0));
+            _speed=_steer=0;
+        }
+
+        public static TractorController Create(Transform parent, Material paint,int combineLevel=0,int sector=0)
         {
             GameObject root = new("Production Detailed Farm Tractor");
             root.transform.SetParent(parent,false);
             var tractor = root.AddComponent<TractorController>();
-            tractor._route=new TractorRoute(parent.GetComponent<FarmWorld>().IsHarvested);
-            tractor.CombineLevel=GameManager.Instance.Data.combine;
-            tractor._route.Plan(GameManager.Instance.Data.MachineTier);
-            root.transform.SetPositionAndRotation(tractor._route.Position,Quaternion.Euler(0,tractor._route.Heading,0));
+            tractor.CombineLevel=combineLevel;
+            tractor.AssignSector(sector);
             var visual = new GameObject("Row tractor").transform;
             visual.SetParent(root.transform,false);
             visual.localRotation=Quaternion.Euler(0,180,0);
@@ -43,7 +53,7 @@ namespace SmokeYourHeartOut
         private void Update()
         {
             var game=GameManager.Instance;
-            int level=game.Data.MachineTier;
+            int level=Tier;
             if(level<=0 || game.RaidActive || !game.Started || game.Paused) return;
 
             bool full=game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity;
@@ -74,7 +84,7 @@ namespace SmokeYourHeartOut
             if(reel)reel.Rotate((76+CombineLevel*14)*Time.deltaTime,0,0);
             _harvestTimer-=Time.deltaTime;
             if(_harvestTimer>0) return;
-            int cut=game.Gather(transform.position,GameManager.TractorRange(level),GameManager.TractorBatch(level),out var first,out int gold);
+            int cut=game.GatherMachine(transform.position,level,Sector,out var first,out int gold);
             if(cut>0)
             {
                 game.HUD.ShowHarvest(first,cut,gold>0,true);

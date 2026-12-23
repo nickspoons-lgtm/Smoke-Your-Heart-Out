@@ -17,7 +17,8 @@ namespace SmokeYourHeartOut
         public const float RowStart = -.35f;
         public readonly List<PlantController> Plants = new();
         private Material _leaf, _stem, _bud, _soil, _furrow, _path, _wood, _barn, _barnDark, _metal, _cream, _glass, _rubber, _tractorPaint, _equipmentEnamel;
-        private TractorController _tractor;
+        private TractorController _tractor, _combine;
+        internal TractorController Combine => _combine;
         internal TractorController Tractor => _tractor;
         internal DistantRows Survey => _millionField?.Survey;
         private MillionPlantFieldRenderer _millionField;
@@ -165,9 +166,9 @@ namespace SmokeYourHeartOut
 
         public string ExportHarvestState() => _harvestBits == null ? string.Empty : System.Convert.ToBase64String(_harvestBits);
 
-        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward)
+        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward,int tool=0,int sector=0)
         {
-            if (_millionField != null) return _millionField.HarvestBatch(position, range, limit, out first, out gold, forward);
+            if (_millionField != null) return _millionField.HarvestBatch(position, range, limit, out first, out gold, forward,tool,sector);
             first = default;
             gold = 0;
             return 0;
@@ -641,9 +642,22 @@ namespace SmokeYourHeartOut
         public void EnsureTractor()
         {
             var data=GameManager.Instance.Data;
-            if(data.tractor<1 || (_tractor && _tractor.CombineLevel==data.combine))return;
-            if(_tractor){_tractor.gameObject.SetActive(false);Destroy(_tractor.gameObject);}
-            _tractor = TractorController.Create(transform, _tractorPaint);
+            if(data.tractor<1)return;
+            bool paired=data.combine>0;
+            if(!_tractor)_tractor=TractorController.Create(transform,_tractorPaint,0,paired?-1:0);
+            // Keep the existing tractor when a second machine joins. Give it
+            // the half it is already working and start the combine opposite.
+            if(paired && _tractor.Sector==0)
+                _tractor.AssignSector(_tractor.transform.position.z<TractorRoute.Midpoint?-1:1);
+            if(!paired && _tractor.Sector!=0)_tractor.AssignSector(0);
+            if(_combine && _combine.CombineLevel!=data.combine)
+            {
+                _combine.gameObject.SetActive(false);
+                Destroy(_combine.gameObject);
+                _combine=null;
+            }
+            if(paired && !_combine)
+                _combine=TractorController.Create(transform,_tractorPaint,data.combine,-_tractor.Sector);
         }
 
         public void StartRaid() => StartCoroutine(RaidSequence.Run(this));

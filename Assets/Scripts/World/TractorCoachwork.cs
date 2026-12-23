@@ -81,10 +81,22 @@ namespace SmokeYourHeartOut
         public static Transform[] FitCombine(Transform frame,int tier,out Transform reel)
         {
             var shop=frame.gameObject.AddComponent<TractorCoachwork>();
-            var enamel=SiloFleet.Enamel(1,.74f-.142f*tier);shop.owned.Add(enamel);
+            var enamel=shop.Salvage(new Color(.78f,.52f,.186f),.85f);
+            enamel.SetColor("_Stripe",new Color(.71f,.58f,.34f));
             var result=shop.Assemble(enamel,false,tier);
             reel=frame.Find("Pickup reel");
             return result;
+        }
+
+        Material Salvage(Color paint,float wear)
+        {
+            var finish=SiloFleet.Enamel(1,wear);
+            finish.color=paint;
+            finish.SetColor("_Stripe",paint);
+            finish.SetFloat("_Antique",.82f);
+            finish.SetFloat("_Salvage",1);
+            owned.Add(finish);
+            return finish;
         }
 
         void Harvester(int tier,Material yellow,Material dark,Material glass,Material chrome,Material white,Material light)
@@ -115,6 +127,14 @@ namespace SmokeYourHeartOut
             Bar(dark,new(-3.51f,2.59f,-1.64f),new(.38f,.83f,.41f),-25);
             foreach(int side in new[]{-1,1})
             {
+                // Repaired access panel, rivet heads and rolled lower sill.
+                Bar(dark,new(-1.45f,1.975f,1.31f*side),new(1.36f,.51f,.058f));
+                Bar(yellow,new(-1.45f,1.975f,1.345f*side),new(1.309f,.46f,.042f));
+                for(int k=0;k<5;k++)
+                foreach(float y in new[]{1.798f,2.15f})
+                    Bar(chrome,new(-2.03f+.29f*k,y,1.383f*side),Vector3.one*.044f);
+                Bar(dark,new(-1.45f,2.064f,1.385f*side),new(.28f,.051f,.052f));
+                Bar(chrome,new(-1.36f,1.59f,1.177f*side),new(2.77f,.075f,.09f));
                 Bar(yellow,new(3.18f,.89f,half*side),new(2.56f,.56f,.19f),-17);
                 Bar(dark,new(2.14f,2.9f,side*1.05f),new(.11f,1.7f,.1f),-11);
                 Bar(dark,new(1.29f,3.037f,side*1.237f),new(.1f,1.17f,.1f));
@@ -178,9 +198,9 @@ namespace SmokeYourHeartOut
                 tread = Chevron();
             }
             var rubber=Paint(.056f,.046f,.066f);
-            var cream=Paint(.925f,.78f,.522f,.19f);
-            var iron=Paint(.104f,.126f,.145f,.28f);
-            var silver=Paint(.586f,.676f,.684f,.63f);
+            var cream=tier>0?Salvage(new Color(.69f,.595f,.411f),.61f):Paint(.925f,.78f,.522f,.19f);
+            var iron=tier>0?Salvage(new Color(.192f,.198f,.171f),.73f):Paint(.104f,.126f,.145f,.28f);
+            var silver=tier>0?Paint(.355f,.309f,.244f,.38f):Paint(.586f,.676f,.684f,.63f);
             var glass=Paint(.061f,.194f,.263f,.46f);
             var lamp=Paint(1,.792f,.428f);
             lamp.EnableKeyword("_EMISSION"); lamp.SetColor("_EmissionColor",new Color(1.44f,.71f,.231f));

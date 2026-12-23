@@ -117,26 +117,24 @@ namespace SmokeYourHeartOut
         }
         void OnDestroy(){foreach(var item in owned)if(item)Destroy(item);}
 
-        static int Capacity(GameData d)=>d.marketTier==0?420:840;
-        public static string Hint(GameData d)
-        {
-            if(!d.marketOwned)return $"F   Buy Cheefas Spot   /   {Price:N0} vibes";
-            string action=d.marketTier switch {0=>"F  Storage 126k",1=>"F  Auto 336k",_=>"Auto restock on"};
-            return $"Reserve {d.marketReserve}   {(d.marketTier<2?"E  Bud   Shift+E  Dabs   ":"")}{action}";
-        }
-        static bool CanUse(GameManager g)=>Near(g.Player.transform.position) && !g.Paused && !g.RaidActive && g.Started && (!g.Coop || g.Coop.Ready);
+        internal static int Capacity(GameData d)=>d.marketTier==0?420:840;
+        internal static int Available(GameData d)=>Mathf.Clamp(Capacity(d)-d.marketStock-d.marketDabs,0,d.marketReserve);
+        internal static int NextPrice(GameData d)=>!d.marketOwned?Price:d.marketTier==0?126000:d.marketTier==1?336000:0;
+        public static string Hint(GameData d)=>d.marketOwned?"F   Cheefas Spot catalog":$"F   Cheefas Spot   /   {Price:N0} vibes";
+        static bool CanUse(GameManager g)=>Near(g.Player.transform.position) && (!g.Paused || g.HUD.MarketOpen)
+            && !g.RaidActive && g.Started && (!g.Coop || g.Coop.Ready);
         public static void Use(GameManager g)
         {
             if(!CanUse(g))return;
             var d=g.Data;
             if(d.marketOwned && d.marketTier>=2){g.HUD.Toast($"Cheefas Spot earned {d.marketEarnings:N0} vibes.");return;}
-            int cost=!d.marketOwned?Price:d.marketTier==0?126000:336000;
+            int cost=NextPrice(d);
             if(d.vibes<cost){g.HUD.Toast($"Need {cost-d.vibes:N0} more vibes.");return;}
             d.vibes-=cost;
             if(!d.marketOwned)
             {
                 d.marketOwned=true;d.marketStock=0;d.marketDabs=0;d.marketReserve=420;d.marketTier=0;
-                g.HUD.Toast("Cheefas Spot is yours! E for bud or Shift+E for dabs.");
+                g.HUD.Toast("Cheefas Spot is yours!");
             }
             else
             {
@@ -145,17 +143,18 @@ namespace SmokeYourHeartOut
             }
             g.Notify();
         }
-        static int Transfer(GameData d,bool dabs=false,bool automatic=false)
+        static int Transfer(GameData d,bool dabs=false,bool automatic=false,int limit=int.MaxValue)
         {
-            int count=Mathf.Min(d.marketReserve,Mathf.Max(0,Capacity(d)-d.marketStock-d.marketDabs));
+            int count=Mathf.Clamp(limit,0,Available(d));
             int pressed=automatic?Mathf.Clamp((count+d.marketStock-d.marketDabs+1)/2,0,count):dabs?count:0;
             d.marketReserve-=count;d.marketStock+=count-pressed;d.marketDabs+=pressed;
             return count;
         }
-        public static void Restock(GameManager g,bool dabs=false)
+        public static void Restock(GameManager g,bool dabs=false,int limit=int.MaxValue)
         {
             if(!CanUse(g) || !g.Data.marketOwned)return;
-            int n=Transfer(g.Data,dabs);
+            int n=Transfer(g.Data,dabs,limit:limit);
+            if(g.HUD.MarketOpen){g.Notify();return;}
             g.HUD.Toast(n>0?$"Stocked {n} {(dabs?"dabs":"bud")}":g.Data.marketStock+g.Data.marketDabs>=Capacity(g.Data)?"Counter full":"Reserve growing  •  7 bud/sec");
             g.Notify();
         }

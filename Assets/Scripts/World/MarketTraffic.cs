@@ -59,6 +59,13 @@ namespace SmokeYourHeartOut
             var d=g.Data;
             if(!car)
             {
+                // Wait between departures and new arrivals, even if the shop
+                // temporarily runs dry. The shop update pauses with gameplay.
+                if(d.customerWait>0)
+                {
+                    d.customerWait=Mathf.Max(0,d.customerWait-dt);
+                    if(d.customerWait>0)return;
+                }
                 if(d.marketStock+d.marketDabs<=0)return;
                 BeginVisit();
             }
@@ -100,7 +107,12 @@ namespace SmokeYourHeartOut
                 float t=timer-24.6f;
                 float x=start+14*(t<2?t*t*.25f:t-1);
                 car.DriveRoute(new(x,.04f,-44),0,x);
-                if(x>86){ResetVisit();lane=1-lane;}
+                if(x>86)
+                {
+                    ResetVisit();
+                    lane=1-lane;
+                    d.customerWait=Random.Range(1,601);
+                }
             }
         }
     }

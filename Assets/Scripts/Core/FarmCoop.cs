@@ -80,7 +80,7 @@ namespace SmokeYourHeartOut
             }
             net.NetworkConfig=new NetworkConfig {
                 NetworkTransport=transport,EnableSceneManagement=false,ConnectionApproval=true,
-                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=38,TickRate=20
+                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=39,TickRate=20
             };
             if(!Guest)net.ConnectionApprovalCallback=(req,res)=>{
                 bool self=req.ClientNetworkId==NetworkManager.ServerClientId;
@@ -170,11 +170,11 @@ namespace SmokeYourHeartOut
             if(connected && !Guest)cuts.Enqueue(index);
         }
         int courier=-1;
-        public void Request(Vector3 origin,float range,int limit,Vector3 forward,int robot=-1)
+        public void Request(Vector3 origin,float range,int limit,Vector3 forward,int robot=-1,int tool=0,int sector=0)
         {
             if(!Ready || Waiting || limit<=0)return;
             Waiting=true; courier=robot;
-            Send(Op.Pick,w=>{w.WriteValueSafe(origin);w.WriteValueSafe(range);w.WriteValueSafe(limit);w.WriteValueSafe(forward);});
+            Send(Op.Pick,w=>{w.WriteValueSafe(origin);w.WriteValueSafe(range);w.WriteValueSafe(limit);w.WriteValueSafe(forward);w.WriteValueSafe(tool);w.WriteValueSafe(sector);});
         }
         public void Smoked(int amount)
         {
@@ -366,8 +366,12 @@ namespace SmokeYourHeartOut
             if(op!=Op.Pick || g.RaidActive || map!=null)return;
             r.ReadValueSafe(out Vector3 origin);r.ReadValueSafe(out float radius);
             r.ReadValueSafe(out int limit);r.ReadValueSafe(out Vector3 forward);
-            if(!(origin.sqrMagnitude<1e9f && forward.sqrMagnitude<1.1f && radius>0 && radius<=(forward==Vector3.zero?26:GameManager.HarvestRange(8)+GameManager.ReachBonus(5)) && limit>=1 && limit<=1500))return;
-            int count=g.World.HarvestBatch(origin,radius,limit,out var pos,out int gold,forward);
+            r.ReadValueSafe(out int tool);
+            r.ReadValueSafe(out int sector);
+            if(sector< -1 || sector>1 || (sector!=0 && forward!=Vector3.zero))return;
+            if(tool<0 || tool>8 || (forward==Vector3.zero && tool!=0))return;
+            if(!(origin.sqrMagnitude<1e9f && forward.sqrMagnitude<1.1f && radius>0 && radius<=(forward==Vector3.zero?26:GameManager.HarvestRange(tool)+GameManager.ReachBonus(5)) && limit>=1 && limit<=1500))return;
+            int count=g.World.HarvestBatch(origin,radius,limit,out var pos,out int gold,forward,tool,sector);
             g.Data.harvested+=count;
             pendingBud+=count-gold;pendingGold+=gold;serial++;
             Send(Op.Grant,w=>{w.WriteValueSafe(serial);w.WriteValueSafe(count-gold);w.WriteValueSafe(gold);w.WriteValueSafe(pos);});

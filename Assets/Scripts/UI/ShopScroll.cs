@@ -8,7 +8,7 @@ namespace SmokeYourHeartOut
     {
         static readonly Vector3 NoticeSite=new(-34.19f,1.61f,-15.07f);
         static readonly string[] Rules={
-            "Thou who is clowned, sparks the mound. | Litalatioons 3.7:4",
+            "Thou who is clowned, sparks the mound. | Litalations 3.7:4",
             "If thou end the bowl, they shall cleanse the bowl. | The book of cleansing and clearing 4.2:7",
             "Thou who forgets to clear it, will rightfully hear it. | Book of bong etiquette 7:46:2",
             "If bong has ice, less water will suffice. | Book of bong etiquette. 8.1:9",
@@ -17,7 +17,7 @@ namespace SmokeYourHeartOut
             "Thou who creates floor weed does the hair removal deed. | Book of etiquette. 3.7:5",
             "For the sesh to be the best, send the link to the rest. | Book of sights and sounds 5.8:3",
             "If the cheefas split the pack, the rest is divided back. | Book of etiquette. 3.8:6",
-            "When its warm, preferably we smoke outside the dorm. | Smokations 2.9.7"
+            "When its warm, preferably we smoke outside the dorm. | Smokalations 2.9.7"
         };
         GameObject reading;
         public bool FacingScroll(Transform eye)

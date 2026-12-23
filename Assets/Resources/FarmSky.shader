@@ -181,12 +181,17 @@ Shader "SmokeYourHeartOut/FarmSky"
                     float lateral=dot(direction.xz,float2(axis.y,-axis.x));
                     float h=height-.27;
                     float pulse=_DistantFlash.z*smoothstep(.36,.9,dot(direction.xz,axis));
-                    float halo=exp2(-12*lateral*lateral-22*h*h)*(.36+coverage*.45);
+                    // A diffuse flash wraps the whole cloud ceiling. Keep the horizon
+                    // and mountains darker to retain their silhouettes.
+                    float sky=smoothstep(-.08,.22,height);
+                    float scatter=(.14+.2*sky+coverage*(.26+.14*key))*_DistantFlash.z;
+                    color=lerp(color,float3(.79,.86,1),saturate(scatter));
+                    float halo=exp2(-6*lateral*lateral-10*h*h)*(.48+coverage*.64);
                     float y=height+_DistantFlash.w;
                     float jag=.019*sin(y*56)+.006*sin(y*158)+.003*sin(y*383);
                     float boltDistance=abs(lateral+jag+.17*h);
-                    float bolt=exp2(-boltDistance*630)*(1-smoothstep(.24,.36,height))*smoothstep(.01,.06,height);
-                    color+=float3(.53,.76,1)*pulse*(halo+bolt*1.9);
+                    float bolt=exp2(-boltDistance*470)*(1-smoothstep(.24,.36,height))*smoothstep(.01,.06,height);
+                    color+=float3(.53,.76,1)*pulse*(halo+bolt*3.25+exp2(-55*boltDistance)*.38*(1-smoothstep(.17,.36,height)));
                 }
                 if (height < .35)
                 {

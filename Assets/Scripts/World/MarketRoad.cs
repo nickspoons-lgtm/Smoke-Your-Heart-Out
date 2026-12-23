@@ -68,7 +68,7 @@ namespace SmokeYourHeartOut
                     PrimitivePart(marquee,PrimitiveType.Sphere,"Marquee bulb",new(j*.408f,s*.683f,-.22f),Vector3.one*.112f,glow);
             }
             var paving=Keep(FarmWorld.PbrMat(new Color(.39f,.42f,.51f),"farm_soil",0,.08f,new(6,4)));
-            var gravel=Keep(FarmWorld.PbrMat(new Color(.95f,.79f,.57f),"farm_soil",0,.02f,new(2,3)));
+            var gravel=Keep(FarmWorld.PbrMat(new Color(.61f,.49f,.37f),"farm_soil",0,.02f,new(2,3)));
             var rock=Keep(FarmWorld.PbrMat(new Color(.58f,.54f,.53f),"farm_soil",0,.04f,new(3,2)));
             var roof=Keep(FarmWorld.Mat(new Color(.12f,.24f,.26f),.27f));
             void Lamp(Transform parent,Vector3 at,float range)
@@ -82,42 +82,51 @@ namespace SmokeYourHeartOut
             {
                 var post=Group(yard,"Cheefas Spot directions");
                 post.localPosition=new(x,0,z);post.localRotation=Quaternion.Euler(0,yaw,0);
-                RoundedPart(post,"Cedar",new(0,1.18f,0),new(.17f,2.36f,.17f),wood);
-                RoundedPart(post,"Gold edge",new(0,1.87f,-.11f),new(3.24f,.92f,.13f),brass);
-                RoundedPart(post,"Enamel",new(0,1.87f,-.19f),new(3.14f,.82f,.06f),teal);
-                Letter(post,"CHEEFAS SPOT",new(-.32f,1.87f,-.24f),2.25f,Palette.Cream);
-                var pointer=Group(post,"Arrow");pointer.localPosition=new(1.16f,1.87f,-.25f);
+                RoundedPart(post,"Cedar",new(0,.66f,0),new(.094f,1.32f,.094f),wood);
+                RoundedPart(post,"Iron shoe",new(0,.118f,0),new(.105f,.236f,.105f),roof);
+                RoundedPart(post,"Cedar back",new(0,1.124f,-.082f),new(1.68f,.402f,.088f),wood);
+                RoundedPart(post,"Paint",new(0,1.124f,-.13f),new(1.633f,.36f,.018f),teal);
+                Letter(post,"CHEEFAS SPOT",new(-.145f,1.124f,-.145f),1.177f,Palette.Cream);
+                var pointer=Group(post,"Arrow");pointer.localPosition=new(.621f,1.124f,-.151f);
                 pointer.localRotation=Quaternion.Euler(0,0,turn);
-                RoundedPart(pointer,"Shaft",default,new(.54f,.085f,.045f),glow);
-                for(int s=-1;s<=1;s+=2)RoundedPart(pointer,"Tip",new(.16f,s*.10f,0),new(.32f,.09f,.05f),glow).localRotation=Quaternion.Euler(0,0,-45*s);
-            }
-            void Path(Vector3 start,Vector3 end)
-            {
-                var lane=Group(yard,"Gravel path");
-                lane.localPosition=(start+end)*.5f;lane.localRotation=Quaternion.LookRotation(end-start);
-                float length=(end-start).magnitude;
-                Block(lane,"Gravel",new(0,-.085f,0),new(2.48f,.24f,length+1),gravel,true);
-                int count=Mathf.CeilToInt(length/.48f);
-                for(int i=0;i<count;i++)
-                    RoundedPart(lane,"Boardwalk",new(0,.06f,(i+.5f)*length/count-length/2),new(2.25f,.064f,length/count-.026f),i%5==0?cream:wood);
+                RoundedPart(pointer,"Shaft",default,new(.237f,.039f,.017f),cream);
                 for(int s=-1;s<=1;s+=2)
-                for(int i=0;i<Mathf.FloorToInt(length);i++)
-                    RoundedPart(lane,"Edging",new(s*1.22f,.05f,i+.5f-length/2),new(.14f,.145f,.96f),teal);
+                    RoundedPart(pointer,"Tip",new(.07f,s*.046f,0),new(.145f,.04f,.018f),cream).localRotation=Quaternion.Euler(0,0,-45*s);
             }
-            Path(new(-36,0,-8.6f),new(-45.35f,0,-8.6f));
-            Path(new(-45.35f,0,-8.6f),new(-45.35f,0,-30));
-            Path(new(-45.35f,0,-30),new(-36,0,-36));
-            Path(new(-36,0,-36),new(-36,0,-38));
-            Marker(-38.85f,-10.23f,180,0);Marker(-47.15f,-11.6f,155,90);
-            Marker(-42.6f,-29.3f,180,145);Marker(-32.65f,-36,180,90);
+
+            // Keep the forecourt clear. Set the timber steps into the existing dirt
+            // and ease the turn behind the barn before reaching the crosswalk.
+            var trail=Group(yard,"Cedar footpath");
+            var timber=Keep(FarmWorld.PbrMat(new Color(.72f,.59f,.46f),"farm_wood",0,.012f,new(1,.48f)));
+            Vector3 Route(float depth)
+            {
+                float bend=Mathf.InverseLerp(29.4f,37.9f,depth);
+                return new(Mathf.SmoothStep(-45.35f,-36,bend),0,-depth);
+            }
+            var last=Route(14.35f);
+            for(int i=1;i<=475;i++)
+            {
+                var next=Route(14.35f+i*.05f);
+                if((next-last).sqrMagnitude<.46f*.46f)continue;
+                var mid=(last+next)*.5f;
+                var rotation=Quaternion.LookRotation(next-last);
+                float wobble=Mathf.Sin(i*19.3f);
+                var plank=RoundedPart(trail,"Weathered cedar",mid+new Vector3(.038f*wobble,.022f,0),
+                    new(1.19f+.068f*wobble,.051f,.315f+.028f*Mathf.Cos(i)),timber);
+                plank.localRotation=rotation*Quaternion.Euler(0,2.5f*wobble,0);
+                last=next;
+            }
+            BatchDisplay(trail);
+            Marker(-46.56f,-14.93f,158,90);
+            Marker(-46.59f,-29.92f,180,145);
             for(int i=-5;i<=5;i++)
                 Block(yard,"Asphalt",new(i*17,-.11f,-42),new(17,.28f,8),paving,true);
             for(int i=-22;i<=22;i++)if(i!=-9)
                 Block(yard,"Center line",new(i*4,.037f,-42),new(2,.012f,.13f),brass);
             for(int i=-4;i<=4;i++)
-                Block(yard,"Crosswalk",new(-36,.045f,-42+i*.88f),new(2.6f,.016f,.44f),cream);
+                Block(yard,"Crosswalk",new(-36,.045f,-42+i*.88f),new(1.54f,.016f,.31f),gravel);
             Block(yard,"Parking lot",new(-36,-.11f,-51.5f),new(26,.28f,11),paving,true);
-            Block(yard,"Pedestrian lane",new(-36,.041f,-51.5f),new(2.6f,.017f,11),gravel);
+            Block(yard,"Pedestrian lane",new(-36,.041f,-51.5f),new(1.48f,.017f,11),gravel);
             for(int s=-1;s<=1;s+=2)
             {
                 for(int j=0;j<4;j++)

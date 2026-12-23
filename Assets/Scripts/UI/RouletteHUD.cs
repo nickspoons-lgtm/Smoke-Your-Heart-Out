@@ -13,7 +13,8 @@ namespace SmokeYourHeartOut
         readonly Color[] felt={new Color32(179,41,26,255),new Color32(31,24,31,255),new Color32(13,108,71,255)};
         int choice=-1,stake=1,result,lastBalance;
         float elapsed,nextClick;
-        bool spinning,typing;
+        bool spinning,typing,halfStarted;
+        readonly Button[] stakeButtons=new Button[17];
         string settlement="";
         Vector3 savedPosition;
         Quaternion savedRotation;
@@ -32,38 +33,64 @@ namespace SmokeYourHeartOut
                 text.text=title;
                 return text;
             }
-            Line("Roulette",64,.865f,.986f,Palette.Cream).font=Resources.Load<Font>("Fonts/Rye-Regular");
-            chips=Line("Balance",34,.8f,.875f,Ochre);
-            Line("Pick a color",24,.737f,.8f,Palette.Cream);
+            Line("Roulette",55,.893f,.989f,Palette.Cream).font=Resources.Load<Font>("Fonts/Rye-Regular");
+            chips=Line("Balance",33,.826f,.9f,Ochre);
+            Line("Pick a color",23,.776f,.832f,Palette.Cream);
             for(int j=0;j<3;j++)
             {
                 int i=j;
-                var b=CreateButton(colors[i],card,colors[i],new(.045f+i*.31f,.622f),new(.335f+i*.31f,.735f),felt[i],Palette.Cream,30);
+                var b=CreateButton(colors[i],card,colors[i],new(.045f+i*.31f,.683f),new(.335f+i*.31f,.773f),felt[i],Palette.Cream,30);
                 bets[i]=b;
                 b.onClick.AddListener(()=>{if(!spinning){choice=i;typing=false;settlement="";RefreshRoulette();}});
             }
-            odds=Line("Odds",26,.549f,.619f,Palette.Cream);
-            wagerLabel=Line("Wager",40,.447f,.549f,Ochre);
-            Line("Type an amount or use the buttons",23,.396f,.456f,Palette.Cream);
-            string[] sizes={"−1","+1","+10","Half","Max"};
-            for(int j=0;j<5;j++)
+            odds=Line("Odds",25,.618f,.68f,Palette.Cream);
+            wagerLabel=Line("Wager",40,.537f,.618f,Ochre);
+            Line("Type an amount or use the buttons",22,.487f,.544f,Palette.Cream);
+            string[] sizes={"1","10","100","1k","10k","100k","1M"};
+            int step=1;
+            for(int col=0;col<sizes.Length;col++,step*=10)
             {
-                int i=j;
-                var b=CreateButton("Stake "+i,card,sizes[i],new(.046f+i*.185f,.31f),new(.215f+i*.185f,.391f),Palette.Cream,Pine,25);
-                b.onClick.AddListener(()=>
+                float x=.04f+col*.133f;
+                for(int row=0;row<2;row++)
                 {
-                    if(spinning)return;
-                    int balance=GameManager.Instance.Data.vibes;
-                    typing=false;settlement="";
-                    stake=Mathf.Clamp(i switch {0=>stake-1,1=>stake+1,2=>stake+10,3=>stake/2,_=>balance},1,Mathf.Max(1,Limit(balance)));
-                    RefreshRoulette();
-                });
+                    int amount=row==0?step:-step;
+                    float y=row==0?.406f:.319f;
+                    string label=(row==0?"+":"-")+sizes[col];
+                    var b=CreateButton("Stake "+amount,card,label,new(x,y),new(x+.12f,y+.076f),
+                        row==0?Palette.Cream:new Color32(232,195,153,255),Pine,23);
+                    var t=b.GetComponentInChildren<Text>();
+                    t.resizeTextForBestFit=true;t.resizeTextMinSize=13;t.resizeTextMaxSize=23;
+                    b.onClick.AddListener(()=>ChangeStake(amount));
+                    stakeButtons[row*7+col]=b;
+                }
             }
-            outcome=Line("Result",29,.198f,.308f,Palette.Cream);
-            spinButton=CreateButton("Spin wheel",card,"Spin",new(.045f,.059f),new(.652f,.185f),Ochre,Pine,38);
+            string[] actions={"Reset","Half","Max"};
+            for(int j=0;j<3;j++)
+            {
+                int action=j;
+                var button=CreateButton("Stake "+actions[j],card,actions[j],
+                    new(.04f+j*.311f,.222f),new(.336f+j*.311f,.303f),Palette.Cream,Pine,27);
+                stakeButtons[14+j]=button;
+                button.onClick.AddListener(()=>ChangeStake(0,action));
+            }
+            outcome=Line("Result",27,.143f,.218f,Palette.Cream);
+            spinButton=CreateButton("Spin wheel",card,"Spin",new(.04f,.033f),new(.651f,.139f),Ochre,Pine,35);
             spinButton.onClick.AddListener(SpinWheel);
-            leaveButton=CreateButton("Leave table",card,"Esc   Leave",new(.677f,.059f),new(.954f,.185f),Palette.Cream,Pine,24);
+            leaveButton=CreateButton("Leave table",card,"Esc   Leave",new(.663f,.033f),new(.958f,.139f),Palette.Cream,Pine,24);
             leaveButton.onClick.AddListener(()=>{if(!spinning)CloseRoulette(GameManager.Instance);});
+        }
+
+        void ChangeStake(int amount,int action=-1)
+        {
+            if(spinning || !PlayingRoulette)return;
+            int balance=GameManager.Instance.Data.vibes;
+            long next=(long)stake+amount;
+            if(action==0){next=1;halfStarted=false;}
+            if(action==1){next=(halfStarted?stake:balance)/2;halfStarted=true;}
+            if(action==2){next=balance;halfStarted=false;}
+            stake=(int)System.Math.Max(1L,System.Math.Min(next,Limit(balance)));
+            typing=false;settlement="";
+            RefreshRoulette();
         }
 
         internal void OpenRoulette(GameManager game)
@@ -82,7 +109,7 @@ namespace SmokeYourHeartOut
             view.position=game.World.Roulette.Center-view.forward*distance+view.right*(distance*.246f*cam.aspect);
             _hudRoot.SetActive(false);
             casino.SetActive(true);
-            choice=-1;typing=false;settlement="";
+            choice=-1;typing=halfStarted=false;settlement="";
             stake=Mathf.Clamp(stake,1,Mathf.Max(1,Limit(game.Data.vibes)));
             RefreshRoulette();
         }
@@ -116,6 +143,7 @@ namespace SmokeYourHeartOut
             odds.text=choice<0?"Choose red, black or green":$"{colors[choice]}   /   {(choice==2?"Zero only":"18 pockets")}   /   Pays {multiplier-1} to 1";
             wagerLabel.text=stake==1?"Bet   1 vibe":$"Bet   {stake:N0} vibes";
             leaveButton.interactable=!spinning;
+            foreach(var button in stakeButtons)button.interactable=!spinning;
             spinButton.interactable=!spinning && choice>=0 && stake>=1 && stake<=Limit(lastBalance);
             spinButton.GetComponentInChildren<Text>().text=spinning?"Spinning…":"Spin";
             outcome.text=spinning?"Bets closed":settlement!=""?settlement:
@@ -130,7 +158,7 @@ namespace SmokeYourHeartOut
             result=Random.Range(0,37);
             int net=RouletteTable.Net(result,choice,stake);
             game.Data.vibes+=net;
-            spinning=true;typing=false;elapsed=nextClick=0;
+            spinning=true;typing=halfStarted=false;elapsed=nextClick=0;
             settlement=$"{RouletteTable.Number(result)}   {colors[RouletteTable.ColorIndex(result)]}     {(net>0?"+":"")}{net:N0} vibes";
             game.World.Roulette.BeginSpin(result);
             game.Notify();

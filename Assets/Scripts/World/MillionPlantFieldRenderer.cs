@@ -124,7 +124,7 @@ namespace SmokeYourHeartOut
         // A cut removes its root immediately. Only the departing mesh gets a
         // short-lived extra instance, without touching occupancy or save bits.
         const float FoldDuration = .32f;
-        readonly (Vector3 root, float start, bool gold)[] _folds = new (Vector3,float,bool)[576];
+        readonly (Vector3 root, float start, bool gold)[] _folds = new (Vector3,float,bool)[1536];
         int _nextFold, _activeFolds, _standingNormal, _standingGold;
 
         // One cooked copy serves every instance. Translate the camera ray into
@@ -147,6 +147,13 @@ namespace SmokeYourHeartOut
             int target=-1,stem=-1;
             float closestStem=best;
             var bounds=_mesh.bounds;
+            // Leaves sway beyond the baked collider. Only assist near misses
+            // after resolving real leaf intersections.
+            float visibleRange=best;
+            float assistScore=float.MaxValue;
+            int assist=-1;
+            var forgiving=bounds;
+            forgiving.Expand(new Vector3(.54f,.94f,.54f));
             var template=aimMesh.transform.position;
             var end=eye+ray.direction*best;
             float offset=(Columns-1)*.5f;
@@ -161,7 +168,7 @@ namespace SmokeYourHeartOut
                 if(_plantData[id].w<=0)continue;
                 Vector3 root=_plantData[id];
                 var local=new Ray(eye-root,ray.direction);
-                if(!bounds.IntersectRay(local,out float entry) || entry>best)continue;
+                if(!forgiving.IntersectRay(local,out float entry) || entry>best)continue;
                 if(aimMesh.Raycast(new Ray(template+local.origin,local.direction),out var hit,best) && hit.distance>=.05f)
                 {
                     best=hit.distance;
@@ -171,46 +178,72 @@ namespace SmokeYourHeartOut
                 float t=-(local.origin.x*direction.x+local.origin.z*direction.z)/
                     Mathf.Max(.000001f,direction.x*direction.x+direction.z*direction.z);
                 var p=local.GetPoint(t);
+                float miss=p.x*p.x+p.z*p.z;
+                float score=miss+.023f*t;
+                if(t>.05f && t<=visibleRange && p.y>=0 && p.y<bounds.max.y+.46f &&
+                    miss<.49f*.49f && score<assistScore &&
+                    !Physics.Linecast(eye,root+Vector3.up*.86f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                {
+                    assist=id;
+                    assistScore=score;
+                }
                 if(t>.05f && t<closestStem && p.y>=0 && p.y<bounds.max.y+.06f && p.x*p.x+p.z*p.z<.27f*.27f)
                 {
                     stem=id;
                     closestStem=t;
                 }
             }
-            return stem>=0 && closestStem<best?stem:target;
+            return stem>=0 && closestStem<best?stem:target>=0?target:assist;
         }
 
-        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward)
+        internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward,int tool=0,int sector=0)
         {
             first = default;
             gold = 0;
             if (_plantData == null || _world == null || limit <= 0) return 0;
             _nearby.Clear();
             bool manual=forward!=Vector3.zero;
+            bool sweep=manual && tool>0;
             int target=manual?AimPlant(position,forward,range):-1;
-            if(manual && target<0)return 0;
-            Vector3 aim=manual?(Vector3)_plantData[target]:position;
-            if(manual)_nearby.Add((-1,target));
+            if(manual && !sweep)
+            {
+                if(target<0)return 0;
+                limit=1;
+                _nearby.Add((-1,target));
+            }
+            // Project the swing onto the rows. Looking down does not narrow
+            // the arc or make a gap under the crosshair cancel the swing.
+            var axis=new Vector3(forward.x,0,forward.z).normalized;
+            float cosine=Mathf.Cos(GameManager.SweepDegrees(tool)*.5f*Mathf.Deg2Rad);
+            if(sweep && (axis==Vector3.zero || forward.y>.65f))return 0;
             int centerRow = Mathf.RoundToInt((position.z - _startZ) / SpacingZ);
             int centerColumn = Mathf.RoundToInt(position.x / SpacingX + (Columns - 1) * .5f);
             int rowRadius = Mathf.CeilToInt(range / SpacingZ) + 1;
             int columnRadius = Mathf.CeilToInt(range / SpacingX) + 1;
             float radiusSquared = range * range;
 
-            for (int row = Mathf.Max(0, centerRow - rowRadius); (!manual || limit>1) && row <= Mathf.Min(_rows - 1, centerRow + rowRadius); row++)
+            int firstRow=Mathf.Max(sector>0?_rows/2:0,centerRow-rowRadius);
+            int endRow=Mathf.Min(sector<0?_rows/2:_rows,centerRow+rowRadius+1);
+            for (int row = firstRow; (!manual || sweep) && row < endRow; row++)
             for (int column = Mathf.Max(0, centerColumn - columnRadius); column <= Mathf.Min(Columns - 1, centerColumn + columnRadius); column++)
             {
                 int localIndex = row * Columns + column;
                 if (localIndex >= TotalPlants || _plantData[localIndex].w <= 0f) continue;
                 Vector3 plantPosition = _plantData[localIndex];
-                if(localIndex==target)continue;
+
                 var delta=plantPosition-position;
                 float distance=delta.sqrMagnitude;
                 if(manual)
                 {
                     delta.y=0;
-                    if(Vector3.Dot(delta,forward)<0 || delta.sqrMagnitude>radiusSquared)continue;
-                    distance=(plantPosition-aim).sqrMagnitude;
+                    distance=delta.sqrMagnitude;
+                    float along=Vector3.Dot(delta,axis);
+                    if(along<=0 || distance>radiusSquared || along*along<distance*cosine*cosine)continue;
+                    if(Physics.Linecast(position,plantPosition+Vector3.up*.86f,
+                        Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    // With limited storage take the aimed plant, then favor
+                    // nearer plants along the center of the swing.
+                    distance=localIndex==target?-1:distance+2*(distance-along*along);
                 }
                 else if(distance>=radiusSquared)continue;
                 _nearby.Add((distance, localIndex));

@@ -121,8 +121,9 @@ namespace SmokeYourHeartOut
             _sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(12,29,Night),Mathf.Lerp(193,163,Night),0);
             float cloudCover = Mathf.SmoothStep(0,1,_wetness);
             _sun.intensity = Mathf.Lerp(.965f,.69f,cloudCover)*Mathf.Lerp(1,.64f,Night);
-            _sun.intensity+=.23f*strike.z;
+            _sun.intensity+=.68f*strike.z;
             _sun.color = Color.Lerp(new Color(1f,.764f,.546f),new Color(.55f,.72f,1f),Night);
+            _sun.color=Color.Lerp(_sun.color,new Color(.8f,.88f,1),strike.z*.72f);
             RenderSettings.ambientSkyColor = Color.Lerp(Palette.SkyNight, Palette.Purple, .28f);
             RenderSettings.ambientEquatorColor = Color.Lerp(Palette.Purple, Palette.Orange, .42f);
             RenderSettings.ambientGroundColor = Color.Lerp(Palette.Ink, Palette.Soil, .24f);

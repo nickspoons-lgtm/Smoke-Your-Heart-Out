@@ -156,10 +156,15 @@ namespace SmokeYourHeartOut
         // Index zero is starter gear (or locked). Keep purchase levels stable across saves.
         internal static int CrateSize(int level) => level switch { 0=>3, 1=>16, 2=>36, 3=>128, 4=>512, 5=>2048, 6=>10500, 7=>70000, _=>GameData.Goal/10 };
         internal static int CaseSize(int level) => level==0?3:CrateSize(level) / 2;
-        internal static int HarvestBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>8, 4=>16, 5=>36, 6=>96, 7=>192, _=>384 };
-        public static float ReachBonus(int level)=>level switch {0=>0,1=>1,2=>2.5f,3=>4.5f,4=>7,_=>10};
+        // The largest sweep covers under 1,100 plants at the current row spacing.
+        internal const int SweepLimit=1500;
+        public static int SweepDegrees(int tier)=>tier switch
+        {
+            1=>42, 2=>50, 3=>58, 4=>66, 5=>74, 6=>88, 7=>102, 8=>116, _=>0
+        };
+        public static float ReachBonus(int level)=>level switch {0=>0,1=>1.5f,2=>3.5f,3=>6,4=>9,_=>13};
         public float HandReach=>HarvestRange(Data.harvesting)+ReachBonus(Data.reach);
-        internal static float HarvestRange(int level) => level==0 ? 4f : level >= 8 ? 16 : level == 7 ? 11 : 3.5f + level * .75f;
+        internal static float HarvestRange(int level) => level==0 ? 5f : level >= 8 ? 17 : level == 7 ? 12 : 4.5f + level * .75f;
         internal static float TractorRange(int level) => level>6 ? 14+3*(level-6) : level >= 6 ? 14 : level == 5 ? 10 : 4 + level;
         internal static int RollBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>10, 4=>24, 5=>64, 6=>256, 7=>1024, 8=>4200, 9=>8400, _=>16800 };
         internal static int LungBatch(int level) => level switch { 0=>1, 1=>2, 2=>4, 3=>8, 4=>18, 5=>48, 6=>168, 7=>560, 8=>2100, 9=>6300, _=>16800 };
@@ -181,16 +186,19 @@ namespace SmokeYourHeartOut
             return GatherFacing(origin, range, limit, out first, out gold, Vector3.zero);
         }
 
-        private int GatherFacing(Vector3 origin, float range, int limit, out Vector3 first, out int gold, Vector3 forward)
+        internal int GatherMachine(Vector3 position,int level,int sector,out Vector3 first,out int gold)
+            => GatherFacing(position,TractorRange(level),TractorBatch(level),out first,out gold,Vector3.zero,sector);
+
+        private int GatherFacing(Vector3 origin, float range, int limit, out Vector3 first, out int gold, Vector3 forward,int sector=0)
         {
             int room = HarvestCapacity - Data.bud - Data.goldenBud;
             if(FarmCoop.Guest)
             {
                 first=origin;gold=0;
-                if(Coop && room>0)Coop.Request(origin,range,Mathf.Min(room,limit),forward);
+                if(Coop && room>0)Coop.Request(origin,range,Mathf.Min(room,limit),forward,tool:forward==Vector3.zero?0:Data.harvesting,sector:sector);
                 return 0;
             }
-            int count = World.HarvestBatch(origin, range, Mathf.Min(room, limit), out first, out gold, forward);
+            int count = World.HarvestBatch(origin, range, Mathf.Min(room, limit), out first, out gold, forward,forward==Vector3.zero?0:Data.harvesting,sector);
             Data.harvested += count;
             Data.goldenBud += gold;
             Data.bud += count - gold;
@@ -200,7 +208,7 @@ namespace SmokeYourHeartOut
         public bool HarvestNearest()
         {
             if (Data.bud + Data.goldenBud >= HarvestCapacity) { HUD.Toast("Crate full. Roll, smoke or upgrade storage."); return false; }
-            int count = GatherFacing(Player.View.position, HandReach, HarvestBatch(Data.harvesting), out var pos, out int gold, Player.View.forward);
+            int count = GatherFacing(Player.View.position, HandReach, Data.harvesting==0?1:SweepLimit, out var pos, out int gold, Player.View.forward);
             if (count == 0) { if(FarmCoop.Guest)return Coop && Coop.Waiting; HUD.Toast($"Aim at a plant within {HandReach:0.#} m."); return false; }
             bool saw=Data.harvesting>ForkLimit;
             JuiceSystem.Instance.PlayHarvest(saw);
@@ -474,19 +482,19 @@ namespace SmokeYourHeartOut
         // One entry per purchasable rank. Rank zero buys the device or first upgrade.
         static readonly System.Collections.Generic.Dictionary<UpgradeType,int[]> Prices = new()
         {
-            [UpgradeType.Lungs] = new[] { 30, 180, 960, 5_400, 32_000, 340_000, 560_000, 910_000, 1_540_000, 2_590_000 },
-            [UpgradeType.Rolling] = new[] { 24, 150, 780, 4_500, 27_000, 300_000, 480_000, 780_000, 1_260_000, 2_100_000 },
+            [UpgradeType.Lungs] = new[] { 8, 32, 120, 480, 1_950, 7_800, 24_000, 72_000, 180_000, 420_000 },
+            [UpgradeType.Rolling] = new[] { 6, 24, 90, 360, 1_500, 6_000, 18_000, 54_000, 135_000, 315_000 },
             [UpgradeType.Harvesting] = new[] { 500, 3_600, 13_000, 46_000, 150_000, 480_000, 1_440_000, 4_320_000 },
             [UpgradeType.Bong] = new[] { 4_200, 12_500, 37_500, 95_000, 210_000, 420_000, 650_000, 1_000_000, 1_550_000, 2_400_000 },
             [UpgradeType.Press] = new[] { 18_000, 54_000, 162_000, 405_000, 630_000, 980_000, 1_540_000, 2_450_000 },
             [UpgradeType.Rig] = new[] { 24_000, 72_000, 180_000, 450_000, 720_000, 1_120_000, 1_750_000, 2_800_000 },
-            [UpgradeType.Tractor] = new[] { 31_500_000, 240_000, 400_000, 640_000, 960_000, 1_500_000 },
+            [UpgradeType.Tractor] = new[] { 2_100_000, 240_000, 400_000, 640_000, 960_000, 1_500_000 },
             [UpgradeType.HarvestCrate] = new[] { 12, 90, 480, 2_700, 18_000, 180_000, 540_000, 1_620_000 },
             [UpgradeType.JointCase] = new[] { 18, 105, 540, 3_000, 15_000, 150_000, 450_000, 1_350_000 },
             [UpgradeType.Tolerance] = new[] { 6_000, 60_000, 600_000 },
             [UpgradeType.Tobacco] = new[] { 3_600, 36_000, 300_000 },
             [UpgradeType.Truck] = new[] { 960_000, 1_650_000, 2_100_000, 3_100_000 },
-            [UpgradeType.AutoRoller] = new[] { 8_400, 24_000, 72_000, 180_000, 360_000, 720_000, 1_440_000, 2_880_000 },
+            [UpgradeType.AutoRoller] = new[] { 1_200, 24_000, 72_000, 180_000, 360_000, 720_000, 1_440_000, 2_880_000 },
             [UpgradeType.Traction] = new[] { 18_000, 65_000, 240_000, 850_000 },
             [UpgradeType.PortablePress] = new[] { 720_000 },
             [UpgradeType.Reach] = new[] { 36, 270, 2_700, 36_000, 390_000 },
@@ -503,8 +511,8 @@ namespace SmokeYourHeartOut
         }
         public static int MaxLevel(UpgradeType type)=>Prices[type].Length;
 
-        // The six tractor purchases total 35,240,000 vibes. The first combine
-        // replaces that machine, bringing the total investment to 37,800,000.
+        // The six tractor purchases total 5,840,000 vibes. Adding a combine
+        // brings the total investment to 8,400,000.
         public string DeviceRequirement(UpgradeType type)
         {
             if(type==UpgradeType.Fleet && Data.silo==0)

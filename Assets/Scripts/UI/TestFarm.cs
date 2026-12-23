@@ -123,7 +123,7 @@ namespace SmokeYourHeartOut
             {
                 g.Data.tractor=6;g.Data.combine=level;g.Data.harvestCrate=8;g.Data.bud=0;
                 g.World.EnsureTractor();
-                var p=g.World.Tractor.transform.position;
+                var p=(level>0?g.World.Combine:g.World.Tractor).transform.position;
                 Go(p.x+7,p.z-7,-29);
             }
             Option(0,"Robot crew at silo",()=>{

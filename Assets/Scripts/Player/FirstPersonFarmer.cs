@@ -308,10 +308,9 @@ namespace SmokeYourHeartOut
             Camera camera = View.GetComponent<Camera>(); camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, game.Boosted ? 84f : (speed > 7f ? 77f : 72f), Time.deltaTime * 6f);
 
             _actionCooldown -= Time.deltaTime * game.WorkRate;
-            if(BackMarket.Near(transform.position) && (Input.GetKeyDown(KeyCode.F) || Input.GetKey(KeyCode.E)))
+            if(BackMarket.Near(transform.position) && Input.GetKeyDown(KeyCode.F))
             {
-                if(Input.GetKeyDown(KeyCode.F))BackMarket.Use(game);
-                else if(Input.GetKeyDown(KeyCode.E))BackMarket.Restock(game,Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+                game.HUD.OpenMarket(game);
                 return;
             }
             if(Input.GetKeyDown(KeyCode.F))

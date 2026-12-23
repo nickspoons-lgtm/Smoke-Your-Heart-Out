@@ -44,6 +44,7 @@ namespace SmokeYourHeartOut
         public bool marketOwned;
         public int marketStock, marketDabs, marketReserve, marketTier;
         public float marketGrowth;
+        public float customerWait;
         public long marketEarnings;
         public int fleet,silo,siloBud,siloGold;
         public void EnsureCargo()
@@ -53,7 +54,7 @@ namespace SmokeYourHeartOut
         }
         public int[] loads=new int[6],rareLoads=new int[6];
         public int Stored=>siloBud+siloGold;
-        public int MachineTier => combine>0 ? 6+combine : tractor;
+        public int CombineTier => combine>0 ? 6+combine : 0;
         public int harvestCrate;
         public int jointCase;
         public int selectedSmokeTool;

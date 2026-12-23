@@ -6,7 +6,7 @@ namespace SmokeYourHeartOut
     public sealed partial class GameHUD
     {
         static readonly string[] Goods = { "Iron lungs", "Quick fingers", "Pitchfork", "Bong", "Farm press",
-            "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach", "Combine", "Robots", "Silo", "Jetpack", "Tolerance" };
+            "Dab rig", "Green tractor", "Harvest crate", "Joint case", "Rush tobacco", "Barn ticket", "Baco boost", "Farm truck", "Auto roller", "Traction", "Pocket press", "Visine", "Carrot bunch", "Reach", "Combine", "Robots", "Silo", "Jetpack", "Bacco tolerance" };
         static readonly int[] Symbols = { 5, 0, 6, 1, 21, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 16, 17, 19, 7, 6, 8, 12, 10 };
         static readonly int[] CatalogOrder = { 0,1,7,8,Reach,9,11,10,Drops,Carrots,Tolerance };
         static readonly Color Pine = new Color32(23,62,52,255);
@@ -84,9 +84,7 @@ namespace SmokeYourHeartOut
                 int tier=game.Data.harvesting;
                 bool maxed=tier==_toolPrices.Length;
                 int needed=maxed?0:game.UpgradeCost(UpgradeType.Harvesting)-game.Data.vibes;
-                _receipt.text=!maxed && game.HarvestCapacity<GameManager.HarvestBatch(tier+1)
-                    ? "Upgrade your crate on page 1 for a full sweep."
-                    : "Buy in order. Hold E to use your best tool.";
+                _receipt.text="Hold E to sweep the rows ahead until your crate fills.";
                 _costNote.text=maxed?"All tools owned":needed>0?$"{needed:N0} more vibes needed":$"Next tool   {tier+1} / 8";
                 return;
             }
@@ -107,7 +105,7 @@ namespace SmokeYourHeartOut
             int rest=game.Data.vibes-cost;
             _costNote.text=max?"Fully upgraded":locked?(type==UpgradeType.Traction?"Buy the farm truck first":"Buy the farm press first"):
                 rest<0?$"{-rest:N0} more vibes needed":$"{rest:N0} vibes after purchase";
-            if(i==Tolerance){_receipt.text=$"Use up to {GameManager.StreakLimit(next)} packets in a row before you need a 30s break.";return;}
+            if(i==Tolerance){_receipt.text=$"Bacco tolerance rises to {GameManager.StreakLimit(next)}. Rest 30s after the boost wears off to reset.";return;}
             if(i==Reach){_receipt.text="Aim at a plant and hold E. Every hand tool gains reach.";return;}
             if(IsVisitItem(i))
             {
@@ -136,8 +134,8 @@ namespace SmokeYourHeartOut
                 UpgradeType.Lungs=>GameManager.LungBatch(next)>pack?joints:"1   /   Hold right mouse. Each regular joint earns 1 vibe.",
                 UpgradeType.Rolling=>GameManager.RollBatch(next)>pack && pack<=crate?joints:
                     GameManager.RollBatch(next)>crate?storage:"Hold R to roll loose bud into joints.",
-                UpgradeType.Harvesting=>GameManager.HarvestBatch(next)>crate?storage:
-                    $"Hold E to sweep within {GameManager.HarvestRange(next):0.##} m. {(next>GameManager.ForkLimit?"Chainsaw":"Pitchfork")} equips automatically.",
+                UpgradeType.Harvesting=>
+                    $"Hold E to sweep within {GameManager.HarvestRange(next)+GameManager.ReachBonus(game.Data.reach):0.##} m. {(next>GameManager.ForkLimit?"Chainsaw":"Pitchfork")} equips automatically.",
                 UpgradeType.Bong=>GameManager.BongBatch(next)>crate?storage:"Select with 2. Hold the right mouse button to use loose bud.",
                 UpgradeType.Press=>GameManager.PressBatch(next)>crate?storage:"Hold E at the press table outside, right of the barn doors.",
                 UpgradeType.Rig=>locked?"Buy a rig to smoke your pressed dabs.":"Press Q to use concentrate anywhere on the farm.",
@@ -242,7 +240,7 @@ namespace SmokeYourHeartOut
                 CreateImage("Rule",row,new Color32(149,94,51,112),new(0,.986f),Vector2.one,default,default).raycastTarget=false;
                 FieldIllustration.Add(row,Symbols[2],new(.001f,.12f),new(.14f,.88f)).ForkPreview(tier);
                 Print(row,name,31,Pine,.151f,.46f,.69f,.931f);
-                Print(row,$"{GameManager.HarvestBatch(tier)} plants per sweep   /   {GameManager.HarvestRange(tier)+GameManager.ReachBonus(GameManager.Instance.Data.reach):0.##} m",23,Umber,.151f,.087f,.704f,.489f);
+                Print(row,$"{GameManager.SweepDegrees(tier)}° sweep   /   {GameManager.HarvestRange(tier)+GameManager.ReachBonus(GameManager.Instance.Data.reach):0.##} m",23,Umber,.151f,.087f,.704f,.489f);
                 var buy=CreateButton($"Buy tool {tier}",row,"",new(.721f,.227f),new(.996f,.777f),Ochre,Pine,25);
                 _toolPrices[rank]=buy;
                 var price=_toolLabels[rank]=buy.GetComponentInChildren<Text>();
@@ -291,7 +289,7 @@ namespace SmokeYourHeartOut
                     : item==Packet ? "Rush tobacco purchased. Press T in the field."
                     : $"{Goods[item]} upgraded to level {game.UpgradeLevel(Product(item))}.";
             if (cost > 0 && item == (int)UpgradeType.Harvesting)
-                _receipt.text=$"{(game.Data.harvesting>GameManager.ForkLimit?"Chainsaw":"Pitchfork")} equipped. Hold E to sweep up to {GameManager.HarvestBatch(game.Data.harvesting)} plants.";
+                _receipt.text=$"{(game.Data.harvesting>GameManager.ForkLimit?"Chainsaw":"Pitchfork")} equipped. Hold E to cut a {GameManager.SweepDegrees(game.Data.harvesting)}° arc.";
             if(cost>0)
             {
                 _costNote.text=$"Paid {cost:N0} vibes";
@@ -314,12 +312,12 @@ namespace SmokeYourHeartOut
                 UpgradeType.AutoRoller => $"{Change(GameManager.AutoBatch)} every {GameManager.AutoInterval(next):0.##} s",
                 UpgradeType.Traction => $"{Change(OrchardTruck.GripBonus)}% dry grip bonus",
                 UpgradeType.Truck => $"{OrchardTruck.TopSpeed(next)} km/h   ·   "+(next==1?"G to drive":$"{OrchardTruck.CutWidth(next)} m cutter"),
-                UpgradeType.Tolerance => $"{Change(GameManager.StreakLimit)} packets in a row",
+                UpgradeType.Tolerance => $"{Change(GameManager.StreakLimit)} before nic sickness",
                 UpgradeType.Tobacco => $"{15<<owned} s → {15<<next} s per packet",
-                UpgradeType.Reach => $"{GameManager.Instance.HandReach:0.#} → {GameManager.HarvestRange(GameManager.Instance.Data.harvesting)+GameManager.ReachBonus(next):0.#} m",
+                UpgradeType.Reach => $"{GameManager.Instance.HandReach:0.##} → {GameManager.HarvestRange(GameManager.Instance.Data.harvesting)+GameManager.ReachBonus(next):0.##} m",
                 UpgradeType.Lungs => $"{Change(GameManager.LungBatch)} joints / {GameManager.JointSeconds(next):0.##} s",
                 UpgradeType.Rolling => $"{Change(GameManager.RollBatch)} per roll / {GameManager.RollSeconds(next):0.##} s",
-                UpgradeType.Harvesting => $"{Change(GameManager.HarvestBatch)} plants per sweep",
+                UpgradeType.Harvesting => $"{Change(GameManager.SweepDegrees)} degrees per sweep",
                 UpgradeType.Bong => $"{Change(GameManager.BongBatch)} bud / {GameManager.BongSeconds(next):0.##} s",
                 UpgradeType.Press => $"{Change(GameManager.PressBatch)} bud per press",
                 UpgradeType.Rig => $"{Change(GameManager.DabBatch)} pressed / {GameManager.RigSeconds(next):0.##} s",

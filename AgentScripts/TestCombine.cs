@@ -19,7 +19,7 @@ d.vibes++;click("Accessories");click("Buy display item");
 if(d.vibes!=0 || d.combine!=1 || d.smoked!=0)throw new System.Exception("Combine debit");
 d.vibes=4400000;click("Accessories");
 for(int j=1;j<4;j++)click("Buy display item");
-if(d.combine!=4 || d.MachineTier!=10)throw new System.Exception("Bad combine");
+if(d.combine!=4 || d.CombineTier!=10)throw new System.Exception("Bad combine");
 g.HUD.SetShop(false);
 d.harvestCrate=8;
 g.SetPaused(false);

@@ -10,6 +10,8 @@ namespace SmokeYourHeartOut
         public const float Last=FarmWorld.RowStart+(FarmWorld.CropRows-1)*MillionPlantFieldRenderer.SpacingZ;
         const int Rows=FarmWorld.CropRows, Columns=FarmWorld.PlantsPerRow;
         const float Width=MillionPlantFieldRenderer.SpacingX, Depth=MillionPlantFieldRenderer.SpacingZ;
+        public const float Midpoint=FarmWorld.RowStart+(Rows*.5f-.5f)*Depth;
+        readonly int firstRow,endRow;
         readonly int[] left=new int[Rows],right=new int[Rows];
         readonly System.Func<int,bool> cut;
         int lane,lanes,step,advance=1,direction=1;
@@ -22,21 +24,24 @@ namespace SmokeYourHeartOut
         public bool Done {get;private set;}
         public bool Waiting=>waiting || Done;
 
-        public TractorRoute(System.Func<int,bool> harvested)
+        public TractorRoute(System.Func<int,bool> harvested,int sector=0)
         {
             cut=harvested;
+            firstRow=sector>0?Rows/2:0;
+            endRow=sector<0?Rows/2:Rows;
+            if(sector!=0)Position=new(-Edge,.02f,FarmWorld.RowStart+firstRow*Depth);
             for(int i=0;i<Rows;i++)right[i]=Columns-1;
         }
 
         float Center(int band)
         {
-            int start=band*step;
-            return FarmWorld.RowStart+(start+Mathf.Min(Rows,start+step)-1)*.5f*Depth;
+            int start=firstRow+band*step;
+            return FarmWorld.RowStart+(start+Mathf.Min(endRow,start+step)-1)*.5f*Depth;
         }
         bool Limits(int band,out float lo,out float hi)
         {
             int a=Columns,b=-1;
-            for(int r=band*step;r<Mathf.Min(Rows,(band+1)*step);r++)
+            for(int r=firstRow+band*step;r<Mathf.Min(endRow,firstRow+(band+1)*step);r++)
             {
                 int start=r*Columns;
                 while(left[r]<=right[r] && cut(start+left[r]))left[r]++;
@@ -57,7 +62,7 @@ namespace SmokeYourHeartOut
             int span=Mathf.FloorToInt(reach*1.45f/Depth);
             if(!ready)
             {
-                step=span;lanes=(Rows+step-1)/step;
+                step=span;lanes=(endRow-firstRow+step-1)/step;
                 for(int band=0;band<lanes;band++)
                 {
                     if(!Limits(band,out float a,out float b))continue;
@@ -67,6 +72,7 @@ namespace SmokeYourHeartOut
                     break;
                 }
             }
+            if(!ready){Done=true;return;}
             if(Limits(lane,out float low,out float high))
             {
                 end=direction>0?high:low;

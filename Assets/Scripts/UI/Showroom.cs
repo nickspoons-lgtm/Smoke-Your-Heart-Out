@@ -178,7 +178,7 @@ namespace SmokeYourHeartOut
                 22=>"Space twice to jump. Hold from level 2. Recharge on ground for 1 s.",
                 20=>"Buy as many as you like. Silo upgrades improve every robot’s basket and cutter.",
                 21=>$"Stored   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}     E collect   /   Shift E store",
-                19=>"Replaces a fully upgraded tractor. Each tier widens the cut and boosts speed.",
+                19=>"Works alongside your tractor on separate rows. Both fill your crate.",
                 6=>"Follows planted rows. Stops when your crate fills.",
                 12=>"G to drive your truck. E toggles the rear cutter.",
                 13=>"X loads and Z collects. V pauses the machine.",

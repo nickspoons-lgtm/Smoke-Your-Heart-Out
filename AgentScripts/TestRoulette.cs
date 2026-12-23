@@ -22,11 +22,30 @@ var wager=g.HUD.GetType().GetField("stake",f);
 var d=g.Data;
 d.vibes=1000;
 wager.SetValue(g.HUD,65);
-foreach(int expected in new[]{32,16,8,4,2,1,1})
+foreach(int expected in new[]{500,250,125,62,31,15,7,3,1,1})
 {
-    GameObject.Find("Stake 3").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+    GameObject.Find("Stake Half").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
     if((int)wager.GetValue(g.HUD)!=expected || d.vibes!=1000)throw new System.Exception("Half stake "+expected);
 }
+System.Action<string> click=name=>GameObject.Find("Stake "+name).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+d.vibes=4000001;
+click("Reset");
+if((int)wager.GetValue(g.HUD)!=1)throw new System.Exception("Reset");
+click("Half");
+if((int)wager.GetValue(g.HUD)!=2000000)throw new System.Exception("Reset half");
+foreach(int step in new[]{1,10,100,1000,10000,100000,1000000})
+{
+    click(step.ToString());
+    if((int)wager.GetValue(g.HUD)!=2000000+step)throw new System.Exception("Plus "+step);
+    click((-step).ToString());
+    if((int)wager.GetValue(g.HUD)!=2000000)throw new System.Exception("Minus "+step);
+}
+click("Max");click("1000000");
+if((int)wager.GetValue(g.HUD)!=d.vibes)throw new System.Exception("Limit");
+click("Reset");click("-1000000");
+if((int)wager.GetValue(g.HUD)!=1 || d.vibes!=4000001)throw new System.Exception("Minimum");
+d.vibes=1000;
+click("Reset");
 var button=GameObject.Find("Spin wheel").GetComponent<UnityEngine.UI.Button>();
 System.Action checkBlocked=()=>{
     int balance=d.vibes;

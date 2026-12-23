@@ -15,10 +15,10 @@ namespace SmokeYourHeartOut
         readonly Color32[] pigments=new Color32[26*34];
         int revision=-1;
         float nextScan,opened;
-        Vector2 player,nearest,engine,pickup;
+        Vector2 player,nearest,engine,harvester,pickup;
         float yaw;
-        bool found,tractor,parked;
-        Text truckLabel;
+        bool found,tractor,combine,parked;
+        Text truckLabel,combineLabel;
         FieldChart symbols;
         bool overlay;
 
@@ -79,6 +79,7 @@ namespace SmokeYourHeartOut
             Print("N",507,659,39,22,ink);
             Print("YOU",69,73,56,20,ink);
             Print("TRACTOR",443,73,89,18,ink);
+            combineLabel=Print("COMBINE",443,42,89,18,ink);
             truckLabel=Print("TRUCK",313,73,91,18,ink);
             for(int i=0;i<5;i++) Print(((char)('A'+i)).ToString(),L+(i+.5f)*X/5-18,662,36,16,ink);
             for(int i=0;i<6;i++) Print((6-i).ToString(),18,B+(i+.5f)*Y/6-15,33,18,ink);
@@ -108,6 +109,10 @@ namespace SmokeYourHeartOut
             var vehicle=game.World.Tractor;
             symbols.tractor=vehicle && vehicle.gameObject.activeInHierarchy;
             if(symbols.tractor) symbols.engine=Map(vehicle.transform.position);
+            var second=game.World.Combine;
+            symbols.combine=second && second.gameObject.activeInHierarchy;
+            combineLabel.gameObject.SetActive(symbols.combine);
+            if(symbols.combine)symbols.harvester=Map(second.transform.position);
             var truck=game.World.Pickup;
             symbols.parked=truck && game.Data.truck>0 && !truck.Driving;
             truckLabel.gameObject.SetActive(symbols.parked);
@@ -210,6 +215,17 @@ namespace SmokeYourHeartOut
                 }
                 Pickup(new(309,89));
                 Pickup(pickup);
+            }
+            if(combine)
+            {
+                void Header(Vector2 p)
+                {
+                    Box(p.x-8,p.y-9,16,17,ink);
+                    Box(p.x-6,p.y-7,12,13,new Color32(253,218,90,255));
+                    Box(p.x-14,p.y+4,28,6,ink);
+                }
+                Header(new(432,58));
+                Header(harvester);
             }
             if(tractor)
             {

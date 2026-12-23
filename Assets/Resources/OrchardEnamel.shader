@@ -6,6 +6,7 @@ Shader "SmokeYourHeartOut/Orchard enamel"
  _Stripe("Pinstriping",Color)=(1,.9,.6,1)
  _Wear("Weathering",Range(0,1))=.3
  _Antique("Aged picker",Float)=0
+ _Salvage("Salvaged farm steel",Float)=0
  _Livery("Livery",Float)=0
  }
  SubShader {
@@ -15,7 +16,7 @@ Shader "SmokeYourHeartOut/Orchard enamel"
  #pragma target 3.0
  sampler2D _MainTex;
  float4 _Color,_Stripe;
- float _Wear,_Livery,_Antique;
+ float _Wear,_Livery,_Antique,_Salvage;
  struct Input {float3 local;float3 axis;float2 uv_MainTex;};
  void vert(inout appdata_full v,out Input o){
     UNITY_INITIALIZE_OUTPUT(Input,o);
@@ -57,6 +58,19 @@ Shader "SmokeYourHeartOut/Orchard enamel"
    half luma=dot(paint,half3(.3,.58,.12));
    paint=lerp(paint,lerp(paint,luma*half3(1.03,.91,.73),.49)*.77,_Antique);
    oxide=lerp(oxide,lerp(half3(.048,.019,.01),half3(.34,.108,.034),grit),_Antique);
+   if(_Salvage>.5){
+     // Oxide collects below the belt line and bleeds down in narrow runs.
+     float2 panel=float2(i.local.x+i.local.z,i.local.y);
+     float streak=noise2(panel*float2(24,1.6));
+     float puddle=noise2(panel*2.6+.16*streak);
+     float seam=1-smoothstep(.015,.14,abs(panel.y-2.26));
+     float grime=1-smoothstep(.6,2.5,panel.y);
+     float corrosion=.37*puddle+.19*streak+.15*patina+.1*grit+.16*_Wear+.08*grime+.13*seam;
+     rust=max(.74*rust,smoothstep(.637,.704,corrosion));
+     chip=max(chip,smoothstep(.607,.65,corrosion));
+     oxide=lerp(half3(.071,.023,.009),half3(.395,.113,.027),grit*streak+.14);
+     paint*=1-.19*grime-.09*streak;
+   }
    o.Albedo=lerp(lerp(paint,half3(.29,.26,.217),chip),oxide,rust);
    o.Metallic=lerp(.23,.72,chip)*(1-rust);
    o.Smoothness=saturate(.55-.21*_Antique-_Wear*.14-.43*rust+.13*(g-.5));

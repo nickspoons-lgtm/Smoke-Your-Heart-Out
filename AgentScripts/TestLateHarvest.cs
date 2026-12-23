@@ -5,7 +5,7 @@ if(!g.Paused || g.Player.enabled || d.harvesting!=8 || d.tractor!=6 || d.smoked!
 if(g.HarvestCapacity!=4200000 || g.JointCapacity!=2100000)throw new System.Exception("Storage");
 g.Player.transform.position=new UnityEngine.Vector3(124.52f,0,180);
 g.Player.View.forward=new UnityEngine.Vector3(0,-.45f,1).normalized;d.reach=2;
-if(!g.HarvestNearest() || d.harvested!=384)throw new System.Exception("Actual sweep "+d.harvested);
+if(!g.HarvestNearest() || d.harvested!=472)throw new System.Exception("Actual sweep "+d.harvested);
 d.bud=g.HarvestCapacity;
 d.goldenBud=d.goldenJoints=0;
 for(int i=0;i<500;i++)if(!g.Roll())throw new System.Exception("Roll "+i);
