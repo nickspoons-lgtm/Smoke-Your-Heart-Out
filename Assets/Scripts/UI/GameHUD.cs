@@ -96,6 +96,8 @@ namespace SmokeYourHeartOut
             if (game == null || game.RaidActive) return;
             if(Input.GetKeyDown(KeyCode.F11))GameBootstrap.NativeDisplay();
             if(game.Coop)RefreshCoop(game);
+            if (_intro && _slotPanel && _slotPanel.activeSelf && Input.GetKeyDown(KeyCode.Escape))
+                _slotPanel.SetActive(false);
             if (_intro && !FarmCoop.Guest && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
                 StartGameFromUI();
 
@@ -136,6 +138,43 @@ namespace SmokeYourHeartOut
             _hudRoot.SetActive(true);
             _pauseRoot.SetActive(false);
             _endingRoot.SetActive(false);
+        }
+
+        GameObject _slotPanel;
+        void BuildSlots(Transform title)
+        {
+            var slots = CreateButton("Save slots", title, $"Farm {SaveSystem.Slot}    /    Change slot",
+                new(.51f,.05f),new(.735f,.119f),Pine,Palette.Cream,25);
+            _slotPanel = CreatePanel("Choose farm",title,Palette.Ink,new(.567f,.258f),new(.958f,.843f),default,default);
+            _slotPanel.SetActive(false);
+            slots.onClick.AddListener(() =>
+            {
+                if (_slotPanel.activeSelf) { _slotPanel.SetActive(false); return; }
+                if (_slotPanel.transform.childCount == 0)
+                {
+                    FieldText(_slotPanel.transform,"Heading",32,Palette.Gold,.05f,.834f,.95f,.98f,TextAnchor.MiddleCenter).text="Choose a farm";
+                    for(int i=1;i<=SaveSystem.SlotCount;i++)
+                    {
+                        int slot=i;
+                        float y=.69f-(i-1)*.155f;
+                        bool active=slot==SaveSystem.Slot;
+                        string summary=SaveSystem.DescribeSlot(slot);
+                        var row=CreateButton($"Slot {slot}",_slotPanel.transform,$"Farm {slot}     {summary}",
+                            new(.046f,y),new(.954f,y+.13f),active?Palette.Gold:Pine,active?Palette.Ink:Palette.Cream,27);
+                        row.interactable=summary!="Unavailable";
+                        var caption=row.GetComponentInChildren<Text>();
+                        caption.resizeTextForBestFit=true;
+                        caption.resizeTextMinSize=17;
+                        caption.resizeTextMaxSize=27;
+                        row.onClick.AddListener(() =>
+                        {
+                            _slotPanel.SetActive(false);
+                            if(!active)GameManager.Instance.OpenSlot(slot);
+                        });
+                    }
+                }
+                _slotPanel.SetActive(true);
+            });
         }
 
         private void StartGameFromUI()
@@ -241,7 +280,8 @@ namespace SmokeYourHeartOut
             var quit = CreateButton("Quit",title,"Quit",new(.357f,.148f),new(.466f,.24f),Palette.Ink,Palette.Cream,30);
             TitleOrnament.Plate(quit,true);
             quit.onClick.AddListener(()=>Application.Quit());
-            var goal = FieldText(title,"Goal",28,Palette.Cream,.53f,.058f,.96f,.116f,TextAnchor.MiddleRight);
+            if(!FarmCoop.Enabled)BuildSlots(title);
+            var goal = FieldText(title,"Goal",28,Palette.Cream,.74f,.058f,.96f,.116f,TextAnchor.MiddleRight);
             goal.text = $"{Mathf.Max(0,GameData.Goal-game.Data.smoked):N0} plants left to smoke";
             FieldText(title,"Disclaimer",20,Palette.Cream,.066f,.055f,.47f,.114f).text="Stylized fiction   •   Mature humor";
         }
@@ -256,12 +296,13 @@ namespace SmokeYourHeartOut
             _resourcesText = FieldText(hud, "Resources", 25, Color.white, .025f,.864f,.54f,.91f);
             var track = CreateImage("Goal Track", hud, new Color(0,0,0,.45f), new(.026f,.913f), new(.23f,.919f), default, default);
             _progressFill = CreateImage("Goal Progress", track.transform, Palette.Gold, Vector2.zero, Vector2.one, default, default);
+            BuildCoffeeNote(hud);
             _dayText = FieldText(hud, "Day and Weather", 28, Palette.Cream, .68f,.926f,.926f,.982f, TextAnchor.MiddleRight);
             Button pause = CreateButton("Pause Button", hud, "II", new(.942f,.932f), new(.976f,.976f), Palette.Ink, Palette.Cream, 24);
             pause.onClick.AddListener(TogglePause);
             _vibesText = FieldText(hud, "Vibes", 29, Palette.Gold, .65f,.878f,.976f,.929f, TextAnchor.MiddleRight);
             _workKeys=FieldText(hud, "Harvest Keys", 21, Palette.Cream, .024f,.069f,.241f,.113f);
-            _workKeys.text = "E  Cut    R  Roll    Wheel  Tool    RMB  Use";
+            _workKeys.text = "E  Cut     Wheel  Tool     RMB  Use";
             BuildHarvestDisplay(hud);
             Button shop = CreateButton("Supply Button", hud, "Farm supply", new(.817f,.031f), new(.977f,.093f), Palette.Gold, Palette.Ink, 26);
             _supplyLabel = shop.GetComponentInChildren<Text>();
@@ -280,7 +321,7 @@ namespace SmokeYourHeartOut
             _reserveStatus=FieldText(hud,"Bud reserve",24,Palette.Cream,.025f,.738f,.375f,.78f);
             var rollerTrack=CreateImage("Roller track",hud,Palette.Ink,new(.026f,.783f),new(.17f,.79f),default,default);
             _rollFill=CreateImage("Roller advance",rollerTrack.transform,Palette.Gold,Vector2.zero,Vector2.one,default,default);
-            _driveHint=FieldText(hud,"Pickup controls",31,Palette.Gold,.168f,.143f,.832f,.201f,TextAnchor.MiddleCenter);
+            _driveHint=FieldText(hud,"Pickup controls",31,Palette.Gold,.168f,.175f,.832f,.233f,TextAnchor.MiddleCenter);
             _moveKeys=FieldText(hud,"Movement",21,Palette.Cream,.79f,.1f,.975f,.14f, TextAnchor.MiddleRight);
             _moveKeys.text = "M   Map      Space   Jump      Shift   Run";
 
@@ -355,13 +396,6 @@ namespace SmokeYourHeartOut
             _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake     G   Exit     M   Map{cutter}" :
                 truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive farm truck":"Buy at the tire stand by the barn") : "";
             bool atBarn=game.AtBarn;
-            if(!driving && game.World.Barrow)
-            {
-                if(game.Data.pushingBarrow && _driveHint.text.Length==0)
-                    _driveHint.text="Wheelbarrow   x2 storage      H    Return to barn";
-                else if(!game.Data.pushingBarrow && game.World.Barrow.Near(game.Player.transform.position))
-                    _driveHint.text=game.Data.hauling<2?"F    Wheelbarrow catalog":"H    Push wheelbarrow   ·   Double bud and joint storage";
-            }
             if(!driving && game.InsideShop)
                 _driveHint.text=game.DisplaySide switch
                 {
@@ -374,6 +408,7 @@ namespace SmokeYourHeartOut
                 : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : game.InsideShop ? "Farm Supply" : "Shop inside barn") : $"Hold B   Barn  ×{game.Data.barnTickets}";
             if (_weather == null) _weather = FindFirstObjectByType<DayNightWeather>();
             string weather = _weather != null ? _weather.WeatherName : "CLEAR";
+            UpdateCoffeeNote(game);
             _dayText.text = $"Day {game.Data.day}  ·  {TitleCase(weather)}  ·  {DayNightWeather.Phase}";
             var d = game.Data;
             _objectiveText.text = $"{Mathf.Max(0, GameData.Goal - d.smoked):N0} left to smoke";
@@ -387,8 +422,8 @@ namespace SmokeYourHeartOut
             {
                 string status=d.rollerOff?"Paused":game.TrayLoad>=game.RollerCapacity?"Tray full":
                     game.RollerSupply==0?"Empty":$"{GameManager.AutoBatch(d.autoRoller):N0} per cycle";
-                _rollerStatus.text=$"V   Roller   {status}    /    {game.RollerSupply:N0} bud    {game.TrayLoad:N0} ready";
-                _reserveStatus.text=$"Capacity {game.RollerCapacity:N0} each"+(d.autoRoller<2?"":$"     C   Reserve {game.ReserveLabel}")+
+                _rollerStatus.text=$"V   Roller   {status}    /    {game.TrayLoad:N0} joints ready";
+                _reserveStatus.text=$"Hopper   {game.RollerSupply:N0} / {game.RollerCapacity:N0} bud"+(d.autoRoller<2?"":$"     C   Reserve {game.ReserveLabel}")+
                     (d.autoRoller>=8?"    Auto both":d.autoRoller==7?"    Auto load":"");
                 _rollFill.color=game.RollerRunning?Palette.Gold:Palette.Cream;
             }
@@ -396,9 +431,9 @@ namespace SmokeYourHeartOut
             int station=game.DisplaySide;
             if(!driving && station>0)
             {
-                string action=station==2 && d.autoRoller>0?"     X   Load     Shift X   Unload     Z   Collect":
+                string action=station==2 && d.autoRoller>0?"     X   Load     Z   Collect":
                     station==3 && d.press>0?"     E   Press bud":station==4 && d.truck>0 && truck.Near(game.Player.transform.position)?"     G   Drive":
-                    station==8 && d.hauling==2?"     H   Push":"";
+                    "";
                 _driveHint.text="F    "+StationNames[station]+" catalog"+action;
             }
             _pocket.text = $"Bud   {load:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "") + (full?"    FULL":"");
@@ -486,7 +521,8 @@ namespace SmokeYourHeartOut
         public void PopWorld(Vector3 world, string text, Color color)
         {
             Text label = CreateText("Floating Reward", _canvas.transform, text, 26, color, TextAnchor.MiddleCenter, FontStyle.Bold, Vector2.zero, Vector2.zero);
-            RectTransform rect = label.rectTransform; rect.sizeDelta = new Vector2(360, 60);
+            RectTransform rect = label.rectTransform; rect.sizeDelta = new Vector2(540, 66);
+            label.resizeTextForBestFit=true; label.resizeTextMinSize=18; label.resizeTextMaxSize=26;
             _pops.Add(new FloatingText { rect = rect, text = label, world = world, born = Time.unscaledTime, expires = Time.unscaledTime + 1.05f });
         }
 
@@ -594,6 +630,13 @@ namespace SmokeYourHeartOut
             panel.raycastTarget = false;
             var root = panel.rectTransform;
             slots[slot]=root;
+            if(slot==0)
+            {
+                var tab=CreateImage("Rolling tab",root,Pine,new(.207f,.962f),new(.793f,1.224f),default,default);
+                tab.raycastTarget=false;
+                var roll=FieldText(tab.transform,"Roll hint",24,Palette.Cream,.025f,.02f,.975f,.98f,TextAnchor.MiddleCenter);
+                roll.text="R to roll";
+            }
             float left = slot == 0 ? .072f : .016f;
             _cycles[slot] = FieldIllustration.Add(root,-7,new(left+.035f,.841f),new(.93f,.965f));
             _cycles[slot].name = "Action timing";

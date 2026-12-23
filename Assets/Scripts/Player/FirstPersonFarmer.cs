@@ -60,8 +60,8 @@ namespace SmokeYourHeartOut
         private bool _exhaled;
         private float _rollTotal;
         private const float DabTime=.7f;
-        private static float RollTime(GameData d) => Mathf.Max(.13f,.9f/(1+d.rolling*.35f));
-        private static float DrawTime(GameData d) => Mathf.Max(.16f,1.05f/(1+d.lungs*.35f));
+        private static float RollTime(GameData d) => Mathf.Max(.13f,1.25f/(1+d.rolling*.35f));
+        private static float DrawTime(GameData d) => Mathf.Max(.16f,1.4f/(1+d.lungs*.35f));
         private PruningShears _shears;
         private ChainSaw _saw;
         private float _cutDuration = .38f;
@@ -183,13 +183,12 @@ namespace SmokeYourHeartOut
             }
             if(game.AtRoller)
             {
-                if(Input.GetKeyDown(KeyCode.X))game.ServiceRoller(false,Input.GetKey(KeyCode.LeftShift));
+                if(Input.GetKeyDown(KeyCode.X))game.ServiceRoller(false);
                 if(Input.GetKeyDown(KeyCode.Z))game.ServiceRoller(true);
             }
             if(Input.GetKeyDown(KeyCode.C)) game.CycleReserve();
             if(Input.GetKeyDown(KeyCode.V)) game.ToggleRoller();
             var truck=game.World.Pickup;
-            if(Input.GetKeyDown(KeyCode.H) && !truck.Driving)game.World.Barrow.Toggle(game);
             if(truck && (truck.Driving || (Input.GetKeyDown(KeyCode.G) && truck.Near(transform.position))))
             {
                 _travelHeld=0;
@@ -305,7 +304,6 @@ namespace SmokeYourHeartOut
             _leftArmHomeRotation = _leftArm.localRotation; _rightArmHomeRotation = _rightArm.localRotation;
             GameObject joint = new("Hand Rolled Joint", typeof(MeshFilter), typeof(MeshRenderer)); joint.transform.SetParent(rightHand);
             // +Y runs from the mouthpiece out to the coal. Keep the grip fixed as the paper recedes.
-            joint.transform.localPosition = new Vector3(-.103f, .048f, .566f);
             joint.transform.localRotation = Quaternion.Euler(0,0,-92f);
             joint.transform.localScale = new Vector3(1.35f, 1.55f, 1.35f);
             _joint = joint.transform;
@@ -324,11 +322,11 @@ namespace SmokeYourHeartOut
                 new(.124f,.068f,.124f), ember);
             _char=PropPart(_joint, PrimitiveType.Cylinder, "Charred paper", new(0,.456f,0),
                 new(.126f,.019f,.126f), FarmWorld.Mat(new Color(.18f,.092f,.058f)));
-            var cork=FarmWorld.Mat(new Color(.8f,.48f,.23f),0,Resources.Load<Texture2D>("Textures/Generated/CedarGrain"));
+            var cardboard=FarmWorld.Mat(new Color32(197,157,106,255),0,Resources.Load<Texture2D>("Textures/Generated/LedgerPaper"));
             _filter=PropPart(_joint, PrimitiveType.Cylinder, "Mouthpiece", new(0,-.449f,0),
-                new(.052f,.09f,.052f),cork);
+                new(.058f,.103f,.058f),cardboard);
             _seam=PropPart(_joint, PrimitiveType.Cylinder, "Filter seam", new(0,-.346f,0),
-                new(.055f,.009f,.055f),cork);
+                new(.061f,.009f,.061f),cardboard);
             _tipSmoke = new GameObject("Ember wisp").AddComponent<LineRenderer>();
             _tipSmoke.transform.SetParent(_handsRoot, false);
             _tipSmoke.useWorldSpace = false;
@@ -365,7 +363,7 @@ namespace SmokeYourHeartOut
 
         private void BeginHarvest(GameManager game)
         {
-            _actionCooldown = Mathf.Max(.13f,.72f/(1+game.Data.harvesting*.35f));
+            _actionCooldown = Mathf.Max(.13f,1.1f/(1+game.Data.harvesting*.35f));
             PlayHarvestAnimation();
             _cutDuration = Mathf.Min(.38f,_actionCooldown/(game.Boosted ? 1.5f : 1f));
             _cutPending = true;
@@ -386,6 +384,10 @@ namespace SmokeYourHeartOut
             _seam.gameObject.SetActive(!tobacco);
             _filter.gameObject.SetActive(!tobacco);
             _joint.localScale=tobacco?new Vector3(1.65f,1.32f,1.65f):new Vector3(1.35f,1.55f,1.35f);
+            // Locate the mouthpiece in the pinch, independently of wrapper length.
+            Vector3 pinch = new(-.224f,-.034f,.837f);
+            _joint.localPosition=tobacco ? new Vector3(-.103f,.048f,.566f) :
+                pinch - _joint.localRotation * Vector3.Scale(_filter.localPosition,_joint.localScale);
             _ember.localScale=tobacco?new Vector3(.141f,.065f,.141f):new Vector3(.124f,.068f,.124f);
             _char.localScale=tobacco?new Vector3(.145f,.024f,.145f):new Vector3(.126f,.019f,.126f);
             _smokeAnimationTotal=tobacco?1.52f:DrawTime(GameManager.Instance.Data);

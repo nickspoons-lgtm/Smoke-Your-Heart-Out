@@ -40,5 +40,21 @@ if(fresh.lungs!=0 || fresh.rolling!=0 || fresh.smoked!=0 || load().rolling!=0)th
 fresh.lungs=1;fresh.rolling=2;
 write.Invoke(null,new object[]{path,fresh});
 if(load().lungs!=1 || load().rolling!=2)throw new System.Exception("Continue lost progress");
+var slotPath=save.GetMethod("SlotPath",stat);
+string[] files=new string[5];
+for(int i=0;i<files.Length;i++)
+{
+    string actual=(string)slotPath.Invoke(null,new object[]{i+1});
+    files[i]=System.IO.Path.Combine(dir,System.IO.Path.GetFileName(actual));
+    if(i==0 && files[i]!=path)throw new System.Exception("Slot one moved");
+    write.Invoke(null,new object[]{files[i],new SmokeYourHeartOut.GameData{vibes=i+1}});
+}
+write.Invoke(null,new object[]{files[2],new SmokeYourHeartOut.GameData()});
+for(int i=0;i<files.Length;i++)
+{
+    var farm=(SmokeYourHeartOut.GameData)read.Invoke(null,new object[]{files[i],null});
+    if(farm.vibes!=(i==2?0:i+1))throw new System.Exception("Slot overlap");
+    if(i!=0)System.IO.File.Delete(files[i]);
+}
 System.IO.File.Delete(legacy);System.IO.File.Delete(path);System.IO.Directory.Delete(dir);
-"Fresh farm, eight belt layouts, tractor gate, legacy import, reset and Continue passed"
+"Fresh farm, eight belt layouts, tractor gate, legacy import, five independent saves, reset and Continue passed"

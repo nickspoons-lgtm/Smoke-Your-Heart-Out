@@ -344,6 +344,14 @@ namespace SmokeYourHeartOut
             return system;
         }
 
+        public void Doorbell()=>StartCoroutine(CoffeeChime());
+        System.Collections.IEnumerator CoffeeChime()
+        {
+            PlayTone(784,.32f);
+            yield return new WaitForSecondsRealtime(.23f);
+            PlayTone(622,.52f);
+        }
+
         private void PlayTone(float frequency, float duration)
         {
             int key = Mathf.RoundToInt(frequency / 10f) * 10;

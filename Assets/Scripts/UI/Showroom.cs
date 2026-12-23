@@ -5,12 +5,12 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class GameHUD
     {
-        static readonly string[] StationNames={"","Field tools","Auto roller","Press","Truck","Tractor","Bong","Dab rig","Wheelbarrow"};
-        static readonly int[] MainOffer={-1,2,13,4,12,6,3,5,15};
-        static int SecondOffer(int id)=>id==4?14:id==3?16:-1;
+        static readonly string[] StationNames={"","Field tools","Auto roller","Press","Truck","Tractor","Bong","Dab rig"};
+        static readonly int[] MainOffer={-1,2,13,4,12,6,3,5};
+        static int SecondOffer(int id)=>id==4?14:id==3?15:-1;
         static int Dealer(int item,GameManager game)=>item switch
         {
-            2=>1,13=>2,4 or 16=>3,12 or 14=>4,6=>5,3=>6,5=>7,15 when game.Data.hauling>0=>8,_=>0
+            2=>1,13=>2,4 or 15=>3,12 or 14=>4,6=>5,3=>6,5=>7,_=>0
         };
         int _side, _selectedOffer;
         FieldIllustration _catalogArt;
@@ -20,19 +20,20 @@ namespace SmokeYourHeartOut
         readonly Text[] tierNames=new Text[8],tierDetails=new Text[8],tierCosts=new Text[8];
         readonly Image[] paperRows=new Image[8];
         Button _order,_mainPage,_secondPage;
-        public bool LedgerOpen=>ShopOpen && _side==0;
+        public bool LedgerOpen=>ShopOpen && _side<=1;
+        internal bool SupplyPageOpen(GameManager game)=>LedgerOpen && _side==0 && (game.AtCounter || game.DisplaySide==1);
 
         internal bool CanOrder(GameManager game,UpgradeType type)
         {
             if(!ShopOpen)return false;
-            if(_side==0)
+            if(_side<=1)
             {
-                if(!game.AtCounter)return false;
+                if(_side==1)return type==UpgradeType.Harvesting && (game.AtCounter || game.DisplaySide==1);
+                if(!SupplyPageOpen(game))return false;
                 return type switch
                 {
                     UpgradeType.Lungs or UpgradeType.Rolling or UpgradeType.HarvestCrate or
-                    UpgradeType.JointCase or UpgradeType.Tobacco=>true,
-                    UpgradeType.Hauling=>game.Data.hauling==0,
+                    UpgradeType.JointCase or UpgradeType.Tobacco or UpgradeType.Reach=>true,
                     _=>false
                 };
             }
@@ -43,9 +44,9 @@ namespace SmokeYourHeartOut
         {
             _side=side;
             _selectedOffer=MainOffer[side];
-            if(side!=0 && !_tag)BuildTag();
+            if(side>1 && !_tag)BuildTag();
             foreach(Transform child in _shopRoot.transform)
-                child.gameObject.SetActive((child.gameObject==_tag)==(side!=0));
+                child.gameObject.SetActive((child.gameObject==_tag)==(side>1));
         }
 
         void BuildTag()
@@ -107,23 +108,21 @@ namespace SmokeYourHeartOut
             int item=_selectedOffer;
             var type=Product(item);
             int level=game.UpgradeLevel(type),max=GameManager.MaxLevel(type);
-            int first=item==15?1:0;
             int alt=SecondOffer(_side);
             _offer.text=StationNames[_side];
-            _catalogArt.DisplayProduct(item==15?17:Symbols[item]);
-            if(item==2)_catalogArt.ForkPreview(level+1);
+            _catalogArt.DisplayProduct(Symbols[item]);
             _mainPage.gameObject.SetActive(alt>=0);
             _catalogKind.gameObject.SetActive(alt<0);
-            _catalogKind.text=doneLabel(level,max,item);
-            string doneLabel(int current,int cap,int id)=>current>=cap?"All upgrades fitted":
-                id==15?"Field storage":current==0?"Base model and upgrades":$"Fitted    {current} / {cap}";
+            _catalogKind.text=doneLabel(level,max);
+            string doneLabel(int current,int cap)=>current>=cap?"All upgrades fitted":
+                current==0?"Base model and upgrades":$"Fitted    {current} / {cap}";
             var sheet=(RectTransform)_tag.transform;
-            float height=.85f-.054f*(8-(max-first));
+            float height=.85f-.054f*(8-max);
             sheet.anchorMin=new(.521f,.5f-height*.5f);
             sheet.anchorMax=new(.954f,.5f+height*.5f);
-            float rowH=Mathf.Min(.127f,.55f/(max-first));
+            float rowH=Mathf.Min(.127f,.55f/max);
             float rowTop=.77f;
-            if(max-first==1)rowTop=.62f;
+            if(max==1)rowTop=.62f;
             _wallet.text=$"{d.vibes:N0} vibes";
             _mainPage.GetComponentInChildren<Text>().text=_side==4?"Truck & cutter":_side==3?"Barn press":"Equipment   /   Prices";
             _mainPage.image.color=item==alt?Palette.Cream:Ochre;
@@ -132,7 +131,7 @@ namespace SmokeYourHeartOut
             _secondPage.image.color=item==alt?Ochre:Palette.Cream;
             for(int i=0;i<8;i++)
             {
-                int rank=i+first;
+                int rank=i;
                 if(rank>=max)
                 {
                     paperRows[i].color=Color.clear;
@@ -148,11 +147,10 @@ namespace SmokeYourHeartOut
                     i%2==0?new Color32(226,203,163,130):Color.clear;
                 tierNames[i].text=item switch
                 {
-                    2=>rank<4?$"Fork {rank+1}":$"Chainsaw {rank-3}",
                     12=>rank==0?"Pickup":$"Cutter {rank}",
                     14=>new[]{"All terrain","Deep tread","Mud tires","Field grip"}[rank],
                     13=>rank==6?"Auto load":rank==7?"Auto collect":$"Roller {rank+1}",
-                    15=>"Wheelbarrow",16=>"Portable",_=>rank==0?"Base model":$"Level {rank+1}"
+                    15=>"Portable",_=>rank==0?"Base model":$"Level {rank+1}"
                 };
                 tierDetails[i].text=item==13?$"{GameManager.AutoBatch(rank+1):N0} / {GameManager.AutoInterval(rank+1):0.##}s    {GameManager.BinSize(rank+1):N0} slots":
                     Benefit(type,rank,max);
@@ -160,25 +158,22 @@ namespace SmokeYourHeartOut
             }
             _note.text=item switch
             {
-                2=>"Hold E in the field. The best tool equips automatically.",
-                3=>"Select with 2. Hold right mouse to smoke loose bud.",
+                3=>"2   /   Hold right mouse. Each loose bud earns 1 vibe.",
                 4=>"Hold E at this table. Upgrades also improve the pocket press.",
-                5=>"Select with 3. Hold right mouse to use concentrate.",
+                5=>"3   /   Hold right mouse. Each concentrate earns 3 vibes.",
                 6=>"Harvests automatically while your crate has space.",
                 12=>"G to drive. Hold E to cut with a rear cutter.",
-                13=>"X loads, Shift X unloads, Z collects. V pauses the machine.",
+                13=>"X loads and Z collects. V pauses the machine.",
                 14=>"Improves braking and cornering in clear weather and rain.",
-                15=>"Press H to push or return it. Doubles crate and case space.",
                 _=>"Hold 4 in the field. Shares the barn press batch size."
             };
             string prerequisite=item switch
             {
                 14 when d.truck==0=>"Buy the pickup first.",
-                5 or 16 when d.press==0=>"Buy the barn press first.",
-                15 when d.hauling==0=>"Buy the bucket at the ledger first.",
+                5 or 15 when d.press==0=>"Buy the barn press first.",
                 _=>""
             };
-            int cost=GameManager.PriceAt(type,Mathf.Max(first,Mathf.Min(level,max-1)));
+            int cost=GameManager.PriceAt(type,Mathf.Min(level,max-1));
             bool done=level>=max;
             _status.text=done?"Fully upgraded":prerequisite!=""?prerequisite:d.vibes<cost?$"Need {cost-d.vibes:N0} more vibes":
                 $"After purchase    {d.vibes-cost:N0} vibes";

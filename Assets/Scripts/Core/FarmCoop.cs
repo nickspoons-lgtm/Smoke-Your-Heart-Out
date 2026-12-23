@@ -321,7 +321,7 @@ namespace SmokeYourHeartOut
             if(op!=Op.Pick || g.RaidActive || map!=null)return;
             r.ReadValueSafe(out Vector3 origin);r.ReadValueSafe(out float radius);
             r.ReadValueSafe(out int limit);r.ReadValueSafe(out Vector3 forward);
-            if(!(origin.sqrMagnitude<1e9f && forward.sqrMagnitude<1.1f && radius>0 && radius<=16 && limit>=1 && limit<=384))return;
+            if(!(origin.sqrMagnitude<1e9f && forward.sqrMagnitude<1.1f && radius>0 && radius<=(forward==Vector3.zero?16:GameManager.HarvestRange(8)+GameManager.ReachBonus(5)) && limit>=1 && limit<=384))return;
             int count=g.World.HarvestBatch(origin,radius,limit,out var pos,out int gold,forward);
             g.Data.harvested+=count;
             pendingBud+=count-gold;pendingGold+=gold;serial++;

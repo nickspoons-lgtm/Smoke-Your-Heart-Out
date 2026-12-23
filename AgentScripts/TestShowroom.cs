@@ -2,7 +2,7 @@ if(!UnityEditor.SessionState.GetBool("SYHO.PreviewOnly",false))throw new System.
 var g=SmokeYourHeartOut.GameManager.Instance;
 var p=g.Player;
 var d=g.Data;
-if(!g.Paused || p.enabled || d.truck!=0 || d.hauling!=0)throw new System.Exception("Fresh preview only");
+if(!g.Paused || p.enabled || d.truck!=0)throw new System.Exception("Fresh preview only");
 p.GetComponent<UnityEngine.CharacterController>().enabled=false;
 System.Action<float,float,int> open=(x,z,id)=>{
     g.HUD.SetShop(false);
@@ -18,25 +18,20 @@ System.Action buy=()=>{
     button.onClick.Invoke();
 };
 System.Action tab=()=>UnityEngine.GameObject.Find("Accessories").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
-d.vibes=2000000;
+d.vibes=12000000;
 open(-36,-20.4f,0);
 g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Truck);
 g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Harvesting);
 if(d.truck!=0 || d.harvesting!=0)throw new System.Exception("Central purchase");
-g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Hauling);
-if(g.HarvestCapacity!=8 || g.JointCapacity!=8)throw new System.Exception("Bucket");
-open(-45.5f,-12,8);
-buy();
-g.HUD.SetShop(false);
-g.World.Barrow.Toggle(g);
-if(g.HarvestCapacity!=16 || g.JointCapacity!=16)throw new System.Exception("Barrow");
-d.bud=14;
-g.World.Barrow.Toggle(g);
-if(!d.pushingBarrow)throw new System.Exception("Overflow");
-d.bud=0;
-g.World.Barrow.Toggle(g);
+if(!UnityEngine.GameObject.Find("Display chainsaw"))throw new System.Exception("Missing chainsaw");
 open(-30.732f,-19.98f,1);
-for(int i=0;i<8;i++)buy();
+for(int i=1;i<=8;i++){
+    var button=UnityEngine.GameObject.Find("Buy tool "+i).GetComponent<UnityEngine.UI.Button>();
+    if(!button.interactable)throw new System.Exception("Locked tool "+i);
+    button.onClick.Invoke();
+}
+UnityEngine.GameObject.Find("Turn ledger page").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+if(!UnityEngine.GameObject.Find("Iron lungs"))throw new System.Exception("Missing page 1");
 if(d.harvesting!=8)throw new System.Exception("Tools");
 open(-33,-12.12f,2);
 for(int i=0;i<8;i++)buy();
@@ -76,4 +71,4 @@ open(-21,-12.58f,7);
 buy();
 if(d.bong!=1 || d.rig!=1 || d.tractor!=1 || d.smoked!=0)throw new System.Exception("Glass or tractor");
 g.HUD.SetShop(false);g.SetPaused(true);
-"All eight equipment catalogs, location restrictions, pricing, prerequisites and truck tires passed at zero smoked"
+"All seven equipment catalogs, location restrictions, pricing, prerequisites and truck tires passed at zero smoked"

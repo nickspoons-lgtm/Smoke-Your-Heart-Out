@@ -9,7 +9,36 @@ namespace SmokeYourHeartOut
         public static bool PreviewOnly => UnityEditor.SessionState.GetBool("SYHO.PreviewOnly", false);
 #endif
         private const string FileName = "farm-save.json";
-        private static string SavePath => Path.Combine(Application.persistentDataPath, FarmCoop.Enabled?"coop-farm.json":FileName);
+        internal const int SlotCount = 5;
+        internal static int Slot { get; private set; } = 1;
+        internal static string SlotPath(int slot)
+        {
+            if (slot < 1 || slot > SlotCount) throw new System.ArgumentOutOfRangeException(nameof(slot));
+            return Path.Combine(Application.persistentDataPath, slot == 1 ? FileName : $"farm-save-{slot}.json");
+        }
+        internal static void SelectSlot(int slot)
+        {
+            SlotPath(slot);
+            Slot = slot;
+        }
+        static string SavePath => FarmCoop.Enabled ? Path.Combine(Application.persistentDataPath,"coop-farm.json") : SlotPath(Slot);
+
+        internal static string DescribeSlot(int slot)
+        {
+#if UNITY_EDITOR
+            if (PreviewOnly) return "Preview";
+#endif
+            string path = SlotPath(slot);
+            if (!File.Exists(path)) return "Empty";
+            GameData data;
+            try { data = JsonUtility.FromJson<GameData>(File.ReadAllText(path)); }
+            catch (System.Exception e) when (e is IOException || e is System.ArgumentException || e is System.UnauthorizedAccessException)
+            {
+                return "Unavailable";
+            }
+            if (data == null) return "Unavailable";
+            return data.playSeconds > 0 ? $"Day {data.day}    /    {data.smoked:N0} smoked" : "New farm";
+        }
 
         private static string LegacySavePath
         {
@@ -52,7 +81,7 @@ namespace SmokeYourHeartOut
             if (PreviewOnly) return new GameData();
 #endif
             if(FarmCoop.Guest)return new GameData();
-            return ReadFarm(SavePath,FarmCoop.Enabled ? null : LegacySavePath);
+            return ReadFarm(SavePath,FarmCoop.Enabled || Slot != 1 ? null : LegacySavePath);
         }
 
         static GameData ReadFarm(string path,string legacy)

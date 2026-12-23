@@ -32,9 +32,11 @@ try
         cases++;
     }
     if(!buttons[10].interactable)throw new System.Exception("Ticket gated");
-    if(cases!=8 || rows[4] || rows[14])throw new System.Exception("Equipment listed");
-    buttons[15].onClick.Invoke();
-    if(rows[15].gameObject.activeSelf || d.vibes!=116)throw new System.Exception("Bucket");
+    if(cases!=10 || rows[4] || rows[14])throw new System.Exception("Equipment listed");
+    var turn=UnityEngine.GameObject.Find("Turn ledger page").GetComponent<UnityEngine.UI.Button>();
+    turn.onClick.Invoke();
+    if(!UnityEngine.GameObject.Find("Buy tool 8") || rows[0].gameObject.activeSelf)throw new System.Exception("Tools page");
+    turn.onClick.Invoke();
     d.lungs=8;refresh();
     if(rows[0].gameObject.activeSelf)throw new System.Exception("Maxed row");
     h.SetShop(false);h.SetShop(true);

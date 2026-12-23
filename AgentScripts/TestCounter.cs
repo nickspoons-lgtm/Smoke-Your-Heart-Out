@@ -11,11 +11,11 @@ refresh.Invoke(g.HUD,new object[]{g});
 if(buttons[5]!=null || buttons[6]!=null || !effects[7].text.Contains("3 \u2192 16"))
     throw new System.Exception("Opening prices or requirement");
 buttons[7].onClick.Invoke();
-if(data.vibes!=110 || data.harvestCrate!=1 || !effects[7].text.Contains("16 \u2192 36"))
+if(data.vibes!=29 || data.harvestCrate!=1 || !effects[7].text.Contains("16 \u2192 36"))
     throw new System.Exception("Crate comparison");
 g.BuyUpgrade(SmokeYourHeartOut.UpgradeType.Press);
-if(data.vibes!=110 || data.press!=0 || buttons[5]!=null)throw new System.Exception("Press price");
-data.vibes=2000000;
+if(data.vibes!=29 || data.press!=0 || buttons[5]!=null)throw new System.Exception("Press price");
+data.vibes=12000000;
 refresh.Invoke(g.HUD,new object[]{g});
 if(buttons[5]!=null)throw new System.Exception("Rig not unlocked");
 int purchases=2;
@@ -29,7 +29,7 @@ foreach(int i in new[]{0,1,7,8})
         buttons[i].onClick.Invoke();
         if(previous-data.vibes!=price || ++purchases>66)throw new System.Exception("Wrong debit");
     }
-    if(buttons[i].gameObject.activeSelf)throw new System.Exception("Max level "+i);
+    if(buttons[i].gameObject.activeInHierarchy)throw new System.Exception("Max level "+i);
 }
 buttons[9].onClick.Invoke();
 if(data.tobacco!=1)throw new System.Exception("Supply");

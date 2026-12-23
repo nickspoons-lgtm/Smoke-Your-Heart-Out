@@ -22,6 +22,7 @@ namespace SmokeYourHeartOut
             Vector3 delta=Ledger-eye.position;
             return delta.sqrMagnitude<7.29f && delta.z<0 && Vector3.Dot(eye.forward,delta.normalized)>.76f;
         }
+        ChainSaw displaySaw;
         readonly FieldFork[] samples=new FieldFork[4];
         public int DisplayInReach(Transform eye)
         {
@@ -111,7 +112,6 @@ namespace SmokeYourHeartOut
                     gold.Timber(new(s*1.403f,.098f,.388f+j*.23f),new(.105f,.006f,.105f),0,0,45);
             }
             Counter();
-            Bucket();
             EquipmentKiosk(TruckCounter,false);
             EquipmentKiosk(TractorCounter,true);
             Bake(wood,"Shop floor and shelves",FarmWorld.PbrMat(new Color(.81f,.56f,.34f),"farm_wood",0,.004f,new(2,2)));
@@ -159,11 +159,11 @@ namespace SmokeYourHeartOut
             {
                 for(int i=0;i<4;i++)
                 {
-                    float u=x-1.24f+i*.822f;
+                    float u=x-1.48f+i*.472f;
                     var stand=new GameObject("Forged fork "+(i+1)).transform;
                     stand.SetParent(transform,false);
-                    stand.localPosition=new(u,1.164f,-.47f);
-                    stand.localScale=Vector3.one*1.91f;
+                    stand.localPosition=new(u,1.06f,-.47f);
+                    stand.localScale=new Vector3(.96f,1.55f,1.55f);
                     samples[i]=new FieldFork(stand);
                     samples[i].SetLevel(i+1);
                     pine.Timber(new(u,.54f,-.47f),new(.31f,.082f,.27f));
@@ -171,6 +171,18 @@ namespace SmokeYourHeartOut
                     dark.Timber(new(u,1.339f,-.72f),new(.146f,.076f,.389f));
                     for(int j=0;j<=i;j++)gold.Timber(new(u+(j-i*.5f)*.118f,.28f,.003f),new(.067f,.067f,.035f),45);
                 }
+                // Show the first powered tool side-on, above its own shelf.
+                float shelf=x+.94f;
+                pine.Timber(new(shelf,1.20f,-.49f),new(1.56f,.14f,.76f));
+                gold.Timber(new(shelf,1.27f,-.49f),new(1.58f,.026f,.77f));
+                displaySaw=new ChainSaw(transform,displayOnly:true);
+                var saw=displaySaw.Root;
+                saw.name="Display chainsaw";
+                saw.localRotation=Quaternion.Euler(0,90,0);
+                saw.localPosition=new(shelf-.21f,1.45f,-.48f);
+                saw.localScale=Vector3.one*1.38f;
+                pine.Timber(new(shelf,.89f,-.84f),new(1.52f,.34f,.086f));
+                Label("CHAINSAW",new(shelf,.89f,-.79f),1.24f);
             }
         }
         static readonly Vector3 TruckCounter=new(5.56f,0,10.28f);
@@ -265,25 +277,6 @@ namespace SmokeYourHeartOut
             if(!tractor)Bake(tread,"Field tread",FarmWorld.Mat(new Color(.068f,.06f,.065f)),true);
         }
 
-        void Bucket()
-        {
-            Vector3 basePoint=new(1.014f,1.142f,-.86f);
-            var pail=new GameObject("Enamel bucket",typeof(MeshFilter),typeof(MeshRenderer));
-            pail.transform.SetParent(transform,false);
-            pail.transform.localPosition=basePoint;
-            var mesh=ProceduralArt.BuildLatheMesh("Rolled enamel rim",new Vector2[]{
-                new(0,0),new(.164f,0),new(.174f,.019f),new(.17f,.029f),new(.212f,.35f),
-                new(.225f,.355f),new(.226f,.37f),new(.219f,.38f),new(.202f,.378f),
-                new(.197f,.36f),new(.156f,.037f),new(0,.037f)},48);
-            var finish=FarmWorld.PbrMat(new Color(.11f,.67f,.56f),"equipment_enamel",.22f,.003f,Vector2.one);
-            pail.GetComponent<MeshFilter>().sharedMesh=mesh;
-            pail.GetComponent<MeshRenderer>().sharedMaterial=finish;
-            owned.Add(mesh);owned.Add(finish);
-            Vector3 Handle(float a)=>basePoint+new Vector3(.224f*Cos(a),.308f+.279f*Sin(a),0);
-            for(int i=0;i<24;i++)
-                gold.Beam(Handle(i*PI/24),Handle((i+1)*PI/24),.014f,.014f);
-            dark.Timber(basePoint+Vector3.up*.584f,new(.148f,.038f,.041f));
-        }
         void Counter()
         {
             Solid(new(0,.582f,-.97f),new(5.6f,1.15f,1.17f));
@@ -394,6 +387,7 @@ namespace SmokeYourHeartOut
         void OnDestroy()
         {
             Shader.SetGlobalVector(Shelter,Vector4.zero);
+            displaySaw?.Dispose();
             foreach(var sample in samples)sample?.Dispose();
             foreach(var item in owned)Destroy(item);
         }

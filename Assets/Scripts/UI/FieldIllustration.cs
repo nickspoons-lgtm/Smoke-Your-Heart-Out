@@ -13,6 +13,13 @@ namespace SmokeYourHeartOut
         float _fill;
         bool _selected;
 
+        internal void SetTime(int minute)
+        {
+            if(_segments==minute)return;
+            _segments=minute;
+            SetVerticesDirty();
+        }
+
         public void Meter(int amount, int capacity, bool selected)
         {
             int segments = capacity<=8 ? capacity : 1;
@@ -275,6 +282,41 @@ namespace SmokeYourHeartOut
             }
             switch (_kind)
             {
+                case 19:
+                    Tube(14,30,86,70,22,Palette.Gold);
+                    for(int j=0;j<=6;j++)
+                        Stroke(11+j*12,36+j*6.667f,14+j*12,30+j*6.667f-(j%2==0?5:0),3,Ink);
+                    break;
+                case 16:
+                    Tube(50,23,50,55,41,Glass);
+                    Taper(50,58,14,82,5,Palette.Cream,Palette.Cream);
+                    Stroke(36,63,64,63,10,Rust);
+                    Stroke(34,37,66,37,20,Palette.Cream);
+                    Stroke(43,41,50,32,5,Rust); Stroke(50,32,57,41,5,Rust);
+                    break;
+                case 17:
+                    for(int j=-1;j<=1;j++)
+                    {
+                        float u=50+j*23;
+                        Stroke(u,57,u+j*9,78,9,new Color32(42,109,58,255));
+                        Stroke(u,58,u-6,84,7,new Color32(94,151,42,255));
+                        Taper(u,10+Mathf.Abs(j)*9,1,61,12,Rust,Palette.Orange);
+                        Stroke(u-5,54,u,54,3,Palette.Gold);
+                    }
+                    Stroke(21,48,79,48,5,Palette.Cream);
+                    break;
+                case 18:
+                    Disc(50,50,49,Ink); Disc(50,50,46,Palette.Gold); Disc(50,50,41,Palette.Cream);
+                    for(int j=0;j<12;j++)
+                    {
+                        float a=j*Mathf.PI/6;
+                        Disc(50+34*Mathf.Sin(a),50+34*Mathf.Cos(a),j%3==0?3:1.6f,Ink);
+                    }
+                    float hour=(_segments+360)*Mathf.PI/360,minute=_segments*Mathf.PI/30;
+                    Stroke(50,50,50+20*Mathf.Sin(hour),50+20*Mathf.Cos(hour),6,Ink);
+                    Stroke(50,50,50+30*Mathf.Sin(minute),50+30*Mathf.Cos(minute),4,Rust);
+                    Disc(50,50,5,Ink);
+                    break;
                 case 5: // Lungs
                     Tube(50,86,50,54,9,Glass);
                     for (int s=-1;s<=1;s+=2)
@@ -286,24 +328,6 @@ namespace SmokeYourHeartOut
                         Stroke(cx,42,cx+s*7,43,4,Palette.Cream);
                         Stroke(cx-s*2,45,cx-s*1,34,4,Palette.Cream);
                     }
-                    break;
-                case 17: // Enamel barrow
-                    Stroke(15,58,71,36,6,Honey);
-                    Stroke(37,46,42,21,5,Honey);
-                    Stroke(42,21,57,45,5,Honey);
-                    Tube(38,54,66,54,27,Water);
-                    Stroke(21,68,84,68,7,Glass);
-                    Disc(72,30,16,Ink);Disc(72,30,10,Honey);Disc(72,30,5,Rust);
-                    break;
-                case 16:
-                    Disc(50,56,30,Ink);
-                    Disc(50,56,25,Palette.Cream);
-                    Tube(50,33,50,48,52,Water);
-                    Stroke(19,61,81,61,9,Ink);
-                    Stroke(25,57,32,16,6,Ink);
-                    Stroke(75,57,68,16,6,Ink);
-                    Stroke(30,16,70,16,6,Ink);
-                    Stroke(37,76,63,76,9,Honey);
                     break;
                 case 15: // Pickup tire
                     Disc(50,50,34,Ink);

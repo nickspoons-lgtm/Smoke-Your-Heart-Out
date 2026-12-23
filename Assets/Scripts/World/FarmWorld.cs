@@ -410,7 +410,6 @@ namespace SmokeYourHeartOut
 
 
         public Vector3 RollerPosition=>SupplyDoor+new Vector3(3f,0,1.4f);
-        public GardenBarrow Barrow { get; private set; }
         public OrchardTruck Pickup { get; private set; }
 
         private bool BuildProductionBarnyard()
@@ -427,7 +426,6 @@ namespace SmokeYourHeartOut
             Farmhouse.Build(transform,new Vector3(-61,0,-23.6f));
             Pickup=OrchardTruck.Park(transform,new Vector3(-27.06f,0f,-12.97f));
             OrchardCrates.Place(transform);
-            Barrow=GardenBarrow.Park(transform, new Vector3(-45.53f, 0f, -13.84f));
             PlaceModel("GardenTools", "Detailed Garden Tool Rack", new Vector3(-16f, 0f, -16.8f), Vector3.one, 180f, false);
             PlaceModel("FuelTank", "Detailed Farm Fuel Tank", new Vector3(-10f, 0f, -21f), Vector3.one, 90f, true);
             gameObject.AddComponent<HayStack>().Build(new Vector3(-42.68f, 0f, -14.55f));

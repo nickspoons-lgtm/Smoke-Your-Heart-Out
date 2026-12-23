@@ -100,14 +100,18 @@ namespace SmokeYourHeartOut
             Mix("Music","Music",.496f,JuiceSystem.SavedMusicVolume,v=>JuiceSystem.Instance.SetMusicVolume(v));
             Mix("SFX","Effects",.367f,JuiceSystem.SavedEffectsVolume,v=>JuiceSystem.Instance.SetSfxVolume(v));
             Mix("Ambient","Farm ambience",.238f,JuiceSystem.SavedAmbientVolume,v=>JuiceSystem.Instance.SetAmbientVolume(v));
-            Key(controls,"Resume","Resume",.045f,.052f,.426f,.191f,false).onClick.AddListener(Resume);
-            if(!FarmCoop.Enabled)Key(controls,"Restart","New farm",.448f,.052f,.735f,.191f,true).onClick.AddListener(()=>ConfirmReset(true));
+            Key(controls,"Resume","Resume",.045f,.052f,FarmCoop.Enabled?.426f:.227f,.191f,false).onClick.AddListener(Resume);
+            if(!FarmCoop.Enabled)
+            {
+                Key(controls,"Save and exit","Save & title",.245f,.052f,.511f,.191f,false).onClick.AddListener(()=>GameManager.Instance.OpenSlot(SaveSystem.Slot));
+                Key(controls,"Restart","New farm",.529f,.052f,.735f,.191f,true).onClick.AddListener(()=>ConfirmReset(true));
+            }
             Key(controls,"Quit","Quit",.757f,.052f,.955f,.191f,true).onClick.AddListener(()=>Application.Quit());
 
             _resetWarning=Part(face,"New farm warning",Color.clear,0,0,1,1).gameObject;
             var warning=_resetWarning.transform;
-            Legend(warning,"Start a new farm?",42,Ochre,.06f,.415f,.94f,.594f,true);
-            Legend(warning,"This permanently deletes your current farm and upgrades.",27,Palette.Cream,.056f,.27f,.944f,.435f);
+            Legend(warning,$"Reset farm {SaveSystem.Slot}?",42,Ochre,.06f,.415f,.94f,.594f,true);
+            Legend(warning,"Only this slot loses its progress and upgrades.",27,Palette.Cream,.056f,.27f,.944f,.435f);
             Key(warning,"Keep farm","Keep farm",.062f,.072f,.482f,.226f,false).onClick.AddListener(()=>ConfirmReset(false));
             Key(warning,"Delete farm","Delete and restart",.518f,.072f,.938f,.226f,true).onClick.AddListener(()=>GameManager.Instance.NewGame());
             ConfirmReset(false);

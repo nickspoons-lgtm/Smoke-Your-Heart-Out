@@ -127,34 +127,92 @@ namespace SmokeYourHeartOut
         readonly (Vector3 root, float start, bool gold)[] _folds = new (Vector3,float,bool)[576];
         int _nextFold, _activeFolds, _standingNormal, _standingGold;
 
+        // One cooked copy serves every instance. Translate the camera ray into
+        // each candidate's local space instead of attaching colliders to the field.
+        MeshCollider aimMesh;
+        int AimPlant(Vector3 eye,Vector3 direction,float range)
+        {
+            if(!aimMesh)
+            {
+                var probe=new GameObject("Plant ray template"){layer=2};
+                probe.transform.SetParent(transform,false);
+                probe.transform.position=Vector3.down*50;
+                aimMesh=probe.AddComponent<MeshCollider>();
+                aimMesh.sharedMesh=_mesh;
+            }
+            var ray=new Ray(eye,direction);
+            float best=range;
+            if(Physics.Raycast(ray,out var wall,best,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                best=wall.distance;
+            int target=-1,stem=-1;
+            float closestStem=best;
+            var bounds=_mesh.bounds;
+            var template=aimMesh.transform.position;
+            var end=eye+ray.direction*best;
+            float offset=(Columns-1)*.5f;
+            int x0=Mathf.Max(0,Mathf.FloorToInt((Mathf.Min(eye.x,end.x)-bounds.max.x)/SpacingX+offset));
+            int x1=Mathf.Min(Columns-1,Mathf.CeilToInt((Mathf.Max(eye.x,end.x)-bounds.min.x)/SpacingX+offset));
+            int z0=Mathf.Max(0,Mathf.FloorToInt((Mathf.Min(eye.z,end.z)-_startZ-bounds.max.z)/SpacingZ));
+            int z1=Mathf.Min(_rows-1,Mathf.CeilToInt((Mathf.Max(eye.z,end.z)-_startZ-bounds.min.z)/SpacingZ));
+            for(int row=z0;row<=z1;row++)
+            for(int col=x0;col<=x1;col++)
+            {
+                int id=row*Columns+col;
+                if(_plantData[id].w<=0)continue;
+                Vector3 root=_plantData[id];
+                var local=new Ray(eye-root,ray.direction);
+                if(!bounds.IntersectRay(local,out float entry) || entry>best)continue;
+                if(aimMesh.Raycast(new Ray(template+local.origin,local.direction),out var hit,best) && hit.distance>=.05f)
+                {
+                    best=hit.distance;
+                    target=id;
+                }
+                // Small tolerance at the stalk for gaps between animated leaves.
+                float t=-(local.origin.x*direction.x+local.origin.z*direction.z)/
+                    Mathf.Max(.000001f,direction.x*direction.x+direction.z*direction.z);
+                var p=local.GetPoint(t);
+                if(t>.05f && t<closestStem && p.y>=0 && p.y<bounds.max.y && p.x*p.x+p.z*p.z<.0144f)
+                {
+                    stem=id;
+                    closestStem=t;
+                }
+            }
+            return target>=0?target:stem;
+        }
+
         internal int HarvestBatch(Vector3 position, float range, int limit, out Vector3 first, out int gold, Vector3 forward)
         {
             first = default;
             gold = 0;
             if (_plantData == null || _world == null || limit <= 0) return 0;
             _nearby.Clear();
+            bool manual=forward!=Vector3.zero;
+            int target=manual?AimPlant(position,forward,range):-1;
+            if(manual && target<0)return 0;
+            Vector3 aim=manual?(Vector3)_plantData[target]:position;
+            if(manual)_nearby.Add((-1,target));
             int centerRow = Mathf.RoundToInt((position.z - _startZ) / SpacingZ);
             int centerColumn = Mathf.RoundToInt(position.x / SpacingX + (Columns - 1) * .5f);
             int rowRadius = Mathf.CeilToInt(range / SpacingZ) + 1;
             int columnRadius = Mathf.CeilToInt(range / SpacingX) + 1;
             float radiusSquared = range * range;
 
-            for (int row = Mathf.Max(0, centerRow - rowRadius); row <= Mathf.Min(_rows - 1, centerRow + rowRadius); row++)
+            for (int row = Mathf.Max(0, centerRow - rowRadius); (!manual || limit>1) && row <= Mathf.Min(_rows - 1, centerRow + rowRadius); row++)
             for (int column = Mathf.Max(0, centerColumn - columnRadius); column <= Mathf.Min(Columns - 1, centerColumn + columnRadius); column++)
             {
                 int localIndex = row * Columns + column;
                 if (localIndex >= TotalPlants || _plantData[localIndex].w <= 0f) continue;
                 Vector3 plantPosition = new(_plantData[localIndex].x, _plantData[localIndex].y, _plantData[localIndex].z);
-                float distance = (plantPosition - position).sqrMagnitude;
-                if (distance >= radiusSquared) continue;
-                // Bias hand tools toward the aiming line, but retain the whole
-                // reach circle for broad sweeps. Tractors supply no direction.
-                if (forward != Vector3.zero)
+                if(localIndex==target)continue;
+                var delta=plantPosition-position;
+                float distance=delta.sqrMagnitude;
+                if(manual)
                 {
-                    float along = Vector3.Dot(plantPosition - position, forward);
-                    float align = along / Mathf.Sqrt(Mathf.Max(.001f,distance));
-                    distance += 2.25f * (1f-align) + Mathf.Max(0f,.55f-along);
+                    delta.y=0;
+                    if(Vector3.Dot(delta,forward)<0 || delta.sqrMagnitude>radiusSquared)continue;
+                    distance=(plantPosition-aim).sqrMagnitude;
                 }
+                else if(distance>=radiusSquared)continue;
                 _nearby.Add((distance, localIndex));
             }
 

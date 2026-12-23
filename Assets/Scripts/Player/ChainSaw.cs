@@ -17,7 +17,7 @@ namespace SmokeYourHeartOut
         int rank;
         public Vector3 Front=>Root.localPosition+Root.localRotation*new Vector3(-.128f,.144f,.084f);
         public Vector3 Contact=>Root.localPosition+Root.localRotation*new Vector3(0,0,.51f);
-        public ChainSaw(Transform parent)
+        public ChainSaw(Transform parent, bool displayOnly=false)
         {
             metal.EnableKeyword("_EMISSION");
             metal.SetColor("_EmissionColor",new Color(.079f,.088f,.094f));
@@ -55,6 +55,11 @@ namespace SmokeYourHeartOut
             }
             for(int i=0;i<teeth.Length;i++)
                 teeth[i]=RoundedPart(bar,"Cutter",Vector3.zero,new(.04f,.018f,.016f),i%2==0?metal:rubber);
+            if(displayOnly)
+            {
+                Sweep(0,0,1); // Set the chain teeth without creating a motor.
+                return;
+            }
             motor=parent.gameObject.AddComponent<AudioSource>();
             motor.loop=true;
             motor.playOnAwake=false;
