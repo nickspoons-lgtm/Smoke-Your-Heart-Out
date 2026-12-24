@@ -9,7 +9,7 @@ namespace SmokeYourHeartOut
         Transform reel,auger;
         private TractorRoute _route;
         bool approaching;
-        float arrival;
+        Vector3 visualVelocity;
         private readonly float[] _spin=new float[4];
         private float _harvestTimer, _speed, _steer;
         private Transform[] _wheels;
@@ -26,7 +26,8 @@ namespace SmokeYourHeartOut
             Vector3 gate=new(sector*(CombineLevel>0?7f:4f),.02f,3f);
             approaching=Vector3.Distance(gate,_route.Position)>14;
             transform.SetPositionAndRotation(approaching?gate:_route.Position,Quaternion.Euler(0,_route.Heading,0));
-            arrival=5;
+            visualVelocity=Vector3.zero;
+            _harvestTimer=0;
             _speed=_steer=0;
         }
 
@@ -65,7 +66,7 @@ namespace SmokeYourHeartOut
             if(trip==0)
             {
                 if(tank.bud<tank.Capacity && (!_route.Done || tank.bud==0))return false;
-                trip=1;resume=transform.position;_speed=0;
+                trip=1;resume=transform.position;_speed=0;visualVelocity=Vector3.zero;
             }
             var pad=HarvestGarage.Pad(id);
             pad.y=resume.y;
@@ -103,12 +104,6 @@ namespace SmokeYourHeartOut
             if(_route.Done && Sector<0 && CombineLevel==0 && game.Data.combine==0)AssignSector(1);
             if(_route.Done && Sector>0 && CombineLevel>0 && game.Data.tractor==0)AssignSector(-1);
             _route.Plan(level);
-            if(arrival>0)
-            {
-                arrival-=Time.deltaTime;
-                exhaust.SetLoad(false,0);
-                return;
-            }
             if(approaching)
             {
                 Vector3 delta=_route.Position-transform.position;
@@ -123,17 +118,21 @@ namespace SmokeYourHeartOut
                 }
                 approaching=false;
             }
-            if(approaching)return;
-            float target=_route.Waiting ? 0 : Cruise(level)*(_route.Turning ? .72f : 1);
+            // Match travel to the number of full rows the cutter can clear per second.
+            // The route may pause on a missed stalk. Ease the chassis through those short holds.
+            float throughput=GameManager.TractorBatch(level)/GameManager.TractorInterval(level);
+            float sustainable=throughput*MillionPlantFieldRenderer.SpacingX/Mathf.Max(1,_route.RowsPerPass);
+            float target=_route.Waiting?0:_route.Turning?Cruise(level)*.72f:Mathf.Min(Cruise(level),sustainable);
             _speed=Mathf.MoveTowards(_speed,target,Time.deltaTime*(reel?3:12));
             exhaust.SetLoad(!_route.Done,_speed);
-            Vector3 previous=_route.Position;
+            Vector3 previous=transform.position;
             float previousHeading=_route.Heading;
             if (_speed>0) _route.Move(Mathf.Min(reel?1.4f:.45f,_speed*Time.deltaTime));
-            transform.SetPositionAndRotation(_route.Position,Quaternion.Euler(0,_route.Heading,0));
+            var chassis=Vector3.SmoothDamp(previous,_route.Position,ref visualVelocity,.17f,Cruise(level)*1.15f);
+            transform.SetPositionAndRotation(chassis,Quaternion.RotateTowards(transform.rotation,Quaternion.Euler(0,_route.Heading,0),Time.deltaTime*220));
 
             // Inner and outer tires cover different distances as the chassis turns.
-            float travel=Vector3.Distance(previous,_route.Position);
+            float travel=Vector3.Distance(previous,chassis);
             float turn=Mathf.DeltaAngle(previousHeading,_route.Heading)*Mathf.Deg2Rad;
             _steer=Mathf.MoveTowards(_steer,Mathf.Atan(2.255f*_route.Curvature)*Mathf.Rad2Deg,Time.deltaTime*118);
             for(int i=0;i<_wheels.Length;i++)
@@ -150,13 +149,13 @@ namespace SmokeYourHeartOut
             if(reel)reel.Rotate((76+CombineLevel*14)*Time.deltaTime,0,0);
             _harvestTimer-=Time.deltaTime;
             if(_harvestTimer>0) return;
-            int cut=game.GatherMachine(transform.position,level,Sector,out var first,out int gold);
+            int cut=game.GatherMachine(_route.Position,level,Sector,out var first,out int gold);
             if(cut>0)
             {
                 game.HUD.ShowHarvest(first,cut,gold>0,true);
                 game.Notify();
             }
-            _harvestTimer=GameManager.TractorInterval(level);
+            _harvestTimer=Mathf.Max(0,_harvestTimer+GameManager.TractorInterval(level));
         }
     }
 }

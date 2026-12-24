@@ -26,7 +26,7 @@ namespace SmokeYourHeartOut
 
         internal bool CanOrder(GameManager game,UpgradeType type)
         {
-            if(!ShopOpen)return false;
+            if(!ShopOpen || tankPage>=0)return false;
             if(_side<=1)
             {
                 if(_side==1)return type==UpgradeType.Harvesting && (game.AtCounter || game.DisplaySide==1);
@@ -44,7 +44,7 @@ namespace SmokeYourHeartOut
 
         void SelectDisplay(int side)
         {
-            _side=side;
+            _side=side; tankPage=-1;
             _selectedOffer=MainOffer[side];
             if(side>1 && !_tag)BuildTag();
             foreach(Transform child in _shopRoot.transform)
@@ -79,9 +79,9 @@ namespace SmokeYourHeartOut
             _mainPage=CreateButton("Main catalog",t,"Equipment",new(.05f,.811f),new(.48f,.884f),Ochre,Pine,25);
             _secondPage=CreateButton("Accessories",t,"Accessories",new(.503f,.811f),new(.952f,.884f),Ochre,Pine,25);
             _deliveryPage=CreateButton("Delivery",t,"Delivery",new(.746f,.811f),new(.952f,.884f),Ochre,Pine,22);
-            _deliveryPage.onClick.AddListener(()=>{if(_side==8)TurnPage(Delivery);});
+            _deliveryPage.onClick.AddListener(()=>{if(_side==8)TurnPage(Delivery);else if(_side==5)SelectTank(2);});
             _pipePage=CreateButton("Pipeline",t,"Pipeline",new(.521f,.811f),new(.731f,.884f),Ochre,Pine,23);
-            _pipePage.onClick.AddListener(()=>{if(_side==8)TurnPage(Pipe);});
+            _pipePage.onClick.AddListener(()=>{if(_side==8)TurnPage(Pipe);else if(_side==5 || _side==4)SelectTank(_side-4);});
             _mainPage.onClick.AddListener(()=>TurnPage(_side==7?3:MainOffer[_side]));
             _secondPage.onClick.AddListener(()=>TurnPage(_side==6 || _side==7?5:SecondOffer(_side)));
             _pipePage.onClick.AddListener(()=>{if(_side==6 || _side==7)TurnPage(MainOffer[_side]);});
@@ -99,7 +99,8 @@ namespace SmokeYourHeartOut
             _order=CreateButton("Buy display item",t,"Buy",new(.055f,.023f),new(.649f,.105f),Ochre,Pine,26);
             _price=_order.GetComponentInChildren<Text>();
             _order.onClick.AddListener(()=>{
-                if(_order.interactable)Purchase(_selectedOffer);
+                if(!_order.interactable)return;
+                if(tankPage>=0)OrderTank(GameManager.Instance);else Purchase(_selectedOffer);
             });
             var exit=CreateButton("Leave display",t,"Esc   Back",new(.675f,.023f),new(.951f,.105f),Pine,Palette.Cream,23);
             exit.onClick.AddListener(()=>SetShop(false));
@@ -107,6 +108,7 @@ namespace SmokeYourHeartOut
         void TurnPage(int item)
         {
             if(item<0)return;
+            tankPage=-1;
             if(_side==6 || _side==7)_side=item==3 || item==BigBong?6:7;
             _selectedOffer=item;
             RefreshDisplay(GameManager.Instance);
@@ -117,6 +119,8 @@ namespace SmokeYourHeartOut
             int item=_selectedOffer;
             var type=Product(item);
             int level=game.UpgradeLevel(type),max=item==20?3:GameManager.MaxLevel(type);
+            var tank=tankPage>=0?d.Tank(tankPage):null;
+            if(tank!=null){level=tank.level;max=4;}
             int alt=SecondOffer(_side);
             _offer.text=item==BigBong?"Large bong":item==BigRig?"Large dab rig":item==Delivery?"Direct delivery":item==Pipe?"Pipeline":item==20?"Robots":item==19?"Combine":StationNames[_side];
             _catalogArt.DisplayProduct(Symbols[item]);
@@ -147,6 +151,10 @@ namespace SmokeYourHeartOut
             _secondPage.gameObject.SetActive(alt>=0);
             _secondPage.GetComponentInChildren<Text>().text=_side==6?"Large bong":_side==7?"Large dab rig":_side==8?"Robot fleet":_side==5?"Combine":_side==4?"Tires   /   Traction":"Pocket press";
             _secondPage.image.color=item==alt?Ochre:Palette.Cream;
+            SetRect((RectTransform)_pipePage.transform,new(.521f,.811f),new(.731f,.884f),default,default);
+            SetRect((RectTransform)_deliveryPage.transform,new(.746f,.811f),new(.952f,.884f),default,default);
+            if(_side==4 || _side==5)VehicleTabs();
+            if(tank!=null)_offer.text+=" tank";
             if(lab)
             {
                 _mainPage.GetComponentInChildren<Text>().text="Bong";
@@ -180,6 +188,13 @@ namespace SmokeYourHeartOut
                 }
                 paperRows[i].color=rank==level?Ochre:rank<level?new Color32(187,213,175,255):
                     i%2==0?new Color32(226,203,163,130):Color.clear;
+                if(tank!=null)
+                {
+                    tierNames[i].text=$"Tank {rank+1}";
+                    tierDetails[i].text=$"{MachineTank.Size(rank+1):N0} bud";
+                    tierCosts[i].text=rank<level?"Owned":$"{MachineTank.Cost(rank):N0}";
+                    continue;
+                }
                 tierNames[i].text=item switch
                 {
                     Delivery=>"Delivery",
@@ -212,12 +227,13 @@ namespace SmokeYourHeartOut
                 Pipe=>level==0?"Adds 840 shelf spaces. Ships harvested bud from the silo.":$"{d.siloBud:N0} silo bud ready   /   Up to 42 shipped per second",
                 19=>"Works solo or splits the field with a tractor. Tap M to locate.",
                 6=>"Tap M to locate it. Returns to the garage when its tank fills.",
-                12=>"G to drive your truck. E toggles the rear cutter.",
+                12=>"G to drive. E toggles cutter. X takes bud from the tank.",
                 13=>"X loads and Z collects. V pauses the machine.",
                 14=>"Improves braking and cornering in clear weather and rain.",
                 _=>"Scroll and click or hold 4. E uses the farm press at the bench."
             };
-            int cost=game.UpgradeCost(type);
+            if(tank!=null)_note.text=$"{tank.bud:N0} / {tank.Capacity:N0} bud    "+(tankPage==0?"X to take bud while driving.":"Auto unload at dock. Waits if silo full.");
+            int cost=tank?.Price??game.UpgradeCost(type);
             bool done=item!=20 && level>=max;
             _status.text=done?"Fully upgraded":d.vibes<cost?$"Need {cost-d.vibes:N0} more vibes":
                 $"After purchase    {d.vibes-cost:N0} vibes";

@@ -18,10 +18,10 @@ namespace SmokeYourHeartOut
             Block(-25.7f,-18.3f,-15,-11.4f),   // equipment
             Block(-26,-23.4f,-12,-20.6f),
             Block(-71,-34.4f,-47.1f,-31.6f),Block(-26,-34.4f,71,-31.6f),
-            Block(-11.2f,-14.3f,-.8f,-11.7f),Block(.8f,-14.3f,11.2f,-11.7f),
+            Block(-4.95f,-22.9f,4.95f,-11.35f),
             Block(-54.5f,-62,-51.8f,-47),Block(-53,-62,-41,-59.5f),
             Block(-71,-33,-68,-9),Block(68,-33,71,-9),
-            Block(-57.6f,-10.5f,-48.4f,-.5f)
+            Block(-13.8f,-15.5f,-10.6f,-9.6f),Block(10.6f,-15.5f,13.8f,-11.9f)
         };
         static readonly Vector3[] corners;
         static readonly float[,] lengths;

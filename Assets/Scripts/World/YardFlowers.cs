@@ -33,10 +33,10 @@ namespace SmokeYourHeartOut
             Bed(-71,-10,5,2,.55f);
             Bed(-67,-11,4,1,.32f);
             Flush("Porch cottage garden");
-            Bed(-7,-10.9f,3.8f,.92f,.57f);
-            Bed(-6.45f,-13,7.2f,1.15f,.65f);
-            Bed(6.45f,-13,7.3f,1.38f,.77f);
-            Bed(5.8f,-16,3.2f,2.6f,.45f);
+            Bed(-12,-10.9f,3.8f,.92f,.57f);
+            Bed(-12.45f,-13,3.2f,1.15f,.65f);
+            Bed(12.45f,-13,3.3f,1.38f,.77f);
+            Bed(12.1f,-16,2.2f,2.6f,.45f);
             Flush("Orchard gate");
             Bed(17,-16.6f,8,.95f,.55f);
             Bed(30,-19,7,2,.85f);

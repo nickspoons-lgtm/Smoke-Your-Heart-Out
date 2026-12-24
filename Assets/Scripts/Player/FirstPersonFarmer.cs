@@ -319,7 +319,7 @@ namespace SmokeYourHeartOut
                 _travelHeld = 0;
                 return;
             }
-            if(game.AtRoller)
+            if(game.AtRoller && game.World.Pickup?.Driving!=true)
             {
                 if(Input.GetKeyDown(KeyCode.X))game.ServiceRoller(false);
                 if(Input.GetKeyDown(KeyCode.Z))game.ServiceRoller(true);
@@ -358,6 +358,7 @@ namespace SmokeYourHeartOut
                 }
                 else if(truck.Driving)
                 {
+                    if(Input.GetKeyDown(KeyCode.X))HarvestGarage.Take(game,0);
                     if(Input.GetKeyDown(KeyCode.E))truck.RequestCut(!truck.CutterOn);
                     truck.Drive(game,Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"),
                         _travelHeld>0 || _travelLatch || Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime);
@@ -396,8 +397,7 @@ namespace SmokeYourHeartOut
             }
             if(Input.GetKeyDown(KeyCode.F))
             {
-                if(HarvestGarage.Near(transform.position))game.HUD.OpenGarage(game);
-                else if(game.CanClearCarrots)game.ClearCarrots();
+                if(game.CanClearCarrots)game.ClearCarrots();
                 else if(TestWorkshop.AtConsole(transform.position))game.HUD.OpenTestBench(game);
                 else if(game.HUD.FacingScroll(View))game.HUD.ReadScroll(game);
                 else if(Farmhouse.NearCards(transform.position) || game.World.Roulette.Near(transform.position))game.HUD.OpenRoulette(game);

@@ -152,11 +152,6 @@ namespace SmokeYourHeartOut
                 if(Input.GetKeyDown(KeyCode.Escape)){reading.SetActive(false);game.SetPaused(false);}
                 return;
             }
-            if(garage && garage.activeSelf)
-            {
-                if(Input.GetKeyDown(KeyCode.Escape))CloseGarage(game);
-                return;
-            }
             if(MarketOpen)
             {
                 if(Input.GetKeyDown(KeyCode.Escape))CloseMarket(game);
@@ -502,8 +497,10 @@ namespace SmokeYourHeartOut
                 var tank=game.Data.Tank(0);
                 cutter=$"   E   {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}    Tank {tank.bud:N0}/{tank.Capacity:N0}";
             }
-            _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake    G Exit{cutter}" :
+            _driveHint.text=driving ? $"{truck.Kmh} km/h     Space Brake    G Exit    X Take bud{cutter}" :
                 truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive your truck":"Buy at the tire stand by the barn") : game.Coop && game.Coop.NearPartnerTruck(game.Player.transform.position)?"Partner’s truck":"";
+            if(driving && HarvestGarage.Parked(truck.transform.position))
+                _driveHint.text=game.Data.Tank(0).bud>0?"Silo full   /   X Take bud    G Exit":"Truck tank empty    /    G Exit";
             bool atBarn=game.AtBarn;
             bool inShop=!driving && game.InsideShop;
             string shopAction=inShop ? game.World.Shop.DisplayInReach(game.Player.View) switch
@@ -564,7 +561,7 @@ namespace SmokeYourHeartOut
             if(!driving && TestWorkshop.AtConsole(game.Player.transform.position))_driveHint.text="F    Open dev tools";
             if(!driving && truck && d.truck>0 && truck.Near(game.Player.transform.position) && d.Tank(0).bud>0)
                 _driveHint.text=$"G   Drive     E   Take bud    /    {d.Tank(0).bud:N0} in tank";
-            if(!driving && HarvestGarage.Near(game.Player.transform.position))_driveHint.text="F    Vehicle tanks    /    Park inside to unload";
+            if(!driving && HarvestGarage.Near(game.Player.transform.position))_driveHint.text="Drive through the center lane to unload into the silo";
             if(!driving && game.Player.LadderHint!="")_driveHint.text=game.Player.LadderHint;
             if(game.Testing && _driveHint.text=="")_driveHint.text="F8    Test farm    /    Changes temporary";
             bool pressKeys=!driving && station==3 && _driveHint.text.StartsWith("E    Press");
@@ -691,7 +688,6 @@ namespace SmokeYourHeartOut
         {
             if (_radio) _radio.text="";
             _ending = true; _intro = false;
-            if(garage)garage.SetActive(false);
             if(MarketOpen)marketBook.SetActive(false);
             _shopRoot.SetActive(false); _pauseRoot.SetActive(false); _hudRoot.SetActive(false); _titleRoot.SetActive(false); _endingRoot.SetActive(true);
             GameManager game = GameManager.Instance;

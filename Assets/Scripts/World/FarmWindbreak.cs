@@ -69,7 +69,7 @@ namespace SmokeYourHeartOut
             }
             for(int side=-1;side<=1;side+=2)
             {
-                Place(side*5.8f,-16.3f,Rand(.95f,1.2f));
+                Place(side*12.25f,-13.9f,Rand(.95f,1.2f));
                 for(int i=0;i<17;i++)
                 {
                     float x = side*(9+i*5.2f+Rand(-1,1));

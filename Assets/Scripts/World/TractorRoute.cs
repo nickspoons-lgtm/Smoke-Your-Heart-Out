@@ -22,6 +22,7 @@ namespace SmokeYourHeartOut
         public float Curvature {get;private set;}
         public bool Turning=>turnLength>0;
         public bool Done {get;private set;}
+        internal int RowsPerPass=>step;
         public bool Waiting=>waiting || Done;
 
         public TractorRoute(System.Func<int,bool> harvested,int sector=0)

@@ -35,7 +35,8 @@ namespace SmokeYourHeartOut
         public StrainLot lot;
         public int Capacity=>Size(level);
         public static int Size(int rank)=>rank switch {0=>2100,1=>8400,2=>42000,3=>210000,_=>420000};
-        public int Price=>level switch {0=>12000,1=>48000,2=>175000,3=>425000,_=>0};
+        public int Price=>Cost(level);
+        public static int Cost(int level)=>level switch {0=>12000,1=>48000,2=>175000,3=>425000,_=>0};
         public int Transfer(ref int target,ref StrainLot destination,int space)
         {
             int n=Math.Min(bud,space);

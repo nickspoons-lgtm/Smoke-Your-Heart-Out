@@ -240,14 +240,16 @@ namespace SmokeYourHeartOut
             leadLeft=Lead;
         }
 
+        internal static Material PipeEnamel()=>FarmWorld.PbrMat(new Color(.14f,.54f,.44f),"equipment_enamel",.4f,.02f,new(3,1));
+        internal static Material PipeBrass()=>FarmWorld.Mat(new Color(.96f,.51f,.11f),.68f);
         void BuildPipe()
         {
             pipeLine=Group(transform,"Silo to Cheefas Spot");
             var run=Group(pipeLine,"Buried road crossing");
             run.localPosition=new(-53.12f,0,0);
             var iron=Keep(FarmWorld.Mat(new Color(.115f,.17f,.19f),.64f));
-            var green=Keep(FarmWorld.PbrMat(new Color(.14f,.54f,.44f),"equipment_enamel",.4f,.02f,new(3,1)));
-            var brass=Keep(FarmWorld.Mat(new Color(.96f,.51f,.11f),.68f));
+            var green=Keep(PipeEnamel());
+            var brass=Keep(PipeBrass());
             var tubes=new FarmCraft();
             var rims=new FarmCraft();
             void Segment(Vector3 from,Vector3 to,Vector3 guide)=>tubes.Tube(2,t=>Vector3.Lerp(from,to,t),.203f,guide,24);

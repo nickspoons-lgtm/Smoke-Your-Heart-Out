@@ -453,7 +453,7 @@ namespace SmokeYourHeartOut
             PlaceModel("GardenTools", "Detailed Garden Tool Rack", new Vector3(-16f, 0f, -16.8f), Vector3.one, 180f, true);
             PlaceModel("FuelTank", "Detailed Farm Fuel Tank", new Vector3(-10f, 0f, -21f), Vector3.one, 90f, true);
             gameObject.AddComponent<HayStack>().Build(new Vector3(-42.68f, 0f, -14.55f));
-            DressEntrance(PlaceModel("FarmSign", "Smoke Your Heart Out Farm Sign", new Vector3(-7f, 0f, -10.7f), Vector3.one * 1.25f, 180f, true));
+            DressEntrance(PlaceModel("FarmSign", "Smoke Your Heart Out Farm Sign", new Vector3(-12.1f, 0f, -10.7f), Vector3.one * 1.25f, 180f, true));
 
             gameObject.AddComponent<YardFlowers>().Plant();
             BuildEquipmentWorkshop();
@@ -541,11 +541,10 @@ namespace SmokeYourHeartOut
 
             const float segment = 4f;
             for (int i = -16; i <= 16; i++)
-                if (i != 0 && (i < -11 || i > -7)) PlaceModel("FieldFence", "Detailed Front Fence " + i, new Vector3(i * segment, 0f, Mathf.Abs(i)<=2 ? -13f : -33f), Vector3.one, 0f, true);
-            // The gate faces the field. Continue the road boundary behind it.
+                if (Mathf.Abs(i)>2 && (i < -11 || i > -7)) PlaceModel("FieldFence", "Detailed Front Fence " + i, new Vector3(i * segment, 0f, -33f), Vector3.one, 0f, true);
+            // Leave the three receiving lanes open. Keep the road boundary behind them.
             for(int i=-2;i<=2;i++)
                 PlaceModel("FieldFence","Back pasture rail "+i,new(i*segment,0,-33f),Vector3.one,0,true);
-            PlaceModel("FieldGate", "Detailed Farm Gate", new Vector3(0f, 0f, -13f), Vector3.one, 0f, true);
             for (int i = 0; i < 6; i++)
             {
                 PlaceModel("FieldFence", "West return " + i, new Vector3(-69.5f, 0f, -31f + i * segment), Vector3.one, 90f, true);
@@ -639,7 +638,7 @@ namespace SmokeYourHeartOut
             for(int i=0;i<=40;i++)
             {
                 float t=i/40f;
-                Vector3 p=new(Mathf.Lerp(-4,4,t),3.66f-2.9f*t*(1-t),-13f);
+                Vector3 p=new(Mathf.Lerp(-4,4,t),3.93f-1.8f*t*(1-t),-12.45f);
                 wire.SetPosition(i,p);
                 if(i%4!=2) continue;
                 DecorativePrimitive(transform,PrimitiveType.Cylinder,"Garden socket",p-Vector3.up*.05f,new(.065f,.065f,.065f),_rubber);
@@ -648,9 +647,9 @@ namespace SmokeYourHeartOut
             for(int s=-1;s<=1;s+=2)
             {
                 var pole=gameObject.AddComponent<BoxCollider>();
-                pole.center=new(s*4,1.87f,-13);
-                pole.size=new(.15f,3.74f,.15f);
-                DecorativePrimitive(transform,PrimitiveType.Cylinder,"Gate light pole",new(s*4,1.87f,-13),new(.15f,1.87f,.15f),_wood);
+                pole.center=new(s*4,1.99f,-12.45f);
+                pole.size=new(.15f,3.98f,.15f);
+                DecorativePrimitive(transform,PrimitiveType.Cylinder,"Gate light pole",new(s*4,1.99f,-12.45f),new(.15f,1.99f,.15f),_wood);
                 var lamp = new GameObject("Gate amber").AddComponent<Light>();
                 lamp.transform.SetParent(transform,false);
                 lamp.transform.localPosition=new(s*2.8f,2.9f,-12.6f);
