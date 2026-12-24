@@ -19,6 +19,7 @@ namespace SmokeYourHeartOut
         string handSummary,handOutcome,settledBalance;
         void AnnounceHand()
         {
+            if(!handLive && casinoTable)casinoTable.ResolveChips();
             handsReady=0;
             cardInput.interactable=true;
             instruction.text=handSummary;
@@ -34,6 +35,7 @@ namespace SmokeYourHeartOut
             projection.m02=.46f;
             cam.projectionMatrix=projection;
         }
+        Farmhouse casinoTable;
         Farmhand cardDealer;
         int shownPlayer,shownHouse;
         // Canvas axes are the player's right and away from the player.
@@ -170,6 +172,7 @@ namespace SmokeYourHeartOut
         void Deal()
         {
             var g=GameManager.Instance;
+            if(casinoTable)casinoTable.PlaceChips(stake);
             if(!usingFriend)g.Data.vibes-=stake;
             g.Notify();g.SaveNow();
             shownPlayer=shownHouse=0;holeDown=false;
@@ -203,6 +206,7 @@ namespace SmokeYourHeartOut
             var g=GameManager.Instance;
             handLive=false;
             long profit=verdict==2?stake*3L/2:verdict>0?stake:0;
+            if(casinoTable)casinoTable.QueueChips(verdict,(int)profit);
             if(usingFriend)g.Coop.Settle(verdict>=0);
             long returned=profit+(!usingFriend && verdict>=0?stake:0);
             g.Data.vibes=(int)System.Math.Min(int.MaxValue,g.Data.vibes+returned);
@@ -216,6 +220,7 @@ namespace SmokeYourHeartOut
             if(!blackjack)return;
             if(!handLive && settlement=="")
             {
+                if(casinoTable)casinoTable.ClearChips();
                 playerCards.Clear();dealerCards.Clear();
                 shownPlayer=shownHouse=0;
                 holeDown=false;
@@ -239,7 +244,7 @@ namespace SmokeYourHeartOut
                     int c=cards[i],suit=c/13;
                     bool covered=hide && i==1;
                     float x=.5f+gap*(i-(cards.Count-1)*.5f);
-                    var face=CreatePanel("Playing card",cardArea.transform,Palette.Cream,new(x-.062f,y),new(x+.062f,y+.302f),default,default);
+                    var face=CreatePanel("Playing card",cardArea.transform,Palette.Cream,new(x-.052f,y),new(x+.052f,y+.254f),default,default);
                     faces.Add(face);
                     bool house=cards==dealerCards;
                     var rect=(RectTransform)face.transform;
@@ -262,7 +267,7 @@ namespace SmokeYourHeartOut
                     if(flip)StartCoroutine(SlideCard(rect,0,CardBack(rect)));
                 }
             }
-            Show(dealerCards,.574f,handLive);Show(playerCards,.095f,false);
+            Show(dealerCards,.669f,handLive);Show(playerCards,.243f,false);
             handOutcome=outcome.text;
             settledBalance=chips.text;
             float duration=initial?.82f:reveal?.39f:0;

@@ -41,6 +41,8 @@ namespace SmokeYourHeartOut
             var velvet=Finish(new(.49f,.104f,.116f),.035f,"WorkDenim");
             DressParlor(velvet,gold,wood);
             var chips=new[]{red,blue,black};
+            BuildWagers(table,new[]{chalk,red,blue,Finish(new(.05f,.54f,.32f)),black,
+                Finish(new(.53f,.16f,.64f)),gold,Finish(new(.95f,.36f,.08f)),Finish(new(.09f,.68f,.71f)),velvet},chalk,black,felt);
             const float back=-.54f;
             Vector3 Arc(float a,float r,float y)=>new(Mathf.Sin(a)*r,y,back+Mathf.Cos(a)*r);
             void Mount(FarmCraft art,string name,Material mat)
@@ -108,9 +110,10 @@ namespace SmokeYourHeartOut
                 var render=text.GetComponent<MeshRenderer>();render.sharedMaterial=ink;
                 text.characterSize=width/render.localBounds.size.x;
             }
-            Print("BLACKJACK PAYS 3 TO 2",1.13f,new(0,.005f,.071f),Palette.Cream);
-            Print("DEALER STANDS ON 17",.729f,new(0,.005f,.178f),Palette.Cream);
-            Print("HIGH MEADOW",.48f,new(0,.005f,.36f),new(1,.77f,.21f));
+            Print("BLACKJACK PAYS 3 TO 2",.903f,new(0,.005f,.136f),Palette.Cream);
+            Print("DEALER STANDS ON 17",.584f,new(0,.005f,.211f),Palette.Cream);
+            foreach(int side in new[]{-1,1})
+                Print("HIGH MEADOW",.215f,new(side*.75f,.005f,.39f),new(1,.77f,.21f));
             RoundedPart(table,"Dealer bank",new(0,.022f,-.348f),new(.91f,.059f,.238f),black);
             var inlays=new FarmCraft();
             var colors=new[]{new FarmCraft(),new FarmCraft(),new FarmCraft()};

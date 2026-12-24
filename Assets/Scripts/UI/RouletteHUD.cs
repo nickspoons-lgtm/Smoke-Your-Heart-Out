@@ -115,7 +115,8 @@ namespace SmokeYourHeartOut
             float distance=Mathf.Max(1.65f,3f/cam.aspect);
             if(blackjack)
             {
-                cardDealer=UnityEngine.Object.FindAnyObjectByType<Farmhouse>()?.CardDealer;
+                casinoTable=UnityEngine.Object.FindAnyObjectByType<Farmhouse>();
+                cardDealer=casinoTable?.CardDealer;
                 if(cardDealer)cardDealer.AtCardTable=true;
                 view.rotation=Quaternion.Euler(39,270,0);
                 view.position=Farmhouse.CardTable+new Vector3(1.56f,1.44f,0);
@@ -144,6 +145,8 @@ namespace SmokeYourHeartOut
             if(blackjack)view.GetComponent<Camera>().ResetProjectionMatrix();
             if(cardDealer)cardDealer.AtCardTable=false;
             handsReady=0;cardInput.interactable=true;
+            if(casinoTable)casinoTable.ClearChips();
+            casinoTable=null;
             cardDealer=null;
             cardArea.SetActive(false);
             game.Player.ShowHands(true);
