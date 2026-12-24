@@ -9,7 +9,9 @@ namespace SmokeYourHeartOut
         // so its continuous resin stream clears the window before the next stroke.
         const float BudSpeed=2.32f;
         const float FlowLength=1.14f,FlowSpeed=1.92f;
-        Material flowingAmber;
+        Material flowingAmber,deliveryGlass;
+        float wakeFront=-1;
+        static readonly int FrontId=Shader.PropertyToID("_Front");
         Transform ribbon;
         float travel=-1;
         sealed class Shipment
@@ -55,7 +57,8 @@ namespace SmokeYourHeartOut
             }
             foreach(float angle in new[]{.13f,3.01f,4.71f})
                 fittings.Tube(2,v=>At(Mathf.Lerp(SightStart,SightEnd,v),.228f,angle),.013f,Vector3.up,12);
-            FarmCraft.Mount(spool,Remember(shell.Bake("Borosilicate")),jarGlass,default);
+            deliveryGlass=Keep(new Material(Resources.Load<Shader>("MillWindow")));
+            FarmCraft.Mount(spool,Remember(shell.Bake("Borosilicate")),deliveryGlass,default);
             FarmCraft.Mount(spool,Remember(gasket.Bake("Cradle and seals")),iron,default);
             FarmCraft.Mount(spool,Remember(fittings.Bake("Tie rods and unions")),brass,default);
             var hit=spool.gameObject.AddComponent<BoxCollider>();
@@ -101,6 +104,7 @@ namespace SmokeYourHeartOut
             {
                 travel+=dt*FlowSpeed;
                 float front=SightStart-.15f+travel;
+                wakeFront=front;
                 bool visible=front<SightEnd+FlowLength+.13f;
                 if(ribbon.gameObject.activeSelf!=visible)ribbon.gameObject.SetActive(visible);
                 if(!visible)travel=-1;
@@ -109,6 +113,12 @@ namespace SmokeYourHeartOut
                     ribbon.localPosition=Vector3.right*front;
                     flowingAmber.SetFloat("_Travel",travel);
                 }
+            }
+            else if(wakeFront>=0)wakeFront+=dt*FlowSpeed;
+            if(wakeFront>=0)
+            {
+                if(wakeFront>SightEnd+2.5f)wakeFront=-1;
+                deliveryGlass.SetFloat(FrontId,wakeFront);
             }
             foreach(var load in shipments)
             {
