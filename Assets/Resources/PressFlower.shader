@@ -2,6 +2,7 @@ Shader "Farm/PressFlower"
 {
     Properties
     {
+        [HideInInspector] _Packing ("Jar fill",Vector)=(0,0,0,0)
         _MainTex ("Flower tissue", 2D) = "white" {}
         _Crush ("Compression", Range(0,1)) = 0
     }
@@ -10,8 +11,11 @@ Shader "Farm/PressFlower"
         Tags { "RenderType"="Opaque" }
         Cull Off
         CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows addshadow
+        #pragma surface surf Standard fullforwardshadows addshadow vertex:PackFlowers
         #pragma target 3.0
+        #include "UnityCG.cginc"
+        #include "JarPacking.cginc"
+        void PackFlowers(inout appdata_full v){SettleStock(v.vertex,v.texcoord1.xy);}
         sampler2D _MainTex;
         half _Crush;
         struct Input { float2 uv_MainTex; };

@@ -12,26 +12,61 @@ namespace SmokeYourHeartOut
             return t;
         }
         const int Columns=10, Rows=4, JarsPerRack=Columns*Rows;
-        readonly Transform[] houseReserve=new Transform[JarsPerRack];
-        readonly Transform[] localGrowers=new Transform[JarsPerRack];
+        readonly StockJar[] houseReserve=new StockJar[JarsPerRack];
+        readonly StockJar[] localGrowers=new StockJar[JarsPerRack];
 
         void UpdateWall(GameData d)
         {
             int capacity=Capacity(d);
-            void Fill(Transform[] jars,int stock)
+            void Fill(StockJar[] jars,int stock)
             {
-                float full=stock*JarsPerRack/(float)capacity;
                 for(int i=0;i<jars.Length;i++)
-                {
-                    float level=Mathf.Clamp01(full-i);
-                    var jar=jars[i];
-                    if(jar.gameObject.activeSelf!=(level>0))jar.gameObject.SetActive(level>0);
-                    if(level>0)jar.localScale=new(1,Mathf.Max(.05f,level),1);
-                }
+                    jars[i].Set(stock*jars.Length-i*capacity,capacity,settling);
             }
             Fill(houseReserve,d.marketStock);
             Fill(localGrowers,d.marketDabs);
         }
+        void FrameCabinet(Transform rack,Material enamel,Material brass)
+        {
+            var walnut=Keep(FarmWorld.PbrMat(new Color(.54f,.35f,.26f),"farm_wood",.08f,.012f,new(3,1)));
+            var inset=Keep(FarmWorld.PbrMat(new Color(.39f,.26f,.195f),"farm_wood",0,.01f,new(1,2)));
+            var shade=Keep(new Material(Resources.Load<Shader>("PaletteParticles")){
+                mainTexture=ProceduralArt.SoftParticleTexture,color=new Color(.052f,.023f,.01f,.84f),renderQueue=2987
+            });
+            // Recess the wall studs behind the case, clear of the glass.
+            for(int i=0;i<10;i++)
+            {
+                float x=(i-4.5f)*.412f;
+                Block(rack,"Lining",new(x,1.52f,.211f),new(.411f,2.36f,.042f),inset);
+                for(int row=0;row<Rows;row++)
+                    PrimitivePart(rack,PrimitiveType.Quad,"Jar shadow",new(x,.484f+row*.56f,0),new(.55f,.56f,1),shade).localRotation=Quaternion.Euler(90,0,0);
+            }
+            RoundedPart(rack,"Plinth",new(0,.215f,0),new(4.34f,.4f,.64f),walnut);
+            RoundedPart(rack,"Toe",new(0,.066f,0),new(4.43f,.12f,.729f),inset);
+            for(int i=-1;i<=1;i++)
+            {
+                float x=i*1.369f;
+                RoundedPart(rack,"Drawer",new(x,.256f,-.325f),new(1.348f,.226f,.045f),enamel);
+                RoundedPart(rack,"Pull",new(x,.26f,-.374f),new(.278f,.033f,.044f),brass);
+                for(int side=-1;side<=1;side+=2)
+                    RoundedPart(rack,"Socket",new(x+.119f*side,.26f,-.356f),new(.047f,.069f,.044f),brass);
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                float x=2.128f*side;
+                RoundedPart(rack,"Cheek",new(x,1.85f,0),new(.149f,3.21f,.62f),walnut);
+                PrimitivePart(rack,PrimitiveType.Cylinder,"Reeded column",new(x,1.846f,-.301f),new(.116f,1.54f,.116f),enamel);
+                foreach(float y in new[]{.391f,.463f,2.569f,3.289f,3.361f})
+                    PrimitivePart(rack,PrimitiveType.Cylinder,"Ferrule",new(x,y,-.301f),new(.143f,.023f,.143f),brass);
+            }
+            Block(rack,"Header",new(0,2.996f,.097f),new(4.24f,.89f,.082f),walnut);
+            RoundedPart(rack,"Cornice",new(0,3.432f,0),new(4.49f,.115f,.698f),walnut);
+            RoundedPart(rack,"Inlay",new(0,3.444f,-.35f),new(4.353f,.018f,.012f),brass);
+            RoundedPart(rack,"Valance",new(0,2.554f,0),new(4.22f,.12f,.553f),walnut);
+            for(int i=0;i<Rows;i++)
+                RoundedPart(rack,"Nosings",new(0,.37f+.56f*i,-.245f),new(4.201f,.05f,.09f),walnut);
+        }
+
         void BatchDisplay(Transform rack)
         {
             var parts=new System.Collections.Generic.Dictionary<Material,System.Collections.Generic.List<CombineInstance>>();
@@ -179,16 +214,18 @@ namespace SmokeYourHeartOut
                 var pane=house.gameObject.AddComponent<BoxCollider>();
                 pane.center=new(s*3.7f,2,0);pane.size=new(4.6f,2.34f,.18f);
                 RoundedPart(house,"Sill",new(s*3.7f,1.1f,0),new(4.7f,.13f,.6f),wood);
-                RoundedPart(house,"Counter trim",new(s*5.74f,1.23f,3.8f),new(.14f,.12f,7.52f),teal);
+                for(int end=-1;end<=1;end+=2)
+                    RoundedPart(house,"Counter trim",new(s*5.74f,1.23f,3.8f+end*2.94f),new(.14f,.12f,1.64f),teal);
                 for(int j=0;j<8;j++)
-                    RoundedPart(house,"Wall stud",new(s*5.74f,2.37f,.35f+j),new(.15f,4.74f,.13f),teal);
+                    if(j<2 || j>5)RoundedPart(house,"Wall stud",new(s*5.74f,2.37f,.35f+j),new(.15f,4.74f,.13f),teal);
                 bool dab=s>0;
                 var jars=dab?localGrowers:houseReserve;
-                var finish=dab?red:teal;
+                var finish=Keep(FarmWorld.Mat(dab?new Color(.42f,.092f,.057f):new Color(.024f,.245f,.212f),.38f));
                 string title=dab?"LOCAL GROWERS":"HOUSE RESERVE";
                 var rack=Group(house,title);
                 rack.localPosition=new(s*5.54f,0,3.8f);
                 rack.localRotation=Quaternion.Euler(0,90*s,0);
+                FrameCabinet(rack,finish,brass);
                 Vector3 size=new(.593f,.462f,.593f);
                 Vector3 Slot(int i)=>new((i%Columns-4.5f)*.412f,.486f+i/Columns*.56f,0);
                 for(int row=0;row<Rows;row++)
@@ -199,7 +236,7 @@ namespace SmokeYourHeartOut
                 }
                 for(int i=0;i<jars.Length;i++)Shell(rack,Slot(i),size,dab);
                 var edge=rack.gameObject.AddComponent<BoxCollider>();
-                edge.center=new(0,1.3f,0);edge.size=new(4.35f,2.6f,.58f);
+                edge.center=new(0,1.75f,-.05f);edge.size=new(4.42f,3.5f,.66f);
                 RoundedPart(rack,"Trim",new(0,3,0),new(4.15f,.81f,.15f),brass);
                 RoundedPart(rack,"Label",new(0,3,-.1f),new(4,.7f,.1f),finish);
                 Letter(rack,title,new(0,3,-.17f),3.54f,Palette.Cream);

@@ -16,7 +16,7 @@ namespace SmokeYourHeartOut
             jarLid=brass;leafSeal=teal;honeySeal=red;
             jarGlass=Keep(new Material(Resources.Load<Shader>("PreserveGlass")));
             jarBud=Keep(new Material(GetComponent<FarmWorld>().FlowerFinish));
-            jarBud.color=new Color(.51f,.81f,.34f);
+            jarBud.color=new Color(.27f,.76f,.25f);
             jarBud.SetFloat("_SwayStrength",0);
             jarResin=Keep(AmberFinish.Create(.055f));
             Mesh Band(string title,float angle,float bottom,float top,float radius)
@@ -49,15 +49,18 @@ namespace SmokeYourHeartOut
             var uv=new List<Vector2>();var indices=new List<int>();
             freshFlower=Keep(new Material(Resources.Load<Shader>("PressFlower")));
             freshFlower.mainTexture=Resources.Load<Texture2D>("Textures/Generated/Calyx");
+            var packing=new List<Vector2>();
             var heads=new FlowerHeads();
             for(int layer=0;layer<3;layer++)
             for(int i=0;i<5;i++)
             {
                 float a=i*PI*.4f+layer*1.87f;
                 Vector3 center=new(.149f*Cos(a),.156f+layer*.227f+.014f*Sin(a*5),.149f*Sin(a));
-                heads.Pack(center,Quaternion.Euler(23*Sin(a),a*Rad2Deg,43*Cos(a)),.163f+.009f*Sin(a*3));
+                heads.Pack(center,Quaternion.Euler(23*Sin(a),a*Rad2Deg,43*Cos(a)),.155f+.009f*Sin(a*3));
+                while(packing.Count<heads.VertexCount)packing.Add(new(layer*5+i,.644f-center.y));
             }
-            packedHeads=Remember(heads.Bake());
+            packedHeads=Remember(heads.Bake(packing));
+            packing.Clear();
             var pieces=new FarmCraft();
             for(int layer=0;layer<5;layer++)
             for(int i=0;i<7;i++)
@@ -77,6 +80,7 @@ namespace SmokeYourHeartOut
                 float phase=a*7.8f+layer;
                 var rotation=Quaternion.Euler(33*Sin(phase),a*Rad2Deg,48*Cos(phase*.71f));
                 Vector3 center=p+Vector3.up*(.028f*Sin(phase*1.73f));
+                for(int j=0;j<13*8;j++)packing.Add(new(layer*7+i,.692f-center.y));
                 pieces.Skin(12,7,(u,v)=>{
                     float theta=u*2*PI;
                     float scale=Pow(Max(0,Sin(v*PI)),.27f)*(.104f+.012f*Sin(3*theta+a)+.011f*Cos(5*theta-a));
@@ -86,6 +90,7 @@ namespace SmokeYourHeartOut
             farContents=Remember(ProceduralArt.BuildLatheMesh("Distant preserves",new Vector2[]{
                 new(0,.025f),new(.26f,.061f),new(.275f,.59f),new(.232f,.739f),new(0,.763f)},12));
             stockResin=Remember(pieces.Bake("Honeycomb"));
+            stockResin.SetUVs(1,packing);
             stockFlower=Remember(new Mesh{name="Frosted flower"});
             stockFlower.SetVertices(vertices);stockFlower.SetNormals(normals);stockFlower.SetUVs(0,uv);
             stockFlower.SetTriangles(indices,0);stockFlower.RecalculateTangents();
@@ -96,7 +101,7 @@ namespace SmokeYourHeartOut
             FarmCraft.Mount(parent,capMesh,jarLid,position).localScale=size;
             FarmCraft.Mount(parent,sealMesh,dab?honeySeal:leafSeal,position).localScale=size;
         }
-        Transform Contents(Transform parent,Vector3 position,Vector3 size,bool dab,int index)
+        StockJar Contents(Transform parent,Vector3 position,Vector3 size,bool dab,int index)
         {
             var root=Group(parent,dab?"Amber dabs":"Bud");
             root.localPosition=position;
@@ -120,7 +125,8 @@ namespace SmokeYourHeartOut
             lod.SetLODs(levels.ToArray());
             lod.RecalculateBounds();
             root.gameObject.SetActive(false);
-            return root;
+            return new StockJar(root,dab?stockResin:packedHeads,dab?jarResin:freshFlower,
+                size,t.localRotation,dab?35:15);
         }
     }
 }

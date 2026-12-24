@@ -2,6 +2,7 @@ Shader "Farm/PressedAmber"
 {
     Properties
     {
+        [HideInInspector] _Packing ("Jar fill",Vector)=(0,0,0,0)
         _MainTex ("Resin", 2D) = "white" {}
         _Heat ("Warmth", Range(0,1)) = 0
     }
@@ -18,6 +19,7 @@ Shader "Farm/PressedAmber"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
+            #include "JarPacking.cginc"
             sampler2D _MainTex;
             half _Heat, _FarmNight;
             struct V {
@@ -27,8 +29,9 @@ Shader "Farm/PressedAmber"
                 float2 uv:TEXCOORD2;
                 UNITY_FOG_COORDS(3)
             };
-            V vert(appdata_base v)
+            V vert(appdata_full v)
             {
+                SettleStock(v.vertex,v.texcoord1.xy);
                 V o;
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.world=mul(unity_ObjectToWorld,v.vertex).xyz;

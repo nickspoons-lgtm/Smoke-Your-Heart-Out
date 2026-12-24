@@ -133,10 +133,13 @@ namespace SmokeYourHeartOut
             return Bake();
         }
 
-        public Mesh Bake()
+        internal int VertexCount=>positions.Count;
+
+        public Mesh Bake(List<Vector2> packing=null)
         {
             var mesh=new Mesh{name="Flower heads"};
             mesh.SetVertices(positions);mesh.SetNormals(normals);mesh.SetUVs(0,uv);
+            if(packing!=null)mesh.SetUVs(1,packing);
             mesh.SetTriangles(indices,0);mesh.RecalculateTangents();mesh.RecalculateBounds();
             mesh.UploadMeshData(true);
             return mesh;

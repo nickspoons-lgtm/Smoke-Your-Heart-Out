@@ -10,7 +10,7 @@ namespace SmokeYourHeartOut
         public static bool Near(Vector3 p)=>p.z>=-62.6f && (p-Window).sqrMagnitude<10;
         readonly System.Collections.Generic.List<Object> owned=new();
         Transform open,closed;
-        readonly Transform[] fills=new Transform[8];
+        readonly StockJar[] fills=new StockJar[8];
         TextMesh budCount,dabCount,totalCount;
         Material ink;
         Transform sellerHead;
@@ -430,6 +430,7 @@ namespace SmokeYourHeartOut
             TickSupply(d,dt);
             UpdatePipe(d,dt);
             Visit(g,dt);
+            FinishPacking();
             int key=d.marketStock+2000*d.marketDabs+4000000*(d.marketTier+3*d.pipeline);
             if(previous!=key)
             {
@@ -440,9 +441,8 @@ namespace SmokeYourHeartOut
                 totalCount.text=$"{d.marketStock+d.marketDabs:N0} / {Capacity(d):N0}";
                 for(int i=0;i<fills.Length;i++)
                 {
-                    float level=Mathf.Clamp01(4f*(i<4?d.marketStock:d.marketDabs)/Capacity(d)-i%4);
-                    fills[i].gameObject.SetActive(level>0);
-                    fills[i].localScale=new(1,Mathf.Max(.05f,level),1);
+                    int stock=i<4?d.marketStock:d.marketDabs;
+                    fills[i].Set(4*stock-i%4*Capacity(d),Capacity(d),settling);
                 }
             }
         }
