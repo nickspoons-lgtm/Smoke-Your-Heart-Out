@@ -60,12 +60,6 @@ namespace SmokeYourHeartOut
             meshes.Add(outline);meshes.Add(wires);
             FarmCraft.Mount(plate,outline,rust,default);
             FarmCraft.Mount(plate,wires,rust,default);
-            for(int i=0;i<2;i++)
-            {
-                var bolt=Coachwork.PrimitivePart(plate,PrimitiveType.Cylinder,"Mounting pin",
-                    new(i==0?-.81f:.58f,.1f,-.062f),new(.06f,.106f,.06f),rust);
-                bolt.localRotation=Quaternion.Euler(90,0,0);
-            }
         }
 
         void Finish(string label,TimberBatch batch,Material material)
