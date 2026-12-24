@@ -173,7 +173,12 @@ namespace SmokeYourHeartOut
                 bets[i].transform.localScale=Vector3.one*(i==choice?1.025f:.91f);
             }
             int multiplier=choice<0?0:RouletteTable.Multiplier(choice);
-            odds.text=choice<0?"Choose red, black or green":$"{colors[choice]}   /   {(choice==2?"Zero only":"18 pockets")}   /   Pays {multiplier-1} to 1";
+            if(choice<0)odds.text=$"Single zero    /    {RouletteTable.PocketCount} pockets";
+            else
+            {
+                int wins=RouletteTable.WinningPockets(choice),count=RouletteTable.PocketCount;
+                odds.text=$"{wins} in {count}    ({100.0*wins/count:F2}%)    /    Pays {multiplier-1} to 1";
+            }
             wagerLabel.text=stake==1?"Bet   1 vibe":$"Bet   {stake:N0} vibes";
             var game=GameManager.Instance;
             bool linked=game.Coop && game.Coop.ConnectedToPartner;
@@ -193,10 +198,17 @@ namespace SmokeYourHeartOut
 
         void SpinWheel()
         {
-            if(!PlayingRoulette || spinning || choice<0)return;
+            if(!PlayingRoulette || blackjack || Locked || choice<0 || choice>=bets.Length)return;
             var game=GameManager.Instance;
-            if(game.RaidActive)return;
-            result=Random.Range(0,37);
+            // Borrowed stakes were debited before the callback. Check the payout
+            // headroom again without charging the lender a second time.
+            if(game.RaidActive || stake<1 || stake>Limit(usingFriend?stake:game.Data.vibes))
+            {
+                if(usingFriend)game.Coop.Settle(true);
+                RefreshRoulette();
+                return;
+            }
+            result=RouletteTable.DrawPocket();
             int net=RouletteTable.Net(result,choice,stake);
             if(usingFriend)game.Coop.Settle(net>0);
             if(!usingFriend || net>0)game.Data.vibes+=net;

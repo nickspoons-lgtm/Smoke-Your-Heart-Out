@@ -9,7 +9,10 @@ namespace SmokeYourHeartOut
         static readonly Color Gold=new(.94f,.52f,.115f), Wood=new(.61f,.226f,.097f,.4f),
             Dark=new(.045f,.028f,.04f,.7f), Felt=new(.021f,.241f,.157f,.75f),
             Cream=new(1,.86f,.52f), Scarlet=new(.81f,.043f,.032f,.8f);
-        const float Step=360f/37;
+        public static int PocketCount=>Order.Length;
+        static readonly float Step=360f/PocketCount;
+        public static int DrawPocket()=>Random.Range(0,PocketCount);
+        public static int WinningPockets(int color)=>color==2?1:(PocketCount-1)/2;
         Material signInk;
         Transform wheel,ball,dealerHead;
         bool greeted;
@@ -125,10 +128,10 @@ namespace SmokeYourHeartOut
             StartBatch("Single zero wheel",origin+Y*1.063f,0);
             wheel=root.transform;
             Band(default,.01f,0,.617f,0,Dark);
-            for(int i=0;i<37;i++)
+            for(int i=0;i<PocketCount;i++)
             {
                 float angle=Step*i;
-                Color tint=i==0?new Color(.025f,.65f,.216f):i%2==1?Scarlet:Dark;
+                Color tint=ColorIndex(i) switch {2=>new Color(.025f,.65f,.216f),0=>Scarlet,_=>Dark};
                 Band(default,.371f,.003f,.614f,.003f,tint,4,angle-Step*.5f,Step);
                 Beam(.428f*Radial(angle-Step*.5f)+Y*.013f,new(.007f,.02f,.126f),Gold,Quaternion.Euler(0,angle-Step*.5f,0));
                 Label(wheel,Order[i].ToString(),.552f*Radial(angle)+Y*.006f,Quaternion.Euler(90,180+angle,0),.079f,.057f);

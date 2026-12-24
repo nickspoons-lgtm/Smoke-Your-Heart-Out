@@ -16,6 +16,12 @@ for(int i=0;i<37;i++)
     for(int c=0;c<3;c++)
         if(RouletteTable.Net(i,c,10)!=(color==c?(c==2?350:10):-10))throw new System.Exception("Payout");
 }
+if(RouletteTable.PocketCount!=37 || hits[0]!=18 || hits[1]!=18 || hits[2]!=1)throw new System.Exception("European wheel");
+for(int c=0;c<3;c++){
+ int sum=0;
+ for(int pocket=0;pocket<37;pocket++)sum+=RouletteTable.Net(pocket,c,100);
+ if(sum!=-100 || hits[c]!=RouletteTable.WinningPockets(c))throw new System.Exception("Edge or display");
+}
 var f=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
 var spin=g.HUD.GetType().GetMethod("SpinWheel",f);
 var wager=g.HUD.GetType().GetField("stake",f);
