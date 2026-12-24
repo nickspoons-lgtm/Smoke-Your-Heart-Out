@@ -211,9 +211,24 @@ namespace SmokeYourHeartOut
             if(pipeLine.gameObject.activeSelf!=(d.pipeline>=1))pipeLine.gameObject.SetActive(d.pipeline>=1);
             if(inlinePress.gameObject.activeSelf!=(d.pipeline>=2))inlinePress.gameObject.SetActive(d.pipeline>=2);
             bypass.gameObject.SetActive(d.pipeline==1);
+            if((!d.marketOwned || d.pipeline<2) && pressMotion>0)
+            {
+                queuedDabs=queuedBud=passingBud=false;
+                leadLeft=pressMotion=0;
+                FeedIntake();
+                AnimatePress(1);
+            }
             LightMill(d.pipeline);
             TickSight(dt);
-            if(d.pipeline!=2 || pressMotion<=0)return;
+            if(d.pipeline!=2)return;
+            ShowFlag(d,dt);
+            if(pressMotion<=0)return;
+            if(leadLeft>0)
+            {
+                float used=Mathf.Min(dt,leadLeft);
+                leadLeft-=used;dt-=used;
+                FeedIntake();
+            }
             float previousMotion=pressMotion;
             pressMotion=Mathf.Max(0,pressMotion-dt/(passingBud?1.85f:3.25f));
             // Lead flower clears the rollers before the resin would reach the drain.
@@ -233,6 +248,7 @@ namespace SmokeYourHeartOut
             if(passingBud)queuedBud=false;
             else queuedDabs=false;
             pressMotion=1;
+            leadLeft=Lead;
         }
 
         void BuildPipe()
@@ -300,14 +316,6 @@ namespace SmokeYourHeartOut
                     f.gameObject.AddComponent<MeshCollider>().sharedMesh=f.sharedMesh;
             inlinePress=Group(pipeLine,"Inline press");
             inlinePress.localPosition=new(-47.6f,0,-60.8f);
-            // A swept offset joins the original buried line to the sliding inlet.
-            var riser=new FarmCraft();
-            riser.Tube(44,t=>{
-                float bend=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.06f,.82f,t));
-                return new(-3.15f+2.27f*t,.92f+.535f*bend,.478f*bend);
-            },.203f,Vector3.up,32);
-            var supply=FarmCraft.Mount(inlinePress,Remember(riser.Bake("Gooseneck feed")),green,default);
-            supply.gameObject.AddComponent<MeshCollider>().sharedMesh=supply.GetComponent<MeshFilter>().sharedMesh;
             foreach(float x in new[]{-1.28f,-1.095f})
                 PrimitivePart(inlinePress,PrimitiveType.Cylinder,"Inlet union",new(x,1.455f,.478f),
                     new(.465f,.043f,.465f),brass).localRotation=Quaternion.Euler(0,0,90);
@@ -344,6 +352,8 @@ namespace SmokeYourHeartOut
             RoundedPart(housing,"Lower jaw",new(-.18f,1.108f,.29f),new(.82f,.195f,.55f),iron);
             RoundedPart(housing,"Copper die",new(-.18f,1.206f,.29f),new(.82f,.028f,.573f),copper);
             BuildFeed(housing,iron,brass);
+            BuildIntake(green,iron,brass);
+            BuildFlag(housing,iron,brass);
             BatchDisplay(housing);
             RoundedPart(inlinePress,"Die",new(0,.815f,0),new(1.48f,.18f,1.19f),brass);
             RoundedPart(inlinePress,"Crown",new(0,2.3f,0),new(2,.57f,1.32f),green);
@@ -415,7 +425,11 @@ namespace SmokeYourHeartOut
                 previous=-1;
                 ResetVisit();
             }
-            if(!d.marketOwned){if(d.pipeline>0 && !pipeLine)UpdatePipe(d,0);return;}
+            if(!d.marketOwned)
+            {
+                if(d.pipeline>0 || pipeLine && pipeLine.gameObject.activeSelf)UpdatePipe(d,Time.deltaTime);
+                return;
+            }
             float dt=Time.deltaTime;
             Vector3 p=g.Player.transform.position;
             bool inside=Mathf.Abs(p.x+36)<5.75f && p.z<-57.2f && p.z>-64.4f && p.y<4.7f;
