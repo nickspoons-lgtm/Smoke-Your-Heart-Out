@@ -4,6 +4,7 @@ Shader "Farm/Press copper"
     {
         _MainTex ("Hammered brass", 2D) = "white" {}
         _Relief ("Surface detail", 2D) = "gray" {}
+        _Steel ("Steel", Range(0,1)) = 0
         _Heat ("Pressure", Range(0,1)) = 0
     }
     SubShader
@@ -20,7 +21,7 @@ Shader "Farm/Press copper"
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
             sampler2D _MainTex, _Relief;
-            half _FarmNight, _Heat;
+            half _FarmNight, _Heat, _Steel;
             struct Vertex {
                 float4 pos:SV_POSITION;
                 float3 worldPos:TEXCOORD0;
@@ -62,6 +63,14 @@ Shader "Farm/Press copper"
                 color+=half3(.43,.54,.65)*(.16*sky+.15*rim);
                 color+=half3(1,.692,.357)*(.23*bar+.058*window+.18*rim)*brush*(1-.8*detail.b);
                 color+=half3(.99,.24,.032)*_Heat*(.089+.08*bar);
+                if(_Steel>.5)
+                {
+                    half grain=saturate(.36+.46*surface.g+.24*scratch-.49*detail.b);
+                    half3 base=lerp(half3(.044,.052,.063),half3(.54,.62,.67),grain*grain);
+                    color=base*(.57+.53*sun+.32*sky-.16*_FarmNight);
+                    color+=half3(.91,.97,1)*(.34*bar+.39*rim+.18*window);
+                    color+=half3(.56,.144,.014)*saturate(-reflectedY);
+                }
                 UNITY_APPLY_FOG(i.fogCoord,color);
                 return half4(color,1);
             }

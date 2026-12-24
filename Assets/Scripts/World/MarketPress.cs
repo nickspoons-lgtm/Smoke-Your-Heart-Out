@@ -5,7 +5,7 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class BackMarket
     {
-        Transform nozzle,puddle,stream,receiver;
+        Transform nozzle,receiver;
         readonly Transform[] flowers=new Transform[3];
         Transform pilot,needle,drop,rollerTray;
         readonly Transform[] rollers=new Transform[9];
@@ -129,8 +129,13 @@ namespace SmokeYourHeartOut
             for(int j=0;j<3;j++)
                 PrimitivePart(nozzle,PrimitiveType.Cylinder,"Feed collar",new(-.062f-j*.052f,0,0),
                     new(.233f,.009f,.233f),iron).localRotation=Quaternion.Euler(0,0,90);
-            for(int j=0;j<9;j++)
-                RoundedPart(housing,"Fluted die",new(-.31f+j*.057f,1.166f,.565f),new(.022f,.069f,.014f),copper);
+            RoundedPart(housing,"Heat sink",new(-.052f,1.156f,.558f),new(.535f,.092f,.032f),iron);
+            for(int j=0;j<17;j++)
+            {
+                float x=-.293f+j*.03f;
+                RoundedPart(housing,"Heat fin",new(x,1.155f,.574f),new(.012f,.081f,.036f),copper);
+            }
+            RoundedPart(housing,"Lower ferrule",new(-.052f,1.115f,.571f),new(.523f,.013f,.041f),iron);
             var heads=new FlowerHeads();
             heads.Add(Vector3.zero,.1f);
             var mesh=Remember(heads.Bake());
@@ -142,21 +147,11 @@ namespace SmokeYourHeartOut
             for(int i=0;i<beads.Length;i++)
                 beads[i]=PrimitivePart(inlinePress,PrimitiveType.Sphere,"Exuded resin",default,Vector3.one,amber);
             drop=PrimitivePart(inlinePress,PrimitiveType.Sphere,"Last drop",default,Vector3.one,amber);
-            var spill=Remember(AmberFinish.Pool());
-            var points=spill.vertices;
-            for(int i=0;i<points.Length;i++)
-            {
-                float taper=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.05f,.47f,points[i].x));
-                points[i].z*=1-.48f*taper;
-                points[i].y-=.41f*taper;
-            }
-            spill.vertices=points;
-            spill.RecalculateNormals();spill.RecalculateBounds();
-            puddle=FarmCraft.Mount(inlinePress,spill,amber,default);
+            BuildPour(amber);
             var strand=ProceduralArt.BuildLatheMesh("Amber runoff",new Vector2[]{
                 new(0,-1),new(.48f,-.97f),new(.61f,-.85f),new(.57f,-.67f),new(.43f,-.5f),
                 new(.31f,-.28f),new(.32f,.24f),new(.43f,.67f),new(.66f,.91f),new(.77f,1),new(0,1)},24);
-            stream=FarmCraft.Mount(inlinePress,Remember(strand),amber,default);
+            Remember(strand);
             for(int i=0;i<strands.Length;i++)
                 strands[i]=FarmCraft.Mount(inlinePress,strand,amber,default);
         }
@@ -193,7 +188,7 @@ namespace SmokeYourHeartOut
                 foreach(var thread in strands)thread.gameObject.SetActive(false);
                 SetPressure(0,0,0);
                 pilot.gameObject.SetActive(t<.985f);
-                drop.gameObject.SetActive(false);stream.gameObject.SetActive(false);puddle.gameObject.SetActive(false);
+                drop.gameObject.SetActive(false);runoff.gameObject.SetActive(false);catchPool.gameObject.SetActive(false);
                 platen.localPosition=Vector3.up*1.69f;
                 nozzle.localPosition=new(-.82f+.55f*(Ease(0,.138f)-Ease(.54f,.69f)),1.455f,.478f);
                 for(int i=0;i<flowers.Length;i++)
@@ -242,11 +237,7 @@ namespace SmokeYourHeartOut
                 beadHead.localPosition=new(-.159f+.146f*i,1.226f,.559f+.015f*size);
                 beadHead.localScale=new Vector3(.125f,.026f,.064f)*size;
             }
-            float flow=Ease(.548f,.727f),tail=Ease(.756f,.925f);
-            float left=Mathf.Lerp(-.218f,.3f,tail),right=Mathf.Lerp(-.218f,.319f,flow);
-            puddle.gameObject.SetActive(right>left && tail<1);
-            puddle.localPosition=new((left+right)/2,1.226f-.014f*tail,.529f);
-            puddle.localScale=new(right-left,.034f-.012f*tail,.151f-.082f*tail);
+            float left=Pour(t);
             // Adhesion stretches three fine resin threads off the lifting hot plate.
             // Shortening both ends after the break keeps the tips on the receding pool.
             for(int i=0;i<strands.Length;i++)
@@ -258,27 +249,23 @@ namespace SmokeYourHeartOut
                 bool visible=t>.76f && release<1 && x>=left;
                 thread.gameObject.SetActive(visible);
                 if(!visible)continue;
-                Vector3 foot=new(x,1.23f,.535f);
-                Vector3 tip=new(x-.019f*stretch,platen.localPosition.y-.091f,.529f);
+                Vector3 foot=new(x,1.23f,.55f);
+                Vector3 tip=new(x-.019f*stretch,platen.localPosition.y-.091f,.548f);
                 Vector3 span=(tip-foot)*(1-release);
                 thread.localPosition=foot+span*.5f;
                 thread.localRotation=Quaternion.FromToRotation(Vector3.up,span);
                 float radius=(.029f-.019f*stretch)*(1-release);
                 thread.localScale=new(radius,span.magnitude*.5f,radius);
             }
-            float head=Ease(.684f,.761f),end=Ease(.887f,.935f);
-            float impact=Ease(.752f,.816f)-Ease(.816f,.865f)+Ease(.951f,.976f)-Ease(.976f,1);
+            float impact=Ease(.749f,.801f)-Ease(.801f,.866f)+Ease(.938f,.961f)-Ease(.961f,.995f);
             drainRing.gameObject.SetActive(impact>0);
-            drainRing.localScale=new Vector3(.043f,.021f,.043f)*impact;
-            stream.gameObject.SetActive(head>end);
-            stream.localPosition=new(.305f,1.21f-.047f*(head+end),.526f);
-            float width=.052f*(1-.73f*Ease(.818f,.91f))*(1+.055f*Mathf.Sin(t*107));
-            stream.localScale=new(width,.047f*(head-end),width);
-            float bead=Ease(.855f,.918f)-Ease(.949f,.972f);
+            drainRing.localScale=new Vector3(.048f,.029f,.048f)*impact;
+            drainRing.localPosition=new(.305f,1.122f+.005f*impact,.526f);
+            float bead=Ease(.847f,.911f)-Ease(.946f,.963f);
             drop.gameObject.SetActive(bead>0);
-            float fall=Mathf.InverseLerp(.915f,.967f,t);
-            drop.localPosition=new(.305f,1.202f-.086f*fall*fall,.526f);
-            drop.localScale=new Vector3(.037f,.053f,.037f)*bead;
+            float fall=Mathf.InverseLerp(.903f,.954f,t);
+            drop.localPosition=new(.316f-.011f*fall,1.201f-.094f*fall*fall,.527f);
+            drop.localScale=new Vector3(.036f,.045f+.019f*Mathf.Sin(fall*Mathf.PI),.036f)*bead;
         }
     }
 }

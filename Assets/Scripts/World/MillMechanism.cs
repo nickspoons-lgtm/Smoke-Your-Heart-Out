@@ -7,6 +7,40 @@ namespace SmokeYourHeartOut
     {
         Transform returns;
 
+        void FitRam(Material iron)
+        {
+            var steel=Keep(new Material(Resources.Load<Shader>("MillCopper")){
+                mainTexture=Resources.Load<Texture2D>("Textures/Generated/OrchardSteel")
+            });
+            steel.SetTexture("_Relief",Resources.Load<Texture2D>("Textures/Generated/Die_relief"));
+            steel.SetFloat("_Steel",1);
+            var fittings=Group(platen,"Platen hardware");
+            RoundedPart(fittings,"Steel cap",new(0,.063f,.559f),new(1.086f,.034f,.045f),steel);
+            RoundedPart(fittings,"Upper gasket",new(0,.043f,.574f),new(1.082f,.009f,.023f),iron);
+            RoundedPart(fittings,"Lower gasket",new(0,-.046f,.581f),new(1.086f,.007f,.01f),iron);
+            var heads=new FarmCraft();
+            var sockets=new FarmCraft();
+            var washers=new FarmCraft();
+            for(int j=-4;j<=4;j++)
+            {
+                Vector3 center=new(j*.087f,-.004f,.581f);
+                Vector3 At(float u,float r,float h)
+                {
+                    float a=6.283185f*u+j*2.17f;
+                    return center+new Vector3(r*Mathf.Cos(a),r*Mathf.Sin(a),h);
+                }
+                washers.Tube(24,u=>At(u,.018f,.001f),.0033f,Vector3.forward);
+                heads.Skin(24,1,(u,v)=>At(u,.016f-.003f*v,.001f+.006f*v));
+                heads.Skin(24,1,(u,v)=>At(u,.013f-.0065f*v,.007f));
+                sockets.Skin(6,1,(u,v)=>At(u,.0079f*(1-v),.0074f-.003f*v));
+                sockets.Skin(24,1,(u,v)=>At(u,.016f*(1-v),.0005f));
+            }
+            FarmCraft.Mount(fittings,Remember(heads.Bake("Socket cap screws")),steel,default);
+            FarmCraft.Mount(fittings,Remember(sockets.Bake("Hex recesses")),iron,default);
+            FarmCraft.Mount(fittings,Remember(washers.Bake("Sealing washers")),iron,default);
+            BatchDisplay(fittings);
+        }
+
         void BuildReturns(Material iron)
         {
             returns=Group(inlinePress,"Return springs");

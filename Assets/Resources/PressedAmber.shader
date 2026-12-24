@@ -4,6 +4,7 @@ Shader "Farm/PressedAmber"
     {
         [HideInInspector] _Packing ("Jar fill",Vector)=(0,0,0,0)
         _MainTex ("Resin", 2D) = "white" {}
+        [HideInInspector] _Molten ("Liquid surface",Float) = 0
         _Heat ("Warmth", Range(0,1)) = 0
     }
     SubShader
@@ -21,7 +22,7 @@ Shader "Farm/PressedAmber"
             #include "Lighting.cginc"
             #include "JarPacking.cginc"
             sampler2D _MainTex;
-            half _Heat, _FarmNight;
+            half _Heat, _FarmNight, _Molten;
             struct V {
                 float4 pos:SV_POSITION;
                 float3 world:TEXCOORD0;
@@ -58,6 +59,15 @@ Shader "Farm/PressedAmber"
                 half glint=pow(saturate(dot(r,sun)),64);
                 half strip=1-smoothstep(.02,.105,abs(r.y-.46+.14*r.x));
                 color+=half3(1,.89,.61)*(glint*.68+strip*(.18+.34*rim)+.26*skin.b);
+                if(_Molten>.5)
+                {
+                    // The two long reflections are the heated edge and the window.
+                    half key=1-smoothstep(.017,.078,abs(r.y+.23*r.x-.19));
+                    half window=1-smoothstep(.025,.132,abs(r.x-.29*r.y+.48));
+                    half depth=saturate(.86-abs(i.uv.x-.5)*1.37);
+                    color*=lerp(half3(1,1.18,.88),half3(.77,.53,.32),depth);
+                    color+=half3(1,.86,.41)*(key*.77+window*.42+rim*.31);
+                }
                 UNITY_APPLY_FOG(i.fogCoord,color);
                 return half4(color,1);
             }

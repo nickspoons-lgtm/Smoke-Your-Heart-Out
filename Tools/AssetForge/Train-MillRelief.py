@@ -1,10 +1,14 @@
 """Train a small local metal-detail model and bake XY relief and roughness into RGB."""
 from pathlib import Path
+import argparse
 import numpy as np
 from PIL import Image
 import torch
 from torch import nn
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--steel", action="store_true", help="Generate brushed steel for the inline press")
+steel = parser.parse_args().steel
 torch.set_num_threads(4)
 torch.manual_seed(87)
 root = Path(__file__).resolve().parents[2] / "Assets/Resources/Textures/Generated"
@@ -45,8 +49,8 @@ with torch.no_grad():
     for src, tgt in examples:
         residual = model(src[:, 820:])[:, 6:-6] - tgt[:, 826:-6]
         print("Holdout MSE per channel", residual.square().mean((1,2)), "flat", tgt[:,826:-6].square().mean((1,2)))
-    detail = model(source(root / "RollerBrass.png"))
+    detail = model(source(root / ("OrchardSteel.png" if steel else "RollerBrass.png")))
     detail -= detail.mean((1, 2), keepdim=True)
     detail /= detail.std((1, 2), keepdim=True).clamp_min(.12)
     packed = (127.5 + 36 * detail).round().clamp(0,255).byte().permute(1,2,0)
-    Image.fromarray(packed.numpy()).save(root / "Mill_relief.png")
+    Image.fromarray(packed.numpy()).save(root / ("Die_relief.png" if steel else "Mill_relief.png"))
