@@ -167,8 +167,8 @@ namespace SmokeYourHeartOut
                 for(int j=0;j<2;j++)Block(wing,gold,new(side*(.05f+j*.064f),2.7f,-.32f),new(.027f,7,.03f));
                 Lamp(transform,new(side*2.5f,2,1.75f),i==0?new(1,.65f,.35f):new Color(.41f,.75f,1),2.7f,6);
             }
-            var actor=Farmhand.Create(transform,!FarmCoop.Guest);
-            winner=actor.GetComponent<Farmhand>();actor.gameObject.SetActive(true);
+            var actor=Farmhand.Create(transform,!FarmCoop.Guest,player:true);
+            winner=actor.GetComponent<Farmhand>();winner.Style(GameManager.Instance.Data.outfit);actor.gameObject.SetActive(true);
             cup=Group(transform,"Burning bankroll",default);
             Turn(cup,"Onyx pedestal",black,default,new(0,-.135f),new(.129f,-.13f),new(.13f,-.105f),new(.116f,-.10f),new(.097f,-.04f),new(0,-.04f));
             Turn(cup,"Victory chalice",gold,default,new(.13f,-.127f),new(.132f,-.114f),new(.095f,-.096f),new(.093f,-.048f),new(.105f,-.045f),new(.105f,-.03f),new(.045f,-.01f),new(.038f,.104f),new(.072f,.111f),new(.058f,.15f),new(.141f,.187f),new(.169f,.238f),new(.182f,.31f),new(.192f,.316f),new(.19f,.338f),new(.168f,.332f),new(.146f,.255f),new(0,.206f));

@@ -59,6 +59,7 @@ namespace SmokeYourHeartOut
         public StrainLot bagLot,jointLot,dabLot,hopperLot,trayLot,siloLot,shopBud,shopDabs;
         public StrainLot[] cargoLots=new StrainLot[6];
         public int outfit,marketing;
+        public bool outfitChosen;
         public MachineTank pickupTank=new(),tractorTank=new(),combineTank=new();
         public MachineTank Tank(int id)
         {

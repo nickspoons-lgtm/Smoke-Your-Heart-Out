@@ -26,6 +26,8 @@ namespace SmokeYourHeartOut
         {
             _pauseRoot=CreateRoot("Pause Menu");
             CreateImage("Pause Dim",_pauseRoot.transform,Palette.WithAlpha(Palette.Ink,.74f),Vector2.zero,Vector2.one,default,default);
+            CreateButton("Wardrobe",_pauseRoot.transform,"Change outfit",new(.045f,.45f),new(.228f,.55f),Ochre,Pine,26)
+                .onClick.AddListener(()=>OpenWardrobe(false));
             Color walnut=new Color32(67,32,29,255), brass=new Color32(212,143,66,255);
             Color enamel=new Color32(16,52,49,255), shade=new Color32(22,24,31,255);
             var cabinet=CreatePanel("Porch radio",_pauseRoot.transform,walnut,new(.249f,.135f),new(.751f,.865f),default,default).transform;

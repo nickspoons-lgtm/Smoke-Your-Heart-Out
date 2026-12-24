@@ -4,6 +4,7 @@ Shader "SmokeYourHeartOut/OrchardWorkwear"
         _MainTex("Woven cotton",2D)="white"{}
         _Color("Dye",Color)=(.18,.35,.5,1)
         _Plaid("Flannel",Float)=0
+        _Pattern("Pattern",Float)=0
     }
     SubShader {
         Tags { "RenderType"="Opaque" }
@@ -12,7 +13,7 @@ Shader "SmokeYourHeartOut/OrchardWorkwear"
         #pragma target 3.0
         sampler2D _MainTex;
         half4 _Color;
-        half _Plaid;
+        half _Plaid, _Pattern;
         struct Input { float2 uv_MainTex; };
         void surf(Input i,inout SurfaceOutputStandard o)
         {
@@ -27,6 +28,10 @@ Shader "SmokeYourHeartOut/OrchardWorkwear"
             half3 check=cotton*(1-.21*(bars.x+bars.y));
             check=lerp(check,half3(.91,.68,.38),.38*max(fine.x,fine.y));
             o.Albedo=lerp(cotton,check,_Plaid*saturate(1-max(blur.x,blur.y)));
+            if(_Pattern>.5){
+                float stripe=_Pattern<1.5?i.uv_MainTex.y*8:(i.uv_MainTex.x*12+i.uv_MainTex.y*5);
+                o.Albedo=lerp(cotton,half3(.92,.83,.64),.68*step(.69,frac(stripe))*saturate(1-fwidth(stripe)));
+            }
             o.Smoothness=.13;
         }
         ENDCG

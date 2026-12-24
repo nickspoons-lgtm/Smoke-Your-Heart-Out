@@ -15,11 +15,12 @@ namespace SmokeYourHeartOut
             public Vector3 chest=>root.position+Vector3.up*1.26f;
             public Actor(Transform parent,Vector3 at,int id,Material steel,Material wood,Material flare)
             {
-                root=Farmhand.Create(parent,id!=2,id>0,id>0);
+                root=Farmhand.Create(parent,id!=2,id>0,id>0,player:id==0);
                 root.name=id==0?"Farmer at the gate":"County deputy "+id;
                 root.position=at;
                 root.gameObject.SetActive(true);
                 rig=root.GetComponent<Farmhand>();
+                if(id==0)rig.Style(GameManager.Instance.Data.outfit);
                 gun=new GameObject("Sidearm").transform;
                 gun.SetParent(rig.Grip,false);
                 RoundedPart(gun,"Grip",new(0,.008f,.006f),new(.055f,.151f,.079f),wood).localRotation=Quaternion.Euler(16,0,0);

@@ -15,6 +15,7 @@ Shader "SmokeYourHeartOut/Work Shirt"
             float4 _CoalBounce;
             half _FarmNight;
             half4 _ClothColor;
+            half _ShirtStyle;
             sampler2D _MainTex;
             struct Output
             {
@@ -41,6 +42,10 @@ Shader "SmokeYourHeartOut/Work Shirt"
                 float z=(p.y-1)*.558;
                 half3 weave=tex2D(_MainTex,p*float2(2,1.53)).rgb;
                 half3 cloth=lerp(weave*half3(.47,.76,.87),weave.g*_ClothColor.rgb*1.9,_ClothColor.a);
+                if(_ShirtStyle==4 || _ShirtStyle==5){
+                    float stripe=_ShirtStyle==4?p.y*8:p.x*12+p.y*5;
+                    cloth=lerp(cloth,half3(.92,.83,.64),.68*step(.69,frac(stripe))*saturate(1-fwidth(stripe)));
+                }
                 float seam=abs(frac(u*2+.215)-.5)*.5;
                 float aa=max(.0006,fwidth(u)*.5);
                 cloth*=.7+.30*smoothstep(0,.006+aa,seam);

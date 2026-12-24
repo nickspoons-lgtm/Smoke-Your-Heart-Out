@@ -16,6 +16,56 @@ namespace SmokeYourHeartOut
             barn.transform.SetParent(parent,false);
             barn.transform.localPosition=position;
             barn.Construct();
+            barn.MountTrailSign();
+        }
+
+        // Face down the footpath between the barn and the grain bins.
+        void MountTrailSign()
+        {
+            var plate=new GameObject("Trail emblem").transform;
+            plate.SetParent(transform,false);
+            plate.localPosition=new(-8.056f,2.62f,-.6f);
+            plate.localRotation=Quaternion.Euler(0,90,17);
+            plate.localScale=Vector3.one*1.28f;
+            var rust=new Material(Resources.Load<Shader>("TrailIron")){
+                mainTexture=Resources.Load<Texture2D>("Textures/Generated/OrchardSteel")
+            };
+            finishes.Add(rust);
+            var border=new FarmCraft();
+            var detail=new FarmCraft();
+            void Stroke(FarmCraft mesh,float radius,params Vector2[] path)
+            {
+                for(int i=1;i<path.Length;i++)
+                {
+                    var a=path[i-1];var b=path[i];
+                    Vector3 axis=(b-a).normalized;
+                    mesh.Tube(2,t=>(Vector3)Vector2.Lerp(a,b,t)+Vector3.back*.091f+axis*((t-.5f)*radius*1.9f),radius,Vector3.forward,12);
+                }
+            }
+            Stroke(border,.042f,new(.58f,.43f),new(-.81f,.43f),new(-.81f,-.23f),new(.58f,-.23f));
+            foreach(int side in new[]{-1,1})
+                for(int i=0;i<5;i++)
+                {
+                    float x=.58f+i*.066f,y=.1f+side*(.33f-i*.066f);
+                    Stroke(border,.036f,new(x,y),new(x+.066f,y),new(x+.066f,y-side*.066f));
+                }
+            Coachwork.PrimitivePart(plate,PrimitiveType.Sphere,"Iron eye",new(.58f,.10f,-.101f),new(.16f,.16f,.056f),rust);
+            for(int i=0;i<4;i++)
+            {
+                float x=-.54f+i*.37f;
+                detail.Tube(16,t=>new(x+.027f*Mathf.Sin(t*6.28f+i),-.254f-t*(.36f+.04f*Mathf.Cos(i)),-.088f),.022f,Vector3.forward,10);
+            }
+            var outline=border.Bake("Bent iron");
+            var wires=detail.Bake("Wrought tendrils");
+            meshes.Add(outline);meshes.Add(wires);
+            FarmCraft.Mount(plate,outline,rust,default);
+            FarmCraft.Mount(plate,wires,rust,default);
+            for(int i=0;i<2;i++)
+            {
+                var bolt=Coachwork.PrimitivePart(plate,PrimitiveType.Cylinder,"Mounting pin",
+                    new(i==0?-.81f:.58f,.1f,-.062f),new(.06f,.106f,.06f),rust);
+                bolt.localRotation=Quaternion.Euler(90,0,0);
+            }
         }
 
         void Finish(string label,TimberBatch batch,Material material)

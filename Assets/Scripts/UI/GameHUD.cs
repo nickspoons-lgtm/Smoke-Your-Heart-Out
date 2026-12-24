@@ -143,6 +143,7 @@ namespace SmokeYourHeartOut
         {
             GameManager game = GameManager.Instance;
             if (game == null || game.RaidActive) return;
+            if(TickWardrobe())return;
             PositionSpeech();
             if(visiting || TestMenu(game))return;
             if(Input.GetKeyDown(KeyCode.F11))GameBootstrap.NativeDisplay();
@@ -256,9 +257,12 @@ namespace SmokeYourHeartOut
             });
         }
 
-        private void StartGameFromUI()
+        internal void StartGameFromUI()
         {
-            GameManager.Instance.StartGame();
+            var game=GameManager.Instance;
+            if(game.Started || (game.Coop && !game.Coop.Ready))return;
+            if(game.Data.playSeconds<=0 && game.Data.outfit==0 && !game.Data.outfitChosen)OpenWardrobe(true);
+            else game.StartGame();
         }
 
         public void SetShop(bool open)
@@ -291,7 +295,7 @@ namespace SmokeYourHeartOut
             if (_intro || _ending || MarketOpen || PlayingRoulette || ShopOpen || GameManager.Instance.RaidActive) return;
             if (PauseOpen && _resetWarning.activeSelf) { ConfirmReset(false); return; }
             bool open = !PauseOpen;
-            if(open){ConfirmReset(false);RefreshOutfit();}
+            if(open)ConfirmReset(false);
             _hudRoot.SetActive(!open);
             _pauseRoot.SetActive(open);
             GameManager.Instance.SetPaused(open);

@@ -348,7 +348,7 @@ namespace SmokeYourHeartOut
                 }
                 else {partnerDriving=false;if(remoteTruck)remoteTruck.gameObject.SetActive(false);}
                 goal=p;heading=Quaternion.Euler(0,yaw,0);
-                if(!buddy){buddy=Farmhand.Create(transform,Guest,shopper:true);partnerLook=-1;}
+                if(!buddy){buddy=Farmhand.Create(transform,Guest,player:true);partnerLook=-1;}
                 if(partnerLook!=look){FarmerStyle.Apply(buddy.GetComponent<Farmhand>(),look);partnerLook=look;}
                 if(!buddy.gameObject.activeSelf){buddy.position=p;buddy.gameObject.SetActive(true);}
                 return;
@@ -379,7 +379,7 @@ namespace SmokeYourHeartOut
                     r.ReadValueSafe(out string data,true);
                     JsonUtility.FromJsonOverwrite(data,g.Data);
                     Ready=true;message="";
-                    g.StartGame();
+                    g.HUD.StartGameFromUI();
                     g.Player.transform.position+=Vector3.right*2;
                     break;
                 case Op.Cuts:

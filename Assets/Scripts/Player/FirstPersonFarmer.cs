@@ -293,6 +293,7 @@ namespace SmokeYourHeartOut
         internal void Wear(int look)
         {
             _denim.SetColor("_ClothColor",FarmerStyle.Shirt(look));
+            _denim.SetFloat("_ShirtStyle",(look>>15)&7);
             _handPaint.SetColor("_SkinColor",FarmerStyle.Skin(look));
         }
         internal void ShowHands(bool show)=>_handsRoot.gameObject.SetActive(show);
