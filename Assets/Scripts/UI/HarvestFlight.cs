@@ -21,8 +21,36 @@ namespace SmokeYourHeartOut
         FieldIllustration _crateIcon, _crateMeter;
         float _crateHit=-1;
 
+        Text goldStock;
+        HarvestTrail goldSprig;
+        int shownGold=-1;
+        void RefreshGoldenBud(int amount,bool raised)
+        {
+            float y=raised?.18f:.135f;
+            if(shownGold!=amount)
+            {
+                shownGold=amount;
+                goldStock.gameObject.SetActive(amount>0);
+                if(amount>0)goldStock.text=$"Golden bud   ×{amount:N0}";
+            }
+            if(amount==0)return;
+            var rt=goldStock.rectTransform;
+            rt.anchorMin=new(.057f,y-.022f);
+            rt.anchorMax=new(.232f,y+.022f);
+            goldSprig.rectTransform.anchoredPosition=new(-31,0);
+        }
+
         void BuildHarvestDisplay(Transform hud)
         {
+            goldStock=FieldText(hud,"Golden bud",27,new Color32(255,222,98,255),.057f,.113f,.232f,.157f);
+            goldSprig=new GameObject("Gilded sprig",typeof(RectTransform),typeof(CanvasRenderer),typeof(HarvestTrail)).GetComponent<HarvestTrail>();
+            goldSprig.transform.SetParent(goldStock.transform,false);
+            goldSprig.raycastTarget=false;
+            goldSprig.rectTransform.anchorMin=goldSprig.rectTransform.anchorMax=new(0,.5f);
+            goldSprig.rectTransform.sizeDelta=new(52,52);
+            goldSprig.Place(0,Vector2.zero,.71f,.21f,true,default,default);
+            goldSprig.Commit(1);
+            RefreshGoldenBud(0,false);
             _crateIcon=FieldIllustration.Add(hud,8,new(.018f,.006f),new(.057f,.072f));
             _crateIcon.name="Harvest crate";
             _pocket=FieldText(hud,"Crate",29,Color.white,.061f,.025f,.235f,.074f);

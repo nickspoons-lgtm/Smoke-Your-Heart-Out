@@ -49,6 +49,7 @@ namespace SmokeYourHeartOut
         GameObject _rollerReadout;
         FieldIllustration _rollerShade,_hopperMeter;
         FieldIllustration benchCycle,benchIcon;
+        Image pressKeyBacking;
         private Text _supplyLabel, _driveHint, _moveKeys, _workKeys;
         FieldIllustration beltBacking;
         readonly RectTransform[] slots=new RectTransform[4];
@@ -401,6 +402,10 @@ namespace SmokeYourHeartOut
             _pressWidget = CreateEquipmentWidget(belt.transform, 2, "4   Pocket", Palette.Orange);
             _rigWidget = CreateEquipmentWidget(belt.transform, 3, "3   Dab rig", Palette.Purple);
             BuildRollerReadout(hud);
+            pressKeyBacking=CreateImage("Press controls",hud,Palette.WithAlpha(Palette.Ink,.82f),
+                new(.426f,.242f),new(.574f,.325f),default,default);
+            pressKeyBacking.raycastTarget=false;
+            pressKeyBacking.gameObject.SetActive(false);
             _driveHint=FieldText(hud,"Pickup controls",31,Palette.Gold,.168f,.175f,.832f,.233f,TextAnchor.MiddleCenter);
             var promptOutline=_driveHint.GetComponent<Outline>();
             promptOutline.effectColor=Palette.Ink;
@@ -479,7 +484,7 @@ namespace SmokeYourHeartOut
             _pressedStock.gameObject.SetActive(needsRig);
             _rigHint.gameObject.SetActive(needsRig && !driving);
             if(needsRig)_pressedStock.text=$"Pressed dabs   {game.Data.concentrate:N0}";
-            _workKeys.gameObject.SetActive(!driving && !needsRig);
+            _workKeys.gameObject.SetActive(!driving && !needsRig && !game.AtPress);
             _moveKeys.gameObject.SetActive(!driving);
             string cutter="";
             if(driving && game.Data.truck>=2)
@@ -498,16 +503,19 @@ namespace SmokeYourHeartOut
                 -1=>"F   Supplies",
                 _=>game.AtCounter?"F   Upgrades":"Farm Supply"
             } : "";
-            _supplyLabel.transform.parent.gameObject.SetActive(!driving && (inShop || atBarn || game.Data.barnTickets>0));
+            bool truckTicket=driving && (truck.AtHome?game.Player.TruckReturn:game.Data.barnTickets>0);
+            _supplyLabel.transform.parent.gameObject.SetActive(driving?truckTicket:inShop || atBarn || game.Data.barnTickets>0);
             var bench=game.World.PressTable;
-            bool showBench=trip<=0 && game.AtPress && (game.Data.press>0 || game.Data.portablePress);
+            bool showBench=!driving && trip<=0 && game.AtPress && (game.Data.press>0 || game.Data.portablePress);
             bool working=showBench && bench.Busy;
             benchIcon.gameObject.SetActive(showBench);
             benchCycle.gameObject.SetActive(working);
             _supplyLabel.rectTransform.anchorMin=new(showBench?.244f:.04f,working?.21f:.05f);
-            _supplyLabel.text = trip > 0 ? $"{(atBarn ? "Field" : "Barn")}    {trip:P0}"
+            _supplyLabel.text = driving ? (trip>0 ? $"{(truck.AtHome?"Field":"Home")}    {trip:P0}" :
+                truck.AtHome?"Hold B   Return":$"Hold B   Home  ×{game.Data.barnTickets}")
+                : trip > 0 ? $"{(atBarn ? "Field" : "Barn")}    {trip:P0}"
                 : showBench ? (working ? $"Pressing {bench.CurrentBatch:N0}" :
-                    game.Data.bud>0 ? "Hold E   Press bud" : "Needs bud")
+                    game.Data.bud>0 ? $"{Mathf.Min(game.Data.bud,GameManager.PressBatch(Mathf.Max(1,game.Data.press))):N0} bud ready" : "Needs bud")
                 : inShop ? shopAction
                 : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : "Shop inside barn") : $"Hold B   Barn  \u00d7{game.Data.barnTickets}";
             if(inShop)_driveHint.text=game.Player.ReturnReady && trip<=0?"Hold B   Return":"";
@@ -523,7 +531,7 @@ namespace SmokeYourHeartOut
             int station=game.DisplaySide;
             bool atRoller=game.AtRoller;
             RefreshRoller(game,atRoller);
-            if(atRoller && trip<=0)
+            if(!driving && atRoller && trip<=0)
             {
                 _supplyLabel.transform.parent.gameObject.SetActive(true);
                 benchIcon.gameObject.SetActive(false);
@@ -537,7 +545,7 @@ namespace SmokeYourHeartOut
                 string action=station==8 && (d.silo>0 || d.fleet>0 || d.pipeline>0)?$"   E  Collect   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""):
                     station==4 && d.truck>0 && truck.Near(game.Player.transform.position)?"     G   Drive":
                     "";
-                _driveHint.text="F    "+StationNames[station]+" catalog"+action;
+                _driveHint.text=(station==3?"E    Press\n":"")+"F    "+StationNames[station]+" catalog"+action;
             }
             if(!driving && game.CanClearCarrots)_driveHint.text="F    Remove carrot row";
             if(!driving && BackMarket.Near(game.Player.transform.position))_driveHint.text=BackMarket.Hint(d);
@@ -547,7 +555,15 @@ namespace SmokeYourHeartOut
             if(!driving && TestWorkshop.AtConsole(game.Player.transform.position))_driveHint.text="F    Open dev tools";
             if(!driving && game.Player.LadderHint!="")_driveHint.text=game.Player.LadderHint;
             if(game.Testing && _driveHint.text=="")_driveHint.text="F8    Test farm    /    Changes temporary";
-            _pocket.text = $"Bud   {load:N0} / {game.HarvestCapacity:N0}" + (d.goldenBud>0 ? $"    {d.goldenBud} gold" : "") + (full?"    FULL":"");
+            bool pressKeys=!driving && station==3 && _driveHint.text.StartsWith("E    Press");
+            if(pressKeyBacking.gameObject.activeSelf!=pressKeys)
+            {
+                pressKeyBacking.gameObject.SetActive(pressKeys);
+                _driveHint.rectTransform.anchorMin=pressKeys?new(.431f,.245f):new(.168f,.175f);
+                _driveHint.rectTransform.anchorMax=pressKeys?new(.569f,.322f):new(.832f,.233f);
+            }
+            RefreshGoldenBud(d.goldenBud,needsRig && !driving);
+            _pocket.text = $"Bud   {load:N0} / {game.HarvestCapacity:N0}" + (full?"    FULL":"");
             _crateMeter.Meter(load,game.HarvestCapacity,full);
             _pocket.color = full ? Palette.Gold : Color.white;
             int capacity = game.JointCapacity;

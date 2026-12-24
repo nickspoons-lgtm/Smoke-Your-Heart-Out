@@ -9,6 +9,8 @@ System.Action<UpgradeType,float,float> buyAll=(type,x,z)=>{
     g.Player.transform.SetPositionAndRotation(new Vector3(x,.1f,z),Quaternion.Euler(0,180,0));
     g.Player.View.localRotation=Quaternion.identity;
     g.HUD.SetShop(true);
+    if(type==UpgradeType.LargeBong || type==UpgradeType.LargeRig)
+        GameObject.Find("Accessories").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
     var button=GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>();
     for(int i=0;i<GameManager.MaxLevel(type);i++){
         int before=d.vibes;
@@ -23,6 +25,8 @@ buyAll(UpgradeType.Jetpack,FlightStand.Site.x,FlightStand.Site.z+1.75f);
 buyAll(UpgradeType.Press,-39.18f,-12.22f);
 buyAll(UpgradeType.Bong,-18.98f,-12.58f);
 buyAll(UpgradeType.Rig,-21,-12.58f);
+buyAll(UpgradeType.LargeBong,-18.98f,-12.58f);
+buyAll(UpgradeType.LargeRig,-21,-12.58f);
 var flags=System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic;
 foreach(var spec in new[]{("RollSeconds",0,10),("JointSeconds",0,10),("BongSeconds",1,10),("RigSeconds",1,8),("HarvestSeconds",0,8)}){
     var seconds=(System.Func<int,float>)typeof(GameManager).GetMethod(spec.Item1,flags).CreateDelegate(typeof(System.Func<int,float>));
@@ -31,11 +35,11 @@ foreach(var spec in new[]{("RollSeconds",0,10),("JointSeconds",0,10),("BongSecon
 }
 d.harvestCrate=d.jointCase=8;
 d.lungs=d.rolling=10;
-d.bud=4830;d.vibes=0;
+d.bud=7980;d.vibes=0;
 g.SelectSmokeTool(SmokeTool.Joint);
 if(!g.Roll() || d.joints!=1680 || !g.Smoke() || d.vibes!=1680)throw new System.Exception("Joints");
 g.SelectSmokeTool(SmokeTool.Bong);
-if(!g.Smoke() || d.bud!=2100 || d.vibes!=2730)throw new System.Exception("Bong");
+if(!g.Smoke() || d.bud!=4200 || d.vibes!=3780)throw new System.Exception("Bong");
 d.portablePress=true;
-if(!g.Press() || d.concentrate!=2100 || !g.Dab() || d.smoked!=4830 || d.vibes!=9030)throw new System.Exception("Rig");
+if(!g.Press() || d.concentrate!=4200 || !g.Dab() || d.smoked!=7980 || d.vibes!=16380)throw new System.Exception("Rig");
 new {d.jetpack,d.rolling,d.lungs,d.bong,d.press,d.rig,d.smoked,d.vibes}

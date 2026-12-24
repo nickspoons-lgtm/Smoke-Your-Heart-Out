@@ -161,22 +161,43 @@ namespace SmokeYourHeartOut
         private float _travelHeld;
         private bool _travelLatch;
         public bool ReturnReady { get; private set; }
+        bool truckTrip;
+        Quaternion rowTruckHeading;
+        internal bool TruckReturn=>ReturnReady && truckTrip;
         public float TripProgress => Mathf.Clamp01(_travelHeld / .85f);
 
         internal void Travel(GameManager game)
         {
             if (!game.Started || game.Paused || game.RaidActive) return;
-            bool returning = game.AtBarn;
+            var pickup=game.World.Pickup;
+            bool driving=pickup && pickup.Driving;
+            bool returning=driving?pickup.AtHome:game.AtBarn;
+            if(driving && returning && !TruckReturn)return;
             if (returning && !ReturnReady) { game.HUD.Toast("Walk to the field. Tickets start from your row."); return; }
+            if(!returning && game.Data.barnTickets<1){game.HUD.Toast("Buy a barn ticket at Farm Supply first.");return;}
+            var departure=transform.position;
+            var facing=transform.rotation;
+            if(driving)
+            {
+                var heading=pickup.transform.rotation;
+                if(!pickup.Relocate(game,returning,_rowPosition,rowTruckHeading))return;
+                if(!returning)rowTruckHeading=heading;
+            }
             if (!returning)
             {
-                if (game.Data.barnTickets < 1) { game.HUD.Toast("Buy a barn ticket at Farm Supply first."); return; }
                 game.Data.barnTickets--;
-                _rowPosition = transform.position;
-                _rowRotation = transform.rotation;
+                _rowPosition = departure;
+                _rowRotation = facing;
                 _rowPitch = _pitch;
             }
             ReturnReady = !returning;
+            truckTrip=driving && !returning;
+            if(driving)
+            {
+                game.Notify();
+                game.HUD.Toast(returning?"Truck back in the field":"Parked at the barn    G Exit    Hold B to return");
+                return;
+            }
             _controller.enabled = false;
             transform.SetPositionAndRotation(returning ? _rowPosition : game.World.SupplyDoor + new Vector3(0,.12f,5.4f),
                 returning ? _rowRotation : Quaternion.Euler(0,180,0));
@@ -289,9 +310,25 @@ namespace SmokeYourHeartOut
             if(Input.GetKeyDown(KeyCode.C)) game.CycleReserve();
             if(Input.GetKeyDown(KeyCode.V)) game.ToggleRoller();
             var truck=game.World.Pickup;
+            bool driving=truck && truck.Driving;
+            bool canTravel=driving
+                ? (truck.AtHome?TruckReturn:game.Data.barnTickets>0)
+                : (game.AtBarn?ReturnReady:game.Data.barnTickets>0);
+            if(!Input.GetKey(KeyCode.B)){_travelHeld=0;_travelLatch=false;}
+            else if(!canTravel || Input.GetKeyDown(KeyCode.G))_travelHeld=0;
+            else if(!_travelLatch)
+            {
+                _travelHeld+=Time.deltaTime;
+                if(TripProgress>=1)
+                {
+                    _travelLatch=true;
+                    _travelHeld=0;
+                    Travel(game);
+                    return;
+                }
+            }
             if(truck && (truck.Driving || (Input.GetKeyDown(KeyCode.G) && truck.Near(transform.position))))
             {
-                _travelHeld=0;
                 if(Input.GetKeyDown(KeyCode.G))
                 {
                     if(truck.Toggle(game))
@@ -306,23 +343,10 @@ namespace SmokeYourHeartOut
                 {
                     if(Input.GetKeyDown(KeyCode.E))truck.RequestCut(!truck.CutterOn);
                     truck.Drive(game,Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"),
-                        Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime);
+                        _travelHeld>0 || _travelLatch || Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime);
                 }
                 return;
             }
-            if (!Input.GetKey(KeyCode.B)) { _travelHeld = 0; _travelLatch = false; }
-            else if (!_travelLatch && (game.AtBarn ? ReturnReady : game.Data.barnTickets > 0))
-            {
-                _travelHeld += Time.deltaTime;
-                if (TripProgress >= 1)
-                {
-                    _travelLatch = true;
-                    _travelHeld = 0;
-                    Travel(game);
-                    return;
-                }
-            }
-
             float mouseX = Input.GetAxisRaw("Mouse X") * 2.2f;
             float mouseY = Input.GetAxisRaw("Mouse Y") * 2.2f;
             transform.Rotate(Vector3.up * mouseX); _pitch = Mathf.Clamp(_pitch - mouseY, -82f, 82f); View.localRotation = Quaternion.Euler(_pitch,0,0);

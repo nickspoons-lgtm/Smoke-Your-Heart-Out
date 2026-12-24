@@ -112,7 +112,7 @@ namespace SmokeYourHeartOut
                 _receipt.text=i==Drops?"Applies eye drops for the 7 PM visit.":"Plants a row of carrots along the front of the field.";
                 return;
             }
-            if(i==Ticket) { _receipt.text="Hold B in the field to spend one ticket. Hold B at the barn to return."; return; }
+            if(i==Ticket) { _receipt.text="Hold B to go home on foot or in your truck. Hold B again to return free."; return; }
             if(i==Packet || i==Boost)
             {
                 _receipt.text=i==Packet ? $"T boosts for {game.BoostDuration}s. Streak resets 30s after it wears off." :

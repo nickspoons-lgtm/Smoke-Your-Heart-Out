@@ -2,11 +2,11 @@
 
 4,200,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
 
-[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.35/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.36/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.35/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.36/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to play solo, or use the co-op buttons. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -39,7 +39,7 @@ Walk inside the red barn. Approach the counter, face the open book and press F t
 
 - Use F beside a ladder, W or S to climb and Space to let go.
 - After Hours Lab sells two sizes of each glass piece. Press 2 again to switch bong sizes or 3 again to switch rig sizes. Existing high-level gear keeps its power.
-- Buy barn tickets for 120 vibes each. Hold B in the field to use one ticket. Hold B at the barn to return to the same spot during that session.
+- Buy barn tickets for 120 vibes each. Hold B in the field to spend one ticket on foot or in your pickup. Hold B again at the barn or in the parked pickup to return free during that session. The XL bong tops out at 2,100 bud per hit. The XL rig and both farm and pocket presses top out at 4,200 per batch.
 - Continue keeps existing upgrades. To erase solo progress and start from zero, use Esc, New farm, then Delete and restart. You start with room for three bud and three joints. Starter shears reach 6 m. Aim at the highlighted plant and press E to cut. At Farm Supply the first harvest crate upgrade costs 12 vibes, joint case 18, Quick fingers 6, Iron lungs 8, Clipper speed 20 and Reach 36. Choose Save slots beside Start game to switch between five solo farms.
 - The 4 to 8 PM clock follows shared smokes. The visit starts at 2,102,019 and full night begins at 3,696,000. Before 7 PM, each player needs Visine (9,000 vibes) and a carrot bunch (18,000 vibes) from Farm Supply. The drops apply and the carrots are planted automatically. After the visit, stand by the carrots and press F to clear the row. Missing either costs that player all current vibes once. Existing farms already past 7 PM skip the visit.
 - The farm press, pocket press and dab rig can be bought independently. Open the Pocket press tab there to buy the portable model for 115,000 vibes. Scroll to it and click or hold 4 to use it. E still runs the farm press at the bench. Only the portable version goes on your belt.

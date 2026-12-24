@@ -230,8 +230,8 @@ namespace SmokeYourHeartOut
         internal static float TractorRange(int level)=>level<=6?3+.75f*level:8+(level-7);
         internal static int RollBatch(int level) => level switch {0=>1,1=>2,2=>4,3=>8,4=>16,5=>36,6=>84,7=>210,8=>420,9=>840,_=>1680};
         internal static int LungBatch(int level) => level switch {0=>1,1=>2,2=>4,3=>8,4=>16,5=>32,6=>64,7=>140,8=>280,9=>630,_=>1680};
-        internal static int BongBatch(int level) => level switch {0=>0,1=>3,2=>6,3=>12,4=>20,5=>36,6=>72,7=>140,8=>280,9=>525,_=>1050};
-        internal static int PressBatch(int level) => level switch {0=>0,1=>8,2=>16,3=>32,4=>72,5=>168,6=>420,7=>1050,_=>2100};
+        internal static int BongBatch(int level) => level switch {0=>0,1=>3,2=>6,3=>12,4=>20,5=>36,6=>72,7=>140,8=>280,9=>525,_=>2100};
+        internal static int PressBatch(int level) => level switch {0=>0,1=>8,2=>16,3=>32,4=>72,5=>168,6=>420,7=>1050,_=>4200};
         internal static int DabBatch(int level) => PressBatch(level);
 
         // Timings are shared by input, hand animations and the equipment catalogs.

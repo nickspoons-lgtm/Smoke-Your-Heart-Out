@@ -112,6 +112,8 @@ namespace SmokeYourHeartOut
         internal void Mirror(Vector3 p,Quaternion q,int level,int tires,bool driving,bool cutting,float blend)
         {
             Vector3 old=transform.position;
+            // Snap barn trips on the remote farm instead of crossing the intervening rows.
+            if((p-old).sqrMagnitude>64)blend=1;
             transform.SetPositionAndRotation(Vector3.Lerp(old,p,blend),Quaternion.Slerp(transform.rotation,q,blend));
             float travel=blend>=1?0:Vector3.Dot(transform.position-old,transform.right);
             foreach(var wheel in wheels)wheel.Rotate(0,0,-travel/.49f*Mathf.Rad2Deg);

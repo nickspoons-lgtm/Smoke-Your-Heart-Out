@@ -124,8 +124,40 @@ namespace SmokeYourHeartOut
         public static int TopSpeed(int level)=>level switch {0=>0,1=>54,2=>72,3=>90,_=>108};
         public bool Near(Vector3 p)=>(shell.ClosestPoint(p)-p).sqrMagnitude<4.41f;
 
+        Vector3 parkingSpot;
+        Quaternion parkedHeading;
+        internal bool AtHome=>(transform.position-parkingSpot).sqrMagnitude<16f;
+        internal bool Relocate(GameManager game,bool returning,Vector3 row,Quaternion heading)
+        {
+            if(!Driving)return false;
+            var target=returning?row:parkingSpot;
+            var rotation=returning?heading:parkedHeading;
+            if(Blocked(target,rotation))
+            {
+                game.HUD.Toast(returning?"Your row is blocked. Try again.":"Truck parking blocked. Ticket kept.");
+                return false;
+            }
+            ReportCut(game);
+            RequestCut(false);
+            slip=speed=steer=orbit=0;
+            followYaw=rotation.eulerAngles.y+90;
+            cameraPitch=19;
+            transform.SetPositionAndRotation(target,rotation);
+            foreach(var fx in dust)
+            {
+                var emission=fx.emission;
+                emission.rateOverTime=0;
+                fx.Clear();
+            }
+            UpdateFrame();
+            Follow(game.Player,0);
+            return true;
+        }
+
         void StartMotor()
         {
+            parkingSpot=transform.position;
+            parkedHeading=transform.rotation;
             shell=GetComponent<BoxCollider>();
             UpdateFrame();
             Trail();
