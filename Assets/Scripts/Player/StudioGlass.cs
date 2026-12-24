@@ -33,7 +33,7 @@ namespace SmokeYourHeartOut
         public static Mesh Mouth => neck ? neck : neck = Curve("Bent neck",
             new(0,.667f,0),new(0,.784f,0),new(.021f,.815f,-.025f),new(.095f,.866f,-.068f),.037f);
         public static Mesh Bridge => pipe ? pipe : pipe = Curve("Quartz bridge",
-            new(-.261f,.52f,0),new(-.26f,.699f,0),new(-.285f,.716f,0),new(-.426f,.716f,0),.026f);
+            new(-.261f,.52f,0),new(-.26f,.699f,0),new(-.285f,.716f,0),new(-.431f,.716f,0),.029f,.43f,0);
         public static Mesh Bypass => side ? side : side = Curve("Side bypass",
             new(.148f,.078f,0),new(.331f,.088f,0),new(.324f,.21f,0),new(.144f,.222f,0),.023f);
         public static Mesh Bucket => bucket ? bucket : bucket = Spin("Clear quartz bucket",
@@ -89,7 +89,7 @@ namespace SmokeYourHeartOut
         }
         static Mesh diffuser, bubbles;
         public static Mesh Diffuser => diffuser ? diffuser : diffuser = Curve("Inner return",
-            new(-.125f,.288f,0),new(-.044f,.28f,0),new(-.049f,.21f,0),new(-.049f,.061f,0),.018f);
+            new(-.125f,.288f,0),new(-.044f,.28f,0),new(-.049f,.21f,0),new(-.049f,.061f,0),.018f,.76f,1);
 
         // One shared mesh for both streams. The glass vertex shader moves each
         // sphere from its outlet to the same tilted waterline used by the tank.
@@ -120,14 +120,15 @@ namespace SmokeYourHeartOut
         }
 
         public static Mesh Inlet => inlet ? inlet : inlet = Curve("Swept inlet",
-            new(-.125f,.288f,0),new(-.288f,.332f,0),new(-.26f,.224f,0),new(-.26f,.423f,0),.034f);
+            new(-.125f,.288f,0),new(-.288f,.332f,0),new(-.26f,.224f,0),new(-.26f,.438f,0),.037f,.76f,.49f);
 
-        static Mesh Curve(string name, Vector3 a, Vector3 b, Vector3 c, Vector3 d, float radius)
+        static Mesh Curve(string name, Vector3 a, Vector3 b, Vector3 c, Vector3 d, float radius,float startPath=0,float endPath=0)
         {
-            const int spans=28, sides=16;
+            const int spans=40, sides=24;
             Vector3[] points=new Vector3[(spans+1)*sides];
             Vector3[] normals=new Vector3[points.Length];
             int[] triangles=new int[spans*sides*6];
+            var uv=new Vector2[points.Length];
             int k=0;
             for(int j=0;j<=spans;j++)
             {
@@ -140,6 +141,7 @@ namespace SmokeYourHeartOut
                 {
                     float angle=2*Mathf.PI*i/sides;
                     int start=j*sides+i;
+                    uv[start]=new(Mathf.Lerp(startPath,endPath,t),Mathf.Sin(angle));
                     normals[start]=radial*Mathf.Cos(angle)+cross*Mathf.Sin(angle);
                     points[start]=center+normals[start]*radius;
                     if(j==spans) continue;
@@ -148,7 +150,7 @@ namespace SmokeYourHeartOut
                     triangles[k++]=next; triangles[k++]=next+sides; triangles[k++]=start+sides;
                 }
             }
-            return new Mesh { name=name, vertices=points, normals=normals, triangles=triangles };
+            return new Mesh { name=name, vertices=points, uv=uv, normals=normals, triangles=triangles };
         }
     }
 }

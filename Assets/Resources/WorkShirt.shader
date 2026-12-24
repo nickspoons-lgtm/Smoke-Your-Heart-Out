@@ -12,6 +12,8 @@ Shader "SmokeYourHeartOut/Work Shirt"
             #pragma fragment frag
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
+            float4 _CoalBounce;
+            half _FarmNight;
             sampler2D _MainTex;
             struct Output
             {
@@ -59,7 +61,9 @@ Shader "SmokeYourHeartOut/Work Shirt"
                 half sun=saturate(dot(n,_WorldSpaceLightPos0.xyz)*.65+.35);
                 half rim=pow(saturate(1-dot(n,normalize(i.view))),3);
                 half3 fill=half3(.8,.88,.995)*(.88+.24*n.y)+sun*_LightColor0.rgb*.51;
-                return half4(cloth*fill*i.shade+rim*half3(.12,.086,.055),1);
+                float3 toCoal=i.view+_CoalBounce.xyz;
+                half spill=_CoalBounce.w/(1+41*dot(toCoal,toCoal));
+                return half4(cloth*fill*i.shade+rim*half3(.12,.086,.055)+spill*half3(.37,.132,.045),1);
             }
             ENDCG
         }

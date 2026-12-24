@@ -41,6 +41,7 @@ Shader "SmokeYourHeartOut/Field Glass"
                 half height : TEXCOORD2;
                 float4 screen : TEXCOORD3;
                 float3 local : TEXCOORD4;
+                float2 tube : TEXCOORD5;
             };
             Varyings vert(appdata_full input)
             {
@@ -81,6 +82,7 @@ Shader "SmokeYourHeartOut/Field Glass"
                     input.normal.xz -= _Slope.xy * max(0,input.normal.y);
                     input.normal.xz -= .49*wave*cos(phase)*d/max(dist,.0001);
                 }
+                o.tube=input.texcoord.xy;
                 o.local = input.vertex.xyz;
                 o.height = saturate((input.vertex.y-dot(input.vertex.xz,_Slope.xy)+.062)*5.2);
                 o.pos = UnityObjectToClipPos(input.vertex);
@@ -160,7 +162,26 @@ Shader "SmokeYourHeartOut/Field Glass"
                     half3 ground = lerp(half3(.043,.103,.14),half3(.15,.084,.19),saturate((_Color.r-.74)*14));
                     glass = lerp(glass,ground,wall*.78);
                     opacity = .44+.31*wall;
-                    if (_Style>.5)
+                    if (_Style>2.5)
+                    {
+                        // Continuous path from the quartz cup through the sleeve to the diffuser.
+                        float travel=i.tube.x;
+                        float across=i.tube.y;
+                        float roll=sin(35*travel-32*_Draw+across*4);
+                        float front=_Draw*3.64-.83;
+                        float fog=smoothstep(-.14,.08,front-travel)*(1-smoothstep(.97,1.71,front-travel));
+                        float smoke=saturate(.66+roll*.14+.14*sin(11*across+travel*34-_Draw*57));
+                        float quartzLine=1-smoothstep(.018,.105,abs(across-.57-.082*sin(travel*19)));
+                        float tint=smoothstep(.28,.93,abs(across));
+                        float3 violet=lerp(float3(.13,.042,.21),float3(.67,.53,.89),.53+.39*eyeNormal.y);
+                        glass=lerp(glass,violet,.36+.32*tint);
+                        glass=lerp(glass,float3(.95,.863,.998),fog*smoke);
+                        glass+=float3(.64,.81,1)*(.63*quartzLine+.39*fresnel+.18*streak);
+                        float weld=min(abs(travel-.062),abs(travel-.696));
+                        glass=lerp(glass,float3(1,.562,.122),1-smoothstep(.003,.007,weld));
+                        opacity=.73+.22*tint+.05*fog;
+                    }
+                    else if (_Style>.5)
                     {
                         float y=i.local.y;
                         float angle=atan2(i.local.z,i.local.x);

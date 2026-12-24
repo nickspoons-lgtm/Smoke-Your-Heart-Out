@@ -11,6 +11,8 @@ Shader "SmokeYourHeartOut/Field Hands"
             #pragma fragment frag
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
+            float4 _CoalBounce;
+            half _FarmNight;
             struct v2f {float4 pos:SV_POSITION; half3 normal:TEXCOORD0; half3 view:TEXCOORD1; half4 paint:COLOR; float3 rest:TEXCOORD2;};
             v2f vert(appdata_full v)
             {
@@ -57,6 +59,11 @@ Shader "SmokeYourHeartOut/Field Hands"
                 float speck=1-smoothstep(.067,.18,length(frac(uv*24)-.5));
                 col*=1-.23*dorsal*step(.946,random)*speck;
                 col+=i.paint.a*half3(.086,.071,.058)*bounce;
+                float3 toCoal=i.view+_CoalBounce.xyz;
+                float d2=max(.001,dot(toCoal,toCoal));
+                half facing=saturate(.45+.55*dot(n,toCoal*rsqrt(d2)));
+                half spill=_CoalBounce.w*(.73+.37*_FarmNight)/(1+34*d2);
+                col+=spill*(.21+.79*facing)*half3(.88,.29,.07);
                 return half4(col,1);
             }
             ENDCG

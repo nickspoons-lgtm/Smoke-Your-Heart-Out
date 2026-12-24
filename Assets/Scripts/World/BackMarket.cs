@@ -211,6 +211,7 @@ namespace SmokeYourHeartOut
             if(pipeLine.gameObject.activeSelf!=(d.pipeline>=1))pipeLine.gameObject.SetActive(d.pipeline>=1);
             if(inlinePress.gameObject.activeSelf!=(d.pipeline>=2))inlinePress.gameObject.SetActive(d.pipeline>=2);
             bypass.gameObject.SetActive(d.pipeline==1);
+            LightMill(d.pipeline);
             TickSight(dt);
             if(d.pipeline!=2 || pressMotion<=0)return;
             float previousMotion=pressMotion;
@@ -273,8 +274,10 @@ namespace SmokeYourHeartOut
             straight.Tube(2,t=>new(2.37f+3.15f*t,.92f,-60.8f),.203f,Vector3.up,24);
             bypass=FarmCraft.Mount(pipeLine,Remember(straight.Bake("Straight feed")),green,new(-53.12f,0,0));
             bypass.gameObject.AddComponent<MeshCollider>().sharedMesh=bypass.GetComponent<MeshFilter>().sharedMesh;
+            var bed=Keep(FarmWorld.PbrMat(new Color(.58f,.55f,.49f),"corrugated_metal",.22f,.004f,new(2,1)));
             void Support(Vector3 p,Vector3 axis)
             {
+                RoundedPart(run,"Cast footing",new(p.x,-.065f,p.z),new(.704f,.184f,.704f),bed);
                 RoundedPart(run,"Cast foot",p-Vector3.up*.85f,new(.58f,.145f,.58f),iron);
                 RoundedPart(run,"Pipe saddle",p-Vector3.up*.49f,new(.21f,.78f,.21f),iron);
                 rims.Tube(2,t=>p+axis*(t-.5f)*.14f,.269f,Vector3.up,24);
@@ -361,6 +364,7 @@ namespace SmokeYourHeartOut
             PrimitivePart(platen,PrimitiveType.Cylinder,"Piston",new(0,.47f,0),new(.43f,.49f,.43f),brass);
             foreach(float y in new[]{.111f,.145f,.179f})
                 PrimitivePart(platen,PrimitiveType.Cylinder,"Piston packing",new(0,y,0),new(.48f,.011f,.48f),iron);
+            BuildMillLighting(iron,brass,green,bed);
             BuildReturns(iron);
             BuildSight(run,iron,brass);
             AnimatePress(1);
