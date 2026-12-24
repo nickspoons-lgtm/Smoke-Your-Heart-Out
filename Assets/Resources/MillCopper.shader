@@ -22,6 +22,7 @@ Shader "Farm/Press copper"
             #include "Lighting.cginc"
             sampler2D _MainTex, _Relief;
             half _FarmNight, _Heat, _Steel;
+            float4 _BedShadows[3];
             struct Vertex {
                 float4 pos:SV_POSITION;
                 float3 worldPos:TEXCOORD0;
@@ -70,6 +71,18 @@ Shader "Farm/Press copper"
                     color=base*(.57+.53*sun+.32*sky-.16*_FarmNight);
                     color+=half3(.91,.97,1)*(.34*bar+.39*rim+.18*window);
                     color+=half3(.56,.144,.014)*saturate(-reflectedY);
+                }
+                if(abs(i.worldPos.y-1.22)<.008 && n.y>.55)
+                {
+                    half shade=0;
+                    [unroll] for(int j=0;j<3;j++)
+                    {
+                        float4 foot=_BedShadows[j];
+                        float2 delta=(i.worldPos.xz-foot.xy)*float2(12,14);
+                        float r2=dot(delta,delta)/max(.1,foot.w*foot.w);
+                        shade+=foot.z*(.58*exp2(-4.3*r2)+.34*exp2(-1.35*r2));
+                    }
+                    color*=1-saturate(shade)*half3(.91,.96,.98);
                 }
                 UNITY_APPLY_FOG(i.fogCoord,color);
                 return half4(color,1);

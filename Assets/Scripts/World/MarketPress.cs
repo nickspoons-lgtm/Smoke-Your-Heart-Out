@@ -6,6 +6,56 @@ namespace SmokeYourHeartOut
     public sealed partial class BackMarket
     {
         Transform nozzle,receiver;
+        Material millFlowers;
+        readonly Vector4[] footprints=new Vector4[3];
+        static readonly int BedShadows=Shader.PropertyToID("_BedShadows");
+        Mesh chaff;
+        Transform chaffRoot;
+        readonly Vector3[] flecks=new Vector3[3*7*4];
+
+        // A handful of torn sepals per impact. Use one small dynamic mesh for all
+        // three bursts so the press never spawns or destroys particles per cycle.
+        void BuildChaff()
+        {
+            chaff=Remember(new Mesh{name="Loose bracts"});
+            chaff.MarkDynamic();
+            var indices=new int[flecks.Length/4*6];
+            var colors=new Color32[flecks.Length];
+            for(int i=0;i<flecks.Length/4;i++)
+            {
+                int k=i*4,j=i*6;
+                indices[j]=k;indices[j+1]=k+1;indices[j+2]=k+2;
+                indices[j+3]=k;indices[j+4]=k+2;indices[j+5]=k+3;
+                colors[k]=colors[k+3]=new Color32(92,116,27,255);
+                colors[k+1]=i%3==0?new Color32(255,172,42,255):new Color32(159,203,50,255);
+                colors[k+2]=new Color32(223,229,87,255);
+            }
+            chaff.vertices=flecks;chaff.triangles=indices;chaff.colors32=colors;
+            chaff.bounds=new Bounds(new(0,1.29f,.5f),new(.65f,.22f,.29f));
+            chaffRoot=FarmCraft.Mount(inlinePress,chaff,Keep(new Material(Resources.Load<Shader>("MillChaff"))),default);
+        }
+
+        void Shed(int index,float t,float contact,float x,float z,float height)
+        {
+            for(int j=0;j<7;j++)
+            {
+                int id=index*7+j;
+                float phase=id*2.39996f;
+                float age=Mathf.Clamp01((t-contact-.003f*(j%3))/(.061f+.006f*j));
+                float spread=(1-(1-age)*(1-age))*(.066f+.009f*(j%4));
+                float size=.006f*(1+.18f*(id%4))*Mathf.SmoothStep(0,1,age*7)*
+                    (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.505f,.603f,t)));
+                var p=new Vector3(x+Mathf.Sin(phase)*spread,
+                    1.224f+Mathf.Min(height*.82f,age*(1-age)*(.17f+.033f*j)),
+                    Mathf.Min(.567f,z+Mathf.Cos(phase)*spread));
+                float spin=phase+age*(j%2==0?6:-8);
+                var tip=new Vector3(Mathf.Cos(spin),Mathf.Sin(spin)*(1-age),Mathf.Sin(spin)*age)*size;
+                var side=new Vector3(-Mathf.Sin(spin),Mathf.Cos(spin)*(1-age),Mathf.Cos(spin)*age)*size*.42f;
+                int k=id*4;
+                flecks[k]=p-tip;flecks[k+1]=p+side;
+                flecks[k+2]=p+tip;flecks[k+3]=p-side;
+            }
+        }
         readonly Transform[] flowers=new Transform[3];
         Transform pilot,needle,drop,rollerTray;
         readonly Transform[] rollers=new Transform[9];
@@ -139,7 +189,9 @@ namespace SmokeYourHeartOut
             var heads=new FlowerHeads();
             heads.Add(Vector3.zero,.1f);
             var mesh=Remember(heads.Bake());
-            for(int i=0;i<flowers.Length;i++)flowers[i]=FarmCraft.Mount(inlinePress,mesh,freshFlower,default);
+            millFlowers=Keep(new Material(freshFlower));
+            for(int i=0;i<flowers.Length;i++)flowers[i]=FarmCraft.Mount(inlinePress,mesh,millFlowers,default);
+            BuildChaff();
             var amber=Keep(AmberFinish.Create(.58f));
             var ripple=new FarmCraft();
             ripple.Tube(36,u=>new(Mathf.Cos(u*6.283185f),0,Mathf.Sin(u*6.283185f)),.127f,Vector3.up);
@@ -172,11 +224,16 @@ namespace SmokeYourHeartOut
                 plume.localScale=new(size,size*(.64f+age),1);
                 plume.localRotation=Quaternion.Euler(0,0,j*51+46*age);
             }
+            chaffRoot.gameObject.SetActive(!passingBud && t>.226f && t<.603f);
             rollerTray.gameObject.SetActive(passingBud && t<1);
             receiver.localPosition=new(.452f-.168f*(Ease(.16f,.35f)-Ease(.813f,.97f)),1.455f,.478f);
             receiver.gameObject.SetActive(passingBud && t<1);
             if(passingBud)
             {
+                // A route switch can skip the last frame of the outgoing cycle.
+                System.Array.Clear(footprints,0,footprints.Length);
+                copper.SetVectorArray(BedShadows,footprints);
+                millFlowers.SetFloat("_Crush",0);
                 copper.SetFloat("_Heat",0);
                 float extend=Ease(0,.172f)-Ease(.835f,1);
                 rollerTray.localPosition=new(0,1.366f,Mathf.Lerp(-.39f,.478f,extend));
@@ -200,7 +257,7 @@ namespace SmokeYourHeartOut
                     float contact=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.291f,.197f,Mathf.Abs(x)));
                     float ride=1.443f+.0028f*Mathf.Cos(2*Mathf.PI*x/.052f);
                     headBud.localPosition=new(x,Mathf.Lerp(1.455f,ride,contact),.478f+.005f*Mathf.Sin(i*5+u*6));
-                    headBud.localRotation=Quaternion.Euler(8*Mathf.Sin(6.28f*u),6*Mathf.Cos(i+u*5),90+7*Mathf.Sin(i*7+u*13));
+                    headBud.localRotation=Quaternion.Euler(8*Mathf.Sin(6.28f*u),6*Mathf.Cos(i+u*5)+contact*76*Mathf.Sin(6.28f*u),90+contact*9*Mathf.Sin(i*7+u*13));
                     headBud.localScale=Vector3.one*.94f;
                 }
                 return;
@@ -213,20 +270,38 @@ namespace SmokeYourHeartOut
             nozzle.localPosition=new(-.82f+.57f*(Ease(0,.085f)-Ease(.296f,.38f)),1.455f,.478f);
             pilot.gameObject.SetActive(t<.985f);
             float height=Mathf.Min(.16f,platen.localPosition.y-1.316f)*(1-Ease(.621f,.699f));
+            float crush=1-height/.16f;
+            millFlowers.SetFloat("_Crush",crush);
             for(int i=0;i<flowers.Length;i++)
             {
                 var bud=flowers[i];
-                float u=Mathf.InverseLerp(.072f+i*.077f,.278f+i*.071f,t);
-                bud.gameObject.SetActive(u>0 && height>.001f);
-                if(!bud.gameObject.activeSelf)continue;
-                float flight=Mathf.Min(1,u/.77f);
-                float bounce=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(.77f,1,u));
-                float radius=.93f+.2f*(1-height/.16f);
-                bud.localPosition=new(Mathf.Lerp(-.335f,.13f-i*.157f,1-(1-u)*(1-u)),
-                    Mathf.Lerp(1.455f,1.22f+height*.404f,flight*flight)+.022f*bounce,.465f+.026f*i);
-                bud.localRotation=Quaternion.Euler(0,i*71+u*170,Mathf.Lerp(-85,0,flight)+bounce*13);
-                bud.localScale=new(radius,height/.16f,radius);
+                float launch=.072f+i*.077f;
+                float landingTime=.226f+i*.066f;
+                float flight=Mathf.InverseLerp(launch,landingTime,t);
+                float settle=Mathf.InverseLerp(landingTime,landingTime+.084f,t);
+                float bounce=4*settle*(1-settle)*(.029f-.005f*i);
+                float size=i==0?.98f:i==1?.89f:.94f;
+                float land=.122f-.148f*i;
+                float z=i==0?.473f:i==1?.517f:.488f;
+                float drift=i==2?-.017f:.026f;
+                float x=Mathf.Lerp(-.346f,land-drift,1-(1-flight)*(1-flight))+
+                    drift*(1-(1-settle)*(1-settle));
+                float lift=(1-flight*flight)*.175f+bounce;
+                float tilt=(i==0?22:i==1?-14:31)*(1-crush);
+                float wobble=(i==1?1:-1)*Mathf.Sin(settle*7)*19*(1-settle);
+                float radius=size*(1+.27f*crush);
+                float scaleY=height/.16f*size;
+                bud.gameObject.SetActive(flight>0 && height>.001f);
+                bud.localPosition=new(x,1.22f+scaleY*.0625f+lift,Mathf.Lerp(.478f,z,flight));
+                bud.localRotation=Quaternion.Euler(0,i*71+flight*156+settle*14,
+                    Mathf.Lerp(-90,tilt,flight)+wobble);
+                bud.localScale=new(radius,scaleY,radius);
+                Vector3 root=inlinePress.TransformPoint(new Vector3(x,1.22f,z));
+                footprints[i]=new(root.x,root.z,Mathf.Clamp01(1-lift*9)*Mathf.Clamp01(height*70),radius);
+                if(chaffRoot.gameObject.activeSelf)Shed(i,t,landingTime,land,z,height);
             }
+            copper.SetVectorArray(BedShadows,footprints);
+            if(chaffRoot.gameObject.activeSelf)chaff.SetVertices(flecks);
             // Smaller beads well up individually before joining the runoff.
             for(int i=0;i<beads.Length;i++)
             {
