@@ -2,6 +2,7 @@ Shader "Farm/PressFlower"
 {
     Properties
     {
+        _StrainInk ("Strain",Color)=(0,0,0,0)
         [HideInInspector] _Packing ("Jar fill",Vector)=(0,0,0,0)
         _MainTex ("Flower tissue", 2D) = "white" {}
         _Crush ("Compression", Range(0,1)) = 0
@@ -11,6 +12,7 @@ Shader "Farm/PressFlower"
         Tags { "RenderType"="Opaque" }
         Cull Off
         CGPROGRAM
+            half4 _StrainInk;
         #pragma surface surf Standard fullforwardshadows addshadow vertex:PackFlowers
         #pragma target 3.0
         #include "UnityCG.cginc"
@@ -31,6 +33,7 @@ Shader "Farm/PressFlower"
             body=body*(.68+.66*sampleColor.g)+sampleColor*.08;
             if(uv.x>3.5)body=lerp(half3(.019,.157,.049),half3(.31,.51,.034),t);
             else if(uv.x>1.5)body=half3(1,.37,.039);
+            if(uv.x<1.5)body=lerp(body,_StrainInk.rgb*(.31+light*.69),_StrainInk.a*.92);
             o.Albedo=lerp(body,body*half3(.51,.31,.2),_Crush);
             o.Emission=body*(.19-.13*_Crush);
             o.Smoothness=.22+.26*_Crush;

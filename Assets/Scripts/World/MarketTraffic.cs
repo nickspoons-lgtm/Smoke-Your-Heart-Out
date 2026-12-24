@@ -88,6 +88,19 @@ namespace SmokeYourHeartOut
             driver.position=Vector3.MoveTowards(a,b,distance);
             driver.rotation=Quaternion.RotateTowards(driver.rotation,Quaternion.LookRotation(returning?a-b:b-a),Time.deltaTime*420);
         }
+        internal static int WaitLimit(int rank)=>rank switch {0=>75,1=>50,2=>30,3=>16,_=>6};
+        internal static int AdPrice(int rank)=>rank switch {0=>7500,1=>24000,2=>68000,3=>145000,_=>0};
+        internal static void Advertise(GameManager g)
+        {
+            var d=g.Data;
+            int cost=AdPrice(d.marketing);
+            if(!g.HUD.MarketOpen || !CanUse(g) || !d.marketOwned || cost<=0 || cost>d.vibes)return;
+            d.vibes-=cost;
+            d.customerWait*=WaitLimit(d.marketing+1)/(float)WaitLimit(d.marketing);
+            d.marketing++;
+            g.Notify();
+            g.SavePurchase();
+        }
         void Visit(GameManager g,float dt)
         {
             var d=g.Data;
@@ -98,7 +111,7 @@ namespace SmokeYourHeartOut
                 if(d.customerWait>0)
                 {
                     // Existing saves may still have a ten-minute wait pending.
-                    d.customerWait=Mathf.Min(d.customerWait,90);
+                    d.customerWait=Mathf.Min(d.customerWait,WaitLimit(d.marketing));
                     float consumed=Mathf.Min(d.customerWait,dt);
                     d.customerWait-=consumed;
                     dt-=consumed;
@@ -118,7 +131,7 @@ namespace SmokeYourHeartOut
             if(finished)
             {
                 ResetVisit();
-                d.customerWait=Random.Range(1,91);
+                d.customerWait=Random.Range(1,WaitLimit(d.marketing)+1);
             }
         }
         bool Advance(GameManager g,int lane,float elapsed)
@@ -154,9 +167,17 @@ namespace SmokeYourHeartOut
                 {
                     paid[lane]=true;
                     int room=int.MaxValue-d.vibes;
-                    int order=210+Mathf.Clamp(d.marketStock+d.marketDabs-840,0,210);
-                    int dabs=Mathf.Min(order/2,d.marketDabs,room/8);
-                    int bud=Mathf.Min(order-dabs,d.marketStock,(room-8*dabs)/5);
+                    int order=Mathf.Min(GameData.Goal-d.smoked,210+Mathf.Clamp(d.marketStock+d.marketDabs-840,0,210));
+                    int dabs=0,bud=0;
+                    // Higher-value strains sell first across both kinds of jars.
+                    for(int grade=3;grade>=0 && order>0;grade--)
+                    {
+                        int resin=Mathf.Min(order,d.shopDabs.Count(grade,d.marketDabs),room/8);
+                        order-=resin;room-=8*resin;dabs+=resin;
+                        int flower=Mathf.Min(order,d.shopBud.Count(grade,d.marketStock),room/5);
+                        order-=flower;room-=5*flower;bud+=flower;
+                    }
+                    d.shopDabs.Take(dabs);d.shopBud.Take(bud);
                     int sold=bud+dabs;
                     int income=bud*5+dabs*8;
                     d.marketDabs-=dabs;d.marketStock-=bud;d.vibes+=income;d.marketEarnings+=income;

@@ -45,7 +45,13 @@ namespace SmokeYourHeartOut
                 PrimitivePart(fixture,PrimitiveType.Cylinder,"Rose",new(0,-.149f,-1.176f),new(.19f,.04f,.19f),iron);
                 FarmCraft.Mount(fixture,shade,green,default);
                 FarmCraft.Mount(fixture,rolled,brass,default);
-                PrimitivePart(fixture,PrimitiveType.Sphere,"Milk glass",new(0,.018f,0),new(.348f,.154f,.348f),lampGlass);
+                for(int i=0;i<5;i++)
+                    PrimitivePart(fixture,PrimitiveType.Cylinder,"Threaded socket",new(0,.033f-i*.014f,0),new(.093f,.008f,.093f),i%2==0?brass:iron);
+                var globe=Remember(ProceduralArt.BuildLatheMesh("Tungsten pear",new Vector2[]{
+                    new(.038f,-.019f),new(.039f,-.058f),new(.047f,-.079f),new(.071f,-.104f),
+                    new(.083f,-.132f),new(.084f,-.16f),new(.077f,-.187f),new(.061f,-.206f),
+                    new(.037f,-.22f),new(.012f,-.225f),new(0,-.229f)},40));
+                FarmCraft.Mount(fixture,globe,lampGlass,default);
                 var beam=Group(parent,"Work light").gameObject.AddComponent<Light>();
                 beam.transform.localPosition=at-Vector3.up*.095f;
                 beam.transform.localRotation=yaw*Quaternion.LookRotation(new(0,-1,-.18f));
@@ -103,13 +109,13 @@ namespace SmokeYourHeartOut
             float night=DayNightWeather.Night;
             var delta=game.Player.transform.position-inlinePress.position;
             float distance=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(21,38,delta.magnitude));
-            float warmth=.16f+.84f*night;
+            float warmth=1.6f+.48f*night;
             bool running=tier==2 && pressMotion>0;
             millLamp.enabled=tier==2 && distance>0;
             deliveryLamp.enabled=tier>=1 && distance>0;
             millLamp.intensity=(1.04f+1.95f*night+(running?.5f:0))*distance;
             deliveryLamp.intensity=(.63f+2.1f*night)*distance;
-            lampGlass.SetColor("_EmissionColor",new Color(1.44f,.79f,.32f)*warmth);
+            lampGlass.SetColor("_EmissionColor",new Color(2.45f,1.03f,.21f)*warmth);
         }
     }
 }

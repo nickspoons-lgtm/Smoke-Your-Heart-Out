@@ -9,6 +9,7 @@ namespace SmokeYourHeartOut
     public sealed class FarmWindbreak : MonoBehaviour
     {
         readonly Mesh[] _trees = new Mesh[5];
+        readonly Mesh[] distant=new Mesh[5];
         Material _material;
         Texture2D _sprig;
         Material _drift;
@@ -19,29 +20,43 @@ namespace SmokeYourHeartOut
             _material = new Material(Resources.Load<Shader>("Orchard")) { enableInstancing=true };
             _material.mainTexture = _sprig = Sprig();
             _material.SetTexture("_Bark",Resources.Load<Texture2D>("Textures/Generated/CedarGrain"));
-            for (int i=0;i<_trees.Length;i++) _trees[i] = Grow(i+54);
+            for (int i=0;i<_trees.Length;i++) {_trees[i]=Grow(i+54);distant[i]=Grow(i+54,true);}
             _drift=new Material(Resources.Load<Shader>("MapleDrift")) { enableInstancing=true };
             _leaves=FallingLeaves();
             var rng = new System.Random(913);
             float Rand(float lo,float hi) => Mathf.Lerp(lo,hi,(float)rng.NextDouble());
-            void Place(float x,float z,float size)
+            void Place(float x,float z,float size,bool outer=false,float ground=0)
             {
-                if(z<-33 && z>-52 && Mathf.Abs(x)<98)z-=20;
+                if(ground==0 && z<-33 && z>-52 && Mathf.Abs(x)<98)z-=20;
                 if(z<-46 && z>-70 && Mathf.Abs(x+36)<18)z-=25;
                 var tree = new GameObject("Windbreak",typeof(MeshFilter),typeof(MeshRenderer));
                 tree.transform.SetParent(transform,false);
-                tree.transform.localPosition = new(x,-.17f,z);
+                tree.transform.localPosition = new(x,ground-.17f,z);
                 tree.transform.localScale = Vector3.one*size;
                 tree.transform.localRotation = Quaternion.Euler(0,Rand(0,360),0);
-                tree.GetComponent<MeshFilter>().sharedMesh = _trees[rng.Next(_trees.Length)];
+                int variety=rng.Next(_trees.Length);
+                tree.GetComponent<MeshFilter>().sharedMesh=_trees[variety];
                 var renderer = tree.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial = _material;
                 renderer.shadowCastingMode = ShadowCastingMode.TwoSided;
+                if(outer)
+                {
+                    tree.name="Boundary maple";
+                    var far=new GameObject("Distant canopy",typeof(MeshFilter),typeof(MeshRenderer));
+                    far.transform.SetParent(tree.transform,false);
+                    far.GetComponent<MeshFilter>().sharedMesh=distant[variety];
+                    var low=far.GetComponent<MeshRenderer>();
+                    low.sharedMaterial=_material;
+                    low.shadowCastingMode=ShadowCastingMode.Off;
+                    var lod=tree.AddComponent<LODGroup>();
+                    lod.SetLODs(new[]{new LOD(.129f,new Renderer[]{renderer}),new LOD(0,new Renderer[]{low})});
+                    lod.RecalculateBounds();
+                }
                 var trunk = tree.AddComponent<CapsuleCollider>();
                 trunk.center = new(0,1.65f,0);
                 trunk.height = 3.3f;
                 trunk.radius = .28f;
-                if(Mathf.Abs(x)<85 && z>-58)
+                if(!outer && Mathf.Abs(x)<85 && z>-58)
                 {
                     var litter=new GameObject("Maple keys",typeof(MeshFilter),typeof(MeshRenderer));
                     litter.transform.SetParent(tree.transform,false);
@@ -65,9 +80,56 @@ namespace SmokeYourHeartOut
                     Place(side*Rand(74f,79f),-9-j*5.8f,Rand(1.24f,1.84f));
                 for(int i=0;i<8;i++)
                     Place(side*Rand(2.6f,38f),Rand(-92,-61),Rand(1.15f,2.25f));
-                for(int i=0;i<45;i++)
-                    Place(side*(FarmWorld.FieldWidth*.5f+Rand(14,40)),Rand(-5,FarmWorld.FieldDepth+5),Rand(1.3f,2.4f));
             }
+            // Both road mouths sit below a wooded ridge that bends into the
+            // south windbreak. Leave the opening and approach lanes clear.
+            for(int side=-1;side<=1;side+=2)
+            {
+                foreach(int flank in new[]{-1,1})
+                    for(int j=0;j<4;j++)
+                        Place(side*Rand(67.8f,69.1f),-42+flank*(9+j*3.7f),Rand(.57f,.89f),true,.01f);
+                for(int row=0;row<3;row++)
+                for(int i=0;i<13;i++)
+                {
+                    float across=-32+i*5.35f+Rand(-1,1);
+                    float depth=5+row*6+Rand(-1,1);
+                    Place(side*(73+depth),across-42,Rand(.94f,1.6f),true,Ridge(across,depth)-.28f);
+                }
+                for(int row=0;row<2;row++)
+                for(int i=0;i<=12;i++)
+                {
+                    float angle=i*Mathf.PI/24;
+                    float radius=31+row*7+Rand(-1,1);
+                    Place(side*(51+radius*Mathf.Cos(angle)),-65-radius*Mathf.Sin(angle),Rand(1.38f,2.25f),true);
+                }
+            }
+            // Two staggered rows behind the shop and beyond the last crop on all sides.
+            // Leave the barn apron, road and tunnel portals clear.
+            for(int band=0;band<2;band++)
+            {
+                float w=FarmWorld.FieldWidth*.5f+12+band*12;
+                float south=-99-band*12,north=FarmWorld.FieldDepth+12+band*12;
+                void Edge(Vector3 start,Vector3 end)
+                {
+                    int count=Mathf.CeilToInt(Vector3.Distance(start,end)/9.4f);
+                    for(int i=0;i<count;i++)
+                    {
+                        var point=Vector3.Lerp(start,end,(i+band*.5f)/count);
+                        float size=Rand(1.56f,2.45f)+band*.58f;
+                        Place(point.x+Rand(-2,2),point.z+Rand(-2,2),size,true);
+                    }
+                }
+                Vector3 a=new(-w,0,south),b=new(w,0,south),c=new(w,0,north),d=new(-w,0,north);
+                Edge(a,b);Edge(b,c);Edge(c,d);Edge(d,a);
+            }
+        }
+
+        internal static float Ridge(float across,float depth)
+        {
+            float shoulder=Mathf.SmoothStep(1,0,Mathf.InverseLerp(8,40,Mathf.Abs(across)));
+            float crown=Mathf.Sin(Mathf.PI*Mathf.Clamp01(depth/38));
+            float rise=7.9f+4.2f*crown+1.1f*Mathf.Sin(across*.33f+depth*.16f)*crown;
+            return Mathf.Lerp(-.45f,rise,shoulder)*Mathf.SmoothStep(1,0,Mathf.InverseLerp(21,36,depth));
         }
 
         // The leaf outline is folded about the midrib. Each instance keeps its
@@ -160,7 +222,7 @@ namespace SmokeYourHeartOut
             return texture;
         }
 
-        static Mesh Grow(int seed)
+        static Mesh Grow(int seed,bool far=false)
         {
             var rng = new System.Random(seed);
             float R(float lo,float hi)=>Mathf.Lerp(lo,hi,(float)rng.NextDouble());
@@ -184,7 +246,8 @@ namespace SmokeYourHeartOut
                 var axis=(end-root).normalized;
                 var right=Vector3.Cross(axis,Mathf.Abs(axis.z)>.94f?Vector3.right:Vector3.forward).normalized;
                 var other=Vector3.Cross(right,axis);
-                int sides=width>.15f ? 14 : 7;
+                if(far && width<.08f)return;
+                int sides=far?4:width>.15f ? 14 : 7;
                 float length=(end-root).magnitude;
                 int start=v.Count;
                 for(int j=0;j<=sides;j++)
@@ -235,6 +298,8 @@ namespace SmokeYourHeartOut
                     Color tint=Color.Lerp(baseHue*new Color(.54f,.77f,1.12f),
                         baseHue*new Color(1.28f,1.12f,.8f)+new Color(.14f,.081f,.008f),light);
                     tint*=R(.83f,1.09f);
+                    if(far && j%10!=0)continue;
+                    if(far)scale*=2.23f;
                     int k=v.Count;
                     // A loose folded twig. Map the entire spray to keep the outer leaves intact.
                     Point(p-rise*scale-side*scale,n-side*.28f,tint*.78f,.22f,0,0);
@@ -279,6 +344,7 @@ namespace SmokeYourHeartOut
         }
         void OnDestroy()
         {
+            foreach(var mesh in distant)Destroy(mesh);
             foreach(var mesh in _trees) Destroy(mesh);
             Destroy(_material);
             Destroy(_sprig);

@@ -29,7 +29,7 @@ namespace SmokeYourHeartOut
             // Leave the next shop shipment in the silo while shelves need filling.
             if(automatic && d.pipeline>0 && d.marketOwned)
                 room=Mathf.Min(room,d.siloGold+Mathf.Max(0,d.siloBud-Mathf.Min(42,BackMarket.FreeShelves(d))));
-            int count=GameManager.Transfer(ref d.siloBud,ref d.siloGold,ref d.bud,ref d.goldenBud,room);
+            int count=GameManager.MoveStock(ref d.siloLot,ref d.bagLot,ref d.siloBud,ref d.siloGold,ref d.bud,ref d.goldenBud,room);
             int pickup=Mathf.Min(d.exchangeBud,Mathf.Max(0,g.HarvestCapacity-d.bud-d.goldenBud));
             d.exchangeBud-=pickup;
             d.bud+=pickup;
@@ -924,6 +924,7 @@ namespace SmokeYourHeartOut
                     int gift=Mathf.Min(d.rareLoads[i],free+d.bud);
                     if(gift==0)continue;
                     int swap=Mathf.Max(0,gift-free);
+                    d.cargoLots[i].Add(d.bagLot.Take(swap));
                     d.bud-=swap;d.loads[i]+=swap;
                     d.goldenBud+=gift;d.rareLoads[i]-=gift;
                     b.returning=d.loads[i]+d.rareLoads[i]>0;
@@ -939,7 +940,7 @@ namespace SmokeYourHeartOut
                     if(room<=0 || (stock>0 && b.open<1))continue;
                     if(stock>0 && (b.unload+=Time.deltaTime)<.19f)continue;
                     b.unload=0;
-                    if(GameManager.Transfer(ref d.loads[i],ref d.rareLoads[i],ref d.siloBud,ref d.siloGold,room)>0)g.Notify();
+                    if(GameManager.MoveStock(ref d.cargoLots[i],ref d.siloLot,ref d.loads[i],ref d.rareLoads[i],ref d.siloBud,ref d.siloGold,room)>0)g.Notify();
                     if(d.loads[i]+d.rareLoads[i]==0 && g.World.Survey.Remaining>reservations.Count)b.returning=false;
                     continue;
                 }
@@ -955,6 +956,7 @@ namespace SmokeYourHeartOut
                 {
                     int count=g.World.HarvestBatch(dest,reach,batch,out _,out int rare,Vector3.zero);
                     g.CreditStrain(g.World.HarvestBonus);
+                    d.cargoLots[i].Add(g.World.CutLot);
                     d.harvested+=count;d.loads[i]+=count-rare;d.rareLoads[i]+=rare;
                     if(count>0)g.Notify();
                 }

@@ -2,6 +2,7 @@ Shader "SmokeYourHeartOut/PlantLit"
 {
     Properties
     {
+        _StrainInk ("Jar tint", Color) = (0,0,0,0)
         _Color ("Tint", Color) = (1,1,1,1)
         _MainTex ("Albedo", 2D) = "white" {}
         _BumpMap ("Normal", 2D) = "bump" {}
@@ -26,7 +27,7 @@ Shader "SmokeYourHeartOut/PlantLit"
         sampler2D _BumpMap;
         sampler2D _RoughnessMap;
         sampler2D _OcclusionMap;
-        fixed4 _Color;
+        fixed4 _Color, _StrainInk;
         half _NormalStrength;
         half _Glossiness;
         half _Metallic;
@@ -47,7 +48,7 @@ Shader "SmokeYourHeartOut/PlantLit"
         void surf(Input input, inout SurfaceOutputStandard output)
         {
             fixed4 albedo = tex2D(_MainTex, input.uv_MainTex) * _Color;
-            output.Albedo = albedo.rgb;
+            output.Albedo = lerp(albedo.rgb, _StrainInk.rgb * (.62 + albedo.g), _StrainInk.a);
             output.Normal = UnpackScaleNormal(tex2D(_BumpMap, input.uv_MainTex), _NormalStrength);
             output.Metallic = _Metallic;
             output.Smoothness = saturate((1 - tex2D(_RoughnessMap, input.uv_MainTex).r) * .5h + _Glossiness * .5h);

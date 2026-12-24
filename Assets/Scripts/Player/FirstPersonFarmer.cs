@@ -56,13 +56,15 @@ namespace SmokeYourHeartOut
             else _verticalVelocity+=Physics.gravity.y*dt;
         }
         FarmLadder climbing;
-        internal string LadderHint=>climbing?"W / S   Climb     Space   Let go":FarmLadder.Near(transform.position)?"F   Use ladder":"";
+        internal string LadderHint=>climbing?"W / S   Climb     Space   Let go":FarmLadder.Near(transform.position)?"F   Grab ladder     W / S   Climb":"";
         bool Climb(Vector3 input)
         {
             if(!climbing)
             {
-                if(!Input.GetKeyDown(KeyCode.F))return false;
-                climbing=FarmLadder.Near(transform.position);
+                bool grab=Input.GetKeyDown(KeyCode.F);
+                var nearby=FarmLadder.Near(transform.position);
+                if(!grab && !(nearby && Input.GetKey(KeyCode.W) && nearby.Facing(transform)))return false;
+                climbing=nearby;
                 if(!climbing)return false;
                 _verticalVelocity=0;
             }
@@ -278,6 +280,21 @@ namespace SmokeYourHeartOut
             }
         }
 
+        internal void ProductTint(int grade)
+        {
+            var tone=StrainLot.Color(grade);
+            foreach(var mat in new[]{_dabResin,_jointPaperMaterial,_violetGlass,_seaGlass,_feedGlass})
+                mat.SetColor("_StrainInk",tone);
+            _roll.Tint(tone);
+            var bowl=new MaterialPropertyBlock();
+            bowl.SetColor("_StrainInk",tone);
+            _bowlTip.GetComponent<Renderer>().SetPropertyBlock(bowl);
+        }
+        internal void Wear(int look)
+        {
+            _denim.SetColor("_ClothColor",FarmerStyle.Shirt(look));
+            _handPaint.SetColor("_SkinColor",FarmerStyle.Skin(look));
+        }
         internal void ShowHands(bool show)=>_handsRoot.gameObject.SetActive(show);
         void FrameOpening()
         {
@@ -379,7 +396,8 @@ namespace SmokeYourHeartOut
             }
             if(Input.GetKeyDown(KeyCode.F))
             {
-                if(game.CanClearCarrots)game.ClearCarrots();
+                if(HarvestGarage.Near(transform.position))game.HUD.OpenGarage(game);
+                else if(game.CanClearCarrots)game.ClearCarrots();
                 else if(TestWorkshop.AtConsole(transform.position))game.HUD.OpenTestBench(game);
                 else if(game.HUD.FacingScroll(View))game.HUD.ReadScroll(game);
                 else if(Farmhouse.NearCards(transform.position) || game.World.Roulette.Near(transform.position))game.HUD.OpenRoulette(game);
@@ -393,7 +411,11 @@ namespace SmokeYourHeartOut
             if(Input.GetKeyDown(KeyCode.Alpha3))game.SelectSmokeTool(SmokeTool.Rig);
             if (_actionCooldown <= 0f && game.PortablePhase<0)
             {
-                if(game.DisplaySide==8 && Input.GetKey(KeyCode.E))
+                if(truck && game.Data.truck>0 && truck.Near(transform.position) && game.Data.Tank(0).bud>0 && Input.GetKey(KeyCode.E))
+                {
+                    if(Input.GetKeyDown(KeyCode.E))HarvestGarage.Take(game,0);
+                }
+                else if(game.DisplaySide==8 && Input.GetKey(KeyCode.E))
                 {
                     if(Input.GetKeyDown(KeyCode.E))SiloFleet.Collect(game);
                 }
@@ -542,8 +564,11 @@ namespace SmokeYourHeartOut
                 && game.HarvestNearest();
             _cutGold=game.Data.goldenBud>gold;
             _actionCooldown = GameManager.CutInterval(game.Data.harvesting,game.Data.clipperSpeed);
+            // A single slow sweep can cover several independent harvest ticks.
+            bool chainsaw=game.Data.harvesting>GameManager.ForkLimit;
+            if(chainsaw && _harvestAnimation>0)return;
             PlayHarvestAnimation();
-            _cutDuration = Mathf.Min(.38f,_actionCooldown/game.WorkRate);
+            _cutDuration = chainsaw?.8f:Mathf.Min(.38f,_actionCooldown/game.WorkRate);
             _cutPending = true;
         }
 
@@ -703,6 +728,7 @@ namespace SmokeYourHeartOut
                 float lift = ActionHold(p, .17f, .82f);
                 _rigProp.localPosition = Vector3.Lerp(new Vector3(.48f, -.76f, .86f), new Vector3(.118f, -.19f, .665f), lift);
                 _rigProp.localRotation = Quaternion.Euler(Mathf.Lerp(8f, -9f, lift), -16f, -5f);
+                if(gameState.Data.RigTier>4)_rigProp.localPosition+=new Vector3(0,-.01f,.054f)*lift;
                 FollowBreath(_rigProp,p);
                 float sizzle = Mathf.Sin(p * Mathf.PI * 18f) * lift;
                 _violetGlass.SetFloat("_Draw",p);
@@ -788,6 +814,7 @@ namespace SmokeYourHeartOut
                 {
                     _bongProp.localPosition = Vector3.Lerp(new Vector3(.34f, -.78f, .86f), new Vector3(.076f, -.215f, .692f), lift);
                     _bongProp.localRotation = Quaternion.Euler(Mathf.Lerp(6f, -11f, lift), -8f, -6f);
+                    if(gameState.Data.BongTier>5)_bongProp.localPosition+=new Vector3(0,-.016f,.086f)*lift;
                     FollowBreath(_bongProp,p);
                     GripGlass(_bongProp, lift);
                     Wisp(_bowlTip.position,lift,.17f);

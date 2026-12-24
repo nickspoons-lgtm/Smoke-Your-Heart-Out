@@ -2,6 +2,7 @@ Shader "SmokeYourHeartOut/LiveCoal"
 {
     Properties
     {
+        _StrainInk ("Strain",Color)=(0,0,0,0)
         [HDR] _EmissionColor ("Temperature", Color) = (1,.2,.02,1)
         _MainTex ("Fractures",2D)="white"{}
         _Band ("Wrap edge", Float)=0
@@ -12,6 +13,7 @@ Shader "SmokeYourHeartOut/LiveCoal"
         Pass
         {
             CGPROGRAM
+            half4 _StrainInk;
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
@@ -46,6 +48,8 @@ Shader "SmokeYourHeartOut/LiveCoal"
                 heat*=1-charred;
                 half3 coal=_EmissionColor.rgb*half3(1,1.24,.84)*heat;
                 coal+=half3(.22,.36,.063)*draw*split*split*(1-charred);
+                shell=lerp(shell,_StrainInk.rgb,_StrainInk.a*.9);
+                coal=lerp(coal,_StrainInk.rgb*heat*1.8,_StrainInk.a*.69);
                 return half4(shell*(1-.87*heat)+coal,1);
             }
             ENDCG

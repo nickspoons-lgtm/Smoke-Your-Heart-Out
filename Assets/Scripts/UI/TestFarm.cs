@@ -151,7 +151,7 @@ namespace SmokeYourHeartOut
                 Go(FlightStand.Site.x,FlightStand.Site.z+2.14f,180);Toast(FlightStand.Modes[d.jetpack-1]);
             });
             Option(11,"Truck + 100 joints",()=>{
-                g.Data.truck=4;g.Data.jointCase=8;g.Data.joints=100;g.Data.selectedSmokeTool=0;
+                g.Data.truck=GameManager.MaxLevel(UpgradeType.Truck);g.Data.jointCase=8;g.Data.joints=100;g.Data.selectedSmokeTool=0;
                 var p=g.World.Pickup.transform.position;Go(p.x,p.z+1.96f,180);
             });
             void Sky(int count)

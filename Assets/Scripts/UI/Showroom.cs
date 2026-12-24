@@ -5,7 +5,7 @@ namespace SmokeYourHeartOut
 {
     public sealed partial class GameHUD
     {
-        static readonly string[] StationNames={"","Field tools","Auto roller","Press","Truck","Tractor","Bong","Dab rig","Silo","Jetpack"};
+        static readonly string[] StationNames={"","Field tools","Auto roller","Press","Truck","Tractor","Bong & rig","Bong & rig","Silo","Jetpack"};
         static readonly int[] MainOffer={-1,2,13,4,12,6,3,5,21,22};
         static int SecondOffer(int id)=>id==6?BigBong:id==7?BigRig:id==8?20:id==5?19:id==4?14:id==3?15:-1;
         static int Dealer(int item,GameManager game)=>item switch
@@ -39,7 +39,7 @@ namespace SmokeYourHeartOut
                     _=>false
                 };
             }
-            return game.DisplaySide==_side && Dealer(_selectedOffer,game)==_side && type==Product(_selectedOffer);
+            return (game.DisplaySide==_side || ((_side==6 || _side==7) && (game.DisplaySide==6 || game.DisplaySide==7))) && Dealer(_selectedOffer,game)==_side && type==Product(_selectedOffer);
         }
 
         void SelectDisplay(int side)
@@ -82,8 +82,10 @@ namespace SmokeYourHeartOut
             _deliveryPage.onClick.AddListener(()=>{if(_side==8)TurnPage(Delivery);});
             _pipePage=CreateButton("Pipeline",t,"Pipeline",new(.521f,.811f),new(.731f,.884f),Ochre,Pine,23);
             _pipePage.onClick.AddListener(()=>{if(_side==8)TurnPage(Pipe);});
-            _mainPage.onClick.AddListener(()=>TurnPage(MainOffer[_side]));
-            _secondPage.onClick.AddListener(()=>TurnPage(SecondOffer(_side)));
+            _mainPage.onClick.AddListener(()=>TurnPage(_side==7?3:MainOffer[_side]));
+            _secondPage.onClick.AddListener(()=>TurnPage(_side==6 || _side==7?5:SecondOffer(_side)));
+            _pipePage.onClick.AddListener(()=>{if(_side==6 || _side==7)TurnPage(MainOffer[_side]);});
+            _deliveryPage.onClick.AddListener(()=>{if(_side==6 || _side==7)TurnPage(SecondOffer(_side));});
             for(int i=0;i<TierRows;i++)
             {
                 float y=.77f-i*.069f;
@@ -105,6 +107,7 @@ namespace SmokeYourHeartOut
         void TurnPage(int item)
         {
             if(item<0)return;
+            if(_side==6 || _side==7)_side=item==3 || item==BigBong?6:7;
             _selectedOffer=item;
             RefreshDisplay(GameManager.Instance);
         }
@@ -131,16 +134,28 @@ namespace SmokeYourHeartOut
             if(max==1)rowTop=.62f;
             _wallet.text=$"{d.vibes:N0} vibes";
             _mainPage.GetComponentInChildren<Text>().text=_side==6?"Bong":_side==7?"Dab rig":_side==8?"Silo":_side==5?"Tractor":_side==4?"Truck & cutter":_side==3?"Barn press":"Equipment   /   Prices";
-            _deliveryPage.gameObject.SetActive(_side==8);
+            bool lab=_side==6 || _side==7;
+            _deliveryPage.GetComponentInChildren<Text>().text=lab?"Large":"Delivery";
+            _pipePage.GetComponentInChildren<Text>().text=lab?"Standard":"Pipeline";
+            _deliveryPage.gameObject.SetActive(_side==8 || lab);
             _deliveryPage.image.color=item==Delivery?Ochre:Palette.Cream;
-            _pipePage.gameObject.SetActive(_side==8);
+            _pipePage.gameObject.SetActive(_side==8 || lab);
             _pipePage.image.color=item==Pipe?Ochre:Palette.Cream;
-            SetRect((RectTransform)_mainPage.transform,new(.05f,.811f),new(_side==8?.24f:.48f,.884f),default,default);
-            SetRect((RectTransform)_secondPage.transform,new(_side==8?.255f:.503f,.811f),new(_side==8?.506f:.952f,.884f),default,default);
+            SetRect((RectTransform)_mainPage.transform,new(.05f,.811f),new(_side>=6 && _side<=8?.24f:.48f,.884f),default,default);
+            SetRect((RectTransform)_secondPage.transform,new(_side>=6 && _side<=8?.255f:.503f,.811f),new(_side>=6 && _side<=8?.506f:.952f,.884f),default,default);
             _mainPage.image.color=item==MainOffer[_side]?Ochre:Palette.Cream;
             _secondPage.gameObject.SetActive(alt>=0);
             _secondPage.GetComponentInChildren<Text>().text=_side==6?"Large bong":_side==7?"Large dab rig":_side==8?"Robot fleet":_side==5?"Combine":_side==4?"Tires   /   Traction":"Pocket press";
             _secondPage.image.color=item==alt?Ochre:Palette.Cream;
+            if(lab)
+            {
+                _mainPage.GetComponentInChildren<Text>().text="Bong";
+                _secondPage.GetComponentInChildren<Text>().text="Dab rig";
+                _mainPage.image.color=_side==6?Ochre:Palette.Cream;
+                _secondPage.image.color=_side==7?Ochre:Palette.Cream;
+                _pipePage.image.color=item==MainOffer[_side]?Ochre:Palette.Cream;
+                _deliveryPage.image.color=item==alt?Ochre:Palette.Cream;
+            }
             for(int i=0;i<TierRows;i++)
             {
                 int rank=i;
@@ -191,12 +206,12 @@ namespace SmokeYourHeartOut
                 4=>"Hold E at this table. Upgrades also improve the pocket press.",
                 5 or BigRig=>"Press 3 to equip. Press 3 again to switch sizes. Uses pressed dabs.",
                 22=>"Space twice to jump. Hold from level 2. Recharge on ground for 1 s.",
-                20=>"Each robot adds 8,000 to the next price. Silo upgrades improve all robots.",
-                21=>$"Robot deliveries   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}     E collect"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""),
+                20=>"Each robot adds 7,000 to the next price. Silo upgrades improve all robots.",
+                21=>$"Silo storage   {d.Stored:N0} / {SiloFleet.Capacity(d.silo):N0}     E collect"+(d.exchangeBud>0?$"   + {d.exchangeBud:N0} returned":""),
                 Delivery=>"Fills free backpack space from anywhere. The shop keeps its next shipment.",
                 Pipe=>level==0?"Adds 840 shelf spaces. Ships harvested bud from the silo.":$"{d.siloBud:N0} silo bud ready   /   Up to 42 shipped per second",
-                19=>"Works solo or splits the field with a tractor. Hold M to locate.",
-                6=>"Starts by the barn. Hold M to locate it. Stops if your crate fills.",
+                19=>"Works solo or splits the field with a tractor. Tap M to locate.",
+                6=>"Tap M to locate it. Returns to the garage when its tank fills.",
                 12=>"G to drive your truck. E toggles the rear cutter.",
                 13=>"X loads and Z collects. V pauses the machine.",
                 14=>"Improves braking and cornering in clear weather and rain.",

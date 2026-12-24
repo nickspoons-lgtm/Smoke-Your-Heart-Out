@@ -2,6 +2,7 @@ Shader "Farm/PressedAmber"
 {
     Properties
     {
+        _StrainInk ("Strain",Color)=(0,0,0,0)
         [HideInInspector] _Packing ("Jar fill",Vector)=(0,0,0,0)
         _MainTex ("Resin", 2D) = "white" {}
         [HideInInspector] _Molten ("Liquid surface",Float) = 0
@@ -14,6 +15,7 @@ Shader "Farm/PressedAmber"
         {
             Tags { "LightMode"="ForwardBase" }
             CGPROGRAM
+            half4 _StrainInk;
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.0
@@ -68,6 +70,7 @@ Shader "Farm/PressedAmber"
                     color*=lerp(half3(1,1.18,.88),half3(.77,.53,.32),depth);
                     color+=half3(1,.86,.41)*(key*.77+window*.42+rim*.31);
                 }
+                color=lerp(color,_StrainInk.rgb*(.28+.89*color.r)+color.g*.25,_StrainInk.a*.89);
                 UNITY_APPLY_FOG(i.fogCoord,color);
                 return half4(color,1);
             }

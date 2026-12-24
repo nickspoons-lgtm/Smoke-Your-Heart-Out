@@ -216,7 +216,7 @@ namespace SmokeYourHeartOut
                 new(home.x,home.z+5,4.94f,1.52f),
                 new(-36,-60.8f,6.5f,4.37f),
                 new(-20.5f,-14.75f,3.9f,1.88f),
-                Vector4.zero,
+                new(-53,-5.6f,3.85f,4.56f),
                 new(workshop.x,workshop.z,WorkshopAccess.Allowed?1.7f:0f,2.31f)
             });
             renderer.sharedMaterial.SetFloatArray("_RoofY",new[]{8.8f,7.9f,4.4f,6f,4.85f,5.4f,3.7f});

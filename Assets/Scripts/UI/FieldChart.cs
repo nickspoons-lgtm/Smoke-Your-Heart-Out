@@ -9,15 +9,17 @@ namespace SmokeYourHeartOut
         const float W=564,H=754,L=55,B=113,X=454,Y=552;
         static readonly Color32 ink=new(35,57,47,255), paper=new(255,234,177,255),
             rust=new(161,54,27,255), white=new(255,249,222,255);
-        Text route, count;
+        Text route, count, friend;
+        bool together;
+        Vector2 buddy;
         Texture2D crop;
         Color32[] pixels;
         readonly Color32[] pigments=new Color32[4*26*34];
         int revision=-1, mappedSeason=-1;
         float nextScan,opened;
-        Vector2 player,nearest,engine,harvester,pickup,enginePin,headerPin;
+        Vector2 player,engine,harvester,pickup,enginePin,headerPin;
         float yaw;
-        bool found,tractor,combine,parked;
+        bool tractor,combine,parked;
         FieldChart symbols;
         bool overlay;
 
@@ -85,8 +87,8 @@ namespace SmokeYourHeartOut
             Print("TRUCK",238,73,68,18,ink);
             Print("TRACTOR",341,73,78,18,ink);
             Print("COMBINE",457,73,84,18,ink);
-            for(int i=0;i<5;i++) Print(((char)('A'+i)).ToString(),L+(i+.5f)*X/5-18,662,36,16,ink);
-            for(int i=0;i<6;i++) Print((6-i).ToString(),18,B+(i+.5f)*Y/6-15,33,18,ink);
+            friend=Print("PARTNER",211,50,147,17,ink);
+            friend.enabled=false;
         }
 
         static Vector2 Map(Vector3 p)=>new(
@@ -109,6 +111,8 @@ namespace SmokeYourHeartOut
             rectTransform.localRotation=Quaternion.Euler(0,0,-.65f-7*(1-enter));
             var eye=game.Player.transform.position;
             symbols.player=Map(eye);
+            friend.enabled=symbols.together=game.Coop && game.Coop.HasPartnerPin;
+            if(symbols.together)symbols.buddy=Map(game.Coop.PartnerPosition);
             symbols.yaw=game.Player.transform.eulerAngles.y*Mathf.Deg2Rad;
             var vehicle=game.World.Tractor;
             symbols.tractor=vehicle && vehicle.gameObject.activeInHierarchy;
@@ -122,7 +126,7 @@ namespace SmokeYourHeartOut
             // The two machines and the player can all be inside a single map icon.
             Vector2 Pin(Vector2 actual,float direction)
             {
-                if((actual-player).sqrMagnitude<36*36 || (symbols.combine && symbols.tractor &&
+                if((actual-symbols.player).sqrMagnitude<36*36 || (symbols.combine && symbols.tractor &&
                     (symbols.engine-symbols.harvester).sqrMagnitude<32*32))
                     return new(Mathf.Clamp(actual.x+direction*34,L+9,L+X-9),Mathf.Min(B+Y-12,actual.y+29));
                 return actual;
@@ -148,9 +152,7 @@ namespace SmokeYourHeartOut
                 crop.SetPixels32(pixels);crop.Apply(false);
                 count.text=$"{standing:N0} standing";
             }
-            symbols.found=data.FindStanding(eye,out var target);
-            if(!symbols.found) { route.text="All rows cut";return; }
-            symbols.nearest=Map(target);
+            if(!data.FindStanding(eye,out var target)) { route.text="All rows cut";return; }
             Vector3 delta=target-eye;delta.y=0;
             float angle=Vector3.SignedAngle(game.Player.transform.forward,delta,Vector3.up);
             string turn=Mathf.Abs(angle)<8 ? "ahead" : Mathf.Abs(angle)>172 ? "behind" :
@@ -196,14 +198,6 @@ namespace SmokeYourHeartOut
                 for(int i=0;i<6;i++) Box(34+i*86,735,62,2,rust);
                 return;
             }
-            Color grid=new Color(1,.91f,.72f,.36f);
-            for(int i=1;i<5;i++)Box(L+X*i/5,B,2.2f,Y,grid);
-            for(int i=1;i<6;i++)Box(L,B+Y*i/6,X,2.2f,grid);
-            for(int i=1;i<3;i++)
-            {
-                Box(L+X*i/3-6,B,6,Y,new Color(0,0,0,.07f));
-                Box(L+X*i/3,B,5,Y,new Color(1,1,1,.08f));
-            }
             Tri(new(526,653),new(513,604),new(526,616),rust);
             Tri(new(526,653),new(539,604),new(526,616),ink);
             const float barn=124;
@@ -213,13 +207,6 @@ namespace SmokeYourHeartOut
             Box(325,81,15,15,new Color32(237,122,19,255));
             Tri(new(40,101),new(29,79),new(51,79),ink);
             Tri(new(40,95),new(35,81),new(45,81),new Color32(0,156,181,255));
-            if(found && Vector2.Distance(nearest,player)>20)
-            {
-                Vector2 d=(nearest-player).normalized;
-                for(float r=20;r<Vector2.Distance(nearest,player)-12;r+=16)
-                    Line(player+d*r,player+d*(r+8),3,white);
-                Dot(nearest,12,ink);Dot(nearest,9,white);Dot(nearest,6,rust);
-            }
             void Pickup(Vector2 c)
             {
                 Dot(c,13,ink);Dot(c,10,new Color32(100,232,183,255));
@@ -247,6 +234,17 @@ namespace SmokeYourHeartOut
                 Box(enginePin.x-8,enginePin.y-7,16,14,new Color32(255,154,37,255));
             }
             Vector2 f=new(Mathf.Sin(yaw),Mathf.Cos(yaw)),side=Vector2.Perpendicular(f);
+            if(together)
+            {
+                Color pink=new Color32(236,64,146,255);
+                Dot(new(208,65),9,ink);Dot(new(208,65),6,pink);
+                var mark=buddy;
+                if(Vector2.Distance(mark,player)<33){
+                    mark=player+new Vector2(player.x<W*.5f?32:-32,19);
+                    Line(buddy,mark,4,ink);
+                }
+                Dot(mark,15,ink);Dot(mark,12,white);Dot(mark,9,pink);
+            }
             Tri(player+f*25,player-f*13+side*15,player-f*13-side*15,ink);
             Tri(player+f*19,player-f*10+side*10,player-f*10-side*10,white);
             Tri(player+f*12,player-f*7+side*6,player-f*7-side*6,new Color32(0,156,181,255));

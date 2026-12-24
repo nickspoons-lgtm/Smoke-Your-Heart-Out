@@ -158,6 +158,7 @@ namespace SmokeYourHeartOut
         public void StartGame()
         {
             if(Coop && !Coop.Ready)return;
+            Player.Wear(Data.outfit);
             Data.SplitGlass();
             Data.RestorePipeline();
             if(Data.pipeline>0)World.GetComponent<BackMarket>().UpdatePipe(Data,0);
@@ -255,7 +256,30 @@ namespace SmokeYourHeartOut
         }
 
         internal int GatherMachine(Vector3 position,int level,int sector,out Vector3 first,out int gold)
-            => GatherFacing(position,TractorRange(level),TractorBatch(level),out first,out gold,Vector3.zero,sector);
+            => GatherTank(level>6?2:1,position,TractorRange(level),TractorBatch(level),out first,out gold,sector);
+
+        internal int GatherTank(int id,Vector3 origin,float range,int limit,out Vector3 first,out int gold,int sector=0)
+        {
+            first=origin;gold=0;
+            var tank=Data.Tank(id);
+            int amount=Mathf.Min(limit,tank.Capacity-tank.bud);
+            if(amount<=0)return 0;
+            if(FarmCoop.Guest)
+            {
+                if(Coop)Coop.Request(origin,range,amount,Vector3.zero,robot:-2-id,sector:sector);
+                return 0;
+            }
+            int n=World.HarvestBatch(origin,range,amount,out first,out gold,Vector3.zero,0,sector);
+            if(n>0)
+            {
+                CreditStrain(World.HarvestBonus);
+                Data.harvested+=n;
+                Data.goldenBud+=gold;
+                tank.bud+=n-gold;
+                tank.lot.Add(World.CutLot);
+            }
+            return n;
+        }
 
         private int GatherFacing(Vector3 origin, float range, int limit, out Vector3 first, out int gold, Vector3 forward,int sector=0)
         {
@@ -270,6 +294,7 @@ namespace SmokeYourHeartOut
             CreditStrain(World.HarvestBonus);
             Data.harvested += count;
             Data.goldenBud += gold;
+            Data.bagLot.Add(World.CutLot);
             Data.bud += count - gold;
             return count;
         }
@@ -345,9 +370,17 @@ namespace SmokeYourHeartOut
             target+=regular;targetRare+=special;
             return regular+special;
         }
-        int FillHopper()=>Transfer(ref Data.bud,ref Data.goldenBud,ref Data.hopper,ref Data.hopperGold,
+        internal static int MoveStock(ref StrainLot source,ref StrainLot destination,
+            ref int normal,ref int rare,ref int target,ref int targetRare,int room,int keep=0)
+        {
+            int before=normal;
+            int moved=Transfer(ref normal,ref rare,ref target,ref targetRare,room,keep);
+            destination.Add(source.Take(before-normal));
+            return moved;
+        }
+        int FillHopper()=>MoveStock(ref Data.bagLot,ref Data.hopperLot,ref Data.bud,ref Data.goldenBud,ref Data.hopper,ref Data.hopperGold,
             RollerCapacity-RollerSupply,ReservedBud);
-        int EmptyTray()=>Transfer(ref Data.tray,ref Data.trayGold,ref Data.joints,ref Data.goldenJoints,
+        int EmptyTray()=>MoveStock(ref Data.trayLot,ref Data.jointLot,ref Data.tray,ref Data.trayGold,ref Data.joints,ref Data.goldenJoints,
             JointCapacity-Data.joints-Data.goldenJoints);
         public void ServiceRoller(bool collect)
         {
@@ -378,7 +411,7 @@ namespace SmokeYourHeartOut
                 while(AutoProgress>=1 && RollerRunning)
                 {
                     AutoProgress-=1;
-                    LastAutoBatch=Transfer(ref Data.hopper,ref Data.hopperGold,ref Data.tray,ref Data.trayGold,
+                    LastAutoBatch=MoveStock(ref Data.hopperLot,ref Data.trayLot,ref Data.hopper,ref Data.hopperGold,ref Data.tray,ref Data.trayGold,
                         Mathf.Min(AutoBatch(level),RollerCapacity-TrayLoad));
                     moved+=LastAutoBatch;
                     if(level>=8)moved+=EmptyTray();
@@ -393,6 +426,9 @@ namespace SmokeYourHeartOut
             goldenAmount=Mathf.Min(Data.goldenBud,batch);
             amount=Mathf.Min(Data.bud,batch-goldenAmount);
             Data.goldenBud-=goldenAmount; Data.goldenJoints+=goldenAmount;
+            var rolled=Data.bagLot.Take(amount);
+            Data.jointLot.Add(rolled);
+            Player.ProductTint(rolled.Best);
             Data.bud-=amount; Data.joints+=amount;
         }
         public bool Roll()
@@ -431,9 +467,11 @@ namespace SmokeYourHeartOut
             }
             int available = usingBong ? Data.bud : Data.joints;
             int limit = usingBong ? BongBatch(Data.BongTier) : LungBatch(Data.lungs);
-            int amount = goldenJoint ? MillionPlantFieldRenderer.GoldenPlantValue : Mathf.Min(available, limit);
+            int amount = goldenJoint ? 1 : Mathf.Min(available, limit);
             // A golden joint is indivisible and still pays its full reward.
             if(!goldenJoint)amount=Mathf.Min(amount,GameData.Goal-Data.smoked);
+            var lot=goldenJoint?default:usingBong?Data.bagLot.Take(amount):Data.jointLot.Take(amount);
+            Player.ProductTint(lot.Best);
             if (usingBong) Data.bud -= amount; else if (goldenJoint) Data.goldenJoints--; else Data.joints -= amount;
             int earned=goldenJoint ? MillionPlantFieldRenderer.GoldenVibes : amount;
             if(SettleSmoke(amount,earned,usingBong ? "Put the bong down!" : "Step away from that last joint!"))return true;
@@ -441,7 +479,7 @@ namespace SmokeYourHeartOut
             Player.PlaySmokeAnimation(usingBong, goldenJoint, visualPower);
             JuiceSystem.Instance.PlaySmoke(usingBong);
             JuiceSystem.Instance.Punch(.2f, 10f + visualPower * .4f, Palette.Sky);
-            string used = goldenJoint ? $"GOLDEN JOINT  ×{amount:N0}" : usingBong ? $"{amount:N0} BUD" :
+            string used = goldenJoint ? "GOLDEN JOINT" : usingBong ? $"{amount:N0} BUD" :
                 amount == 1 ? "1 JOINT" : $"{amount:N0} JOINTS";
             if(goldenJoint)HUD.GoldBurst(amount,earned);
             else HUD.PopCenter($"{used}  ·  +{earned:N0} {(earned==1?"VIBE":"VIBES")}", goldenJoint ? Palette.Gold : Palette.Sky);
@@ -485,6 +523,9 @@ namespace SmokeYourHeartOut
             if (Data.press < 1 && !Data.portablePress) { HUD.Toast("Buy the farm press first."); return false; }
             int cost = Mathf.Min(Data.bud, PressBatch(Mathf.Max(1,Data.press)));
             if (cost < 1) { HUD.Toast("Harvest fresh bud for the press."); return false; }
+            var pressed=Data.bagLot.Take(cost);
+            Data.dabLot.Add(pressed);
+            Player.ProductTint(pressed.Best);
             Data.bud -= cost; Data.concentrate += cost;
             if(AtPress && !pocket)World.PressTable.StartCycle(cost);
             else portableRemaining=BarnPress.Duration;
@@ -499,6 +540,7 @@ namespace SmokeYourHeartOut
             if (Data.concentrate < 1) { HUD.Toast("Nothing is pressed."); return false; }
             int amount = Mathf.Min(Data.concentrate, DabBatch(Data.RigTier));
             amount=Mathf.Min(amount,GameData.Goal-Data.smoked);
+            Player.ProductTint(Data.dabLot.Take(amount).Best);
             Data.concentrate-=amount;
             int earned=amount*3;
             if(SettleSmoke(amount,earned,"Step away from the rig!"))return true;
@@ -523,7 +565,7 @@ namespace SmokeYourHeartOut
                 if(AtPress)return 3;
                 if(World.Shop.AtTruckDesk(p))return 4;
                 if(World.Shop.AtTractorDesk(p))return 5;
-                if(p.z>-15.45f && p.z<-11.72f && p.x>-22.42f && p.x<-16.64f)
+                if(Mathf.Abs(p.x+20.5f)<=4.85f && p.z>=-16.5f && p.z<=-11.55f && p.y<3)
                     return p.x>-20.5f?6:7;
                 return 0;
             }
@@ -588,13 +630,13 @@ namespace SmokeYourHeartOut
             [UpgradeType.ClipperSpeed] = new[] { 20, 100, 350, 3_600, 24_000 },
             [UpgradeType.Tolerance] = new[] { 6_000, 24_000, 56_000 },
             [UpgradeType.Tobacco] = new[] { 3_600, 16_000, 39_000 },
-            [UpgradeType.Truck] = new[] { 145_000, 160_000, 170_000, 295_000 },
+            [UpgradeType.Truck] = new[] { 145_000, 160_000, 170_000, 295_000, 425_000, 625_000, 900_000 },
             [UpgradeType.AutoRoller] = new[] { 1_200, 5_400, 7_800, 18_000, 32_000, 54_000, 88_000, 235_000 },
             [UpgradeType.Traction] = new[] { 8_500, 14_500, 21_000, 85_000 },
             [UpgradeType.PortablePress] = new[] { 115_000 },
             [UpgradeType.Reach] = new[] { 36, 650, 3_500, 65_000, 520_000 },
             [UpgradeType.Combine] = new[] { 290_000, 115_000, 150_000, 345_000 },
-            [UpgradeType.Fleet] = new[] { 32_000 },
+            [UpgradeType.Fleet] = new[] { 29_000 },
             [UpgradeType.Silo] = new[] { 8_500, 14_000, 18_000, 33_000, 52_000, 145_000 },
             [UpgradeType.Delivery] = new[] { 95_000 },
             [UpgradeType.Pipeline] = new[] { 120_000, 180_000 },
@@ -605,7 +647,7 @@ namespace SmokeYourHeartOut
         {
             var prices=Prices[type];
             if(type==UpgradeType.Fleet)
-                return (int)System.Math.Min(int.MaxValue,prices[0]+8_000L*System.Math.Max(level,0));
+                return (int)System.Math.Min(int.MaxValue,prices[0]+7_000L*System.Math.Max(level,0));
             return prices[Mathf.Clamp(level,0,prices.Length-1)];
         }
         public static int MaxLevel(UpgradeType type)=>Prices[type].Length;

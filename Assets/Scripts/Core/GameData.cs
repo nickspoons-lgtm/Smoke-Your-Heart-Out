@@ -2,6 +2,50 @@ using System;
 
 namespace SmokeYourHeartOut
 {
+    // Only premium plants need tags. Untagged inventory, including older saves, is green.
+    [Serializable]
+    public struct StrainLot : Unity.Netcode.INetworkSerializeByMemcpy
+    {
+        public int orange,red,violet;
+        public int Best=>At(0);
+        public int At(int index)=>index<violet?3:index<violet+red?2:index<violet+red+orange?1:0;
+        public int Count(int grade,int total)=>grade switch
+        {
+            3=>violet,2=>red,1=>orange,_=>Math.Max(0,total-violet-red-orange)
+        };
+        public void Add(StrainLot other){orange+=other.orange;red+=other.red;violet+=other.violet;}
+        public StrainLot Take(int count)
+        {
+            if(count<=0)return default;
+            int v=Math.Min(violet,count),r=Math.Min(red,count-v),o=Math.Min(orange,count-v-r);
+            violet-=v;red-=r;orange-=o;
+            return new StrainLot{violet=v,red=r,orange=o};
+        }
+        public static UnityEngine.Color Color(int grade)=>grade switch
+        {
+            3=>new(.69f,.23f,1),2=>new(1,.095f,.13f),1=>new(1,.38f,.025f),_=>UnityEngine.Color.clear
+        };
+        public static string Name(int grade)=>grade switch {3=>"Violet Haze",2=>"Red Velvet",1=>"Tangelo",_=>"Green"};
+    }
+
+    [Serializable]
+    public sealed class MachineTank
+    {
+        public int bud,level;
+        public StrainLot lot;
+        public int Capacity=>Size(level);
+        public static int Size(int rank)=>rank switch {0=>2100,1=>8400,2=>42000,3=>210000,_=>420000};
+        public int Price=>level switch {0=>12000,1=>48000,2=>175000,3=>425000,_=>0};
+        public int Transfer(ref int target,ref StrainLot destination,int space)
+        {
+            int n=Math.Min(bud,space);
+            if(n<=0)return 0;
+            destination.Add(lot.Take(n));
+            target+=n;bud-=n;
+            return n;
+        }
+    }
+
     [Serializable]
     public sealed class GameData
     {
@@ -11,6 +55,16 @@ namespace SmokeYourHeartOut
         [Serializable]
         public class Partner { public string id, profile; }
         public System.Collections.Generic.List<Partner> partners;
+        public StrainLot bagLot,jointLot,dabLot,hopperLot,trayLot,siloLot,shopBud,shopDabs;
+        public StrainLot[] cargoLots=new StrainLot[6];
+        public int outfit,marketing;
+        public MachineTank pickupTank=new(),tractorTank=new(),combineTank=new();
+        public MachineTank Tank(int id)
+        {
+            if(id==0)return pickupTank??=new();
+            if(id==1)return tractorTank??=new();
+            return combineTank??=new();
+        }
         public int harvested;
         public int bud;
         public int joints;
@@ -63,9 +117,6 @@ namespace SmokeYourHeartOut
             marketTier=2;
         }
         public int marketStock, marketDabs, marketTier;
-        // Older saves used regenerating stock. Require enabling backpack transfers
-        // before an existing auto-restocker can draw from the player's inventory.
-        public bool autoStockFromBag;
         public float customerWait;
         public long marketEarnings;
         public int marketSold;
@@ -73,6 +124,7 @@ namespace SmokeYourHeartOut
         public int fleet,silo,siloBud,siloGold;
         public void EnsureCargo()
         {
+            if(cargoLots==null || cargoLots.Length<fleet)Array.Resize(ref cargoLots,fleet);
             if(loads==null || loads.Length<fleet)System.Array.Resize(ref loads,fleet);
             if(rareLoads==null || rareLoads.Length<fleet)System.Array.Resize(ref rareLoads,fleet);
         }

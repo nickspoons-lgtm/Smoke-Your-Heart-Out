@@ -157,6 +157,7 @@ namespace SmokeYourHeartOut
 
         public string ExportHarvestState() => _harvestBits == null ? string.Empty : System.Convert.ToBase64String(_harvestBits);
 
+        internal StrainLot CutLot=>_millionField?_millionField.batchLot:default;
         internal int HarvestBonus=>_millionField ? _millionField.HarvestBonus : 0;
         internal bool HasTarget(Transform eye,float range,int tool)=>_millionField && _millionField.HasTarget(eye,range,tool);
 
@@ -594,6 +595,7 @@ namespace SmokeYourHeartOut
         private void BuildHorizon()
         {
             gameObject.AddComponent<FarmWindbreak>().Plant();
+            gameObject.AddComponent<HarvestGarage>().Build(_wood,_barn,_metal,_cream,_rubber);
         }
 
         private void DressEntrance(GameObject sign)

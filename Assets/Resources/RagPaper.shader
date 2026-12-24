@@ -2,6 +2,7 @@ Shader "SmokeYourHeartOut/RagPaper"
 {
     Properties
     {
+        _StrainInk ("Strain",Color)=(0,0,0,0)
         _MainTex ("Fiber", 2D) = "white" {}
         _Crust ("Char", 2D) = "white" {}
         _Heat ("Draw",Range(0,1))=.35
@@ -12,6 +13,7 @@ Shader "SmokeYourHeartOut/RagPaper"
         Pass
         {
             CGPROGRAM
+            half4 _StrainInk;
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
@@ -48,6 +50,8 @@ Shader "SmokeYourHeartOut/RagPaper"
                 paper*=lerp(.83,1.06,smoothstep(.38,.98,density));
                 // Recess the open end behind the pleats. No printed filter bands.
                 paper*=1-.86*(1-smoothstep(-.517,-.514,y));
+                float edgeInk=smoothstep(-.34,-.29,y)*(1-smoothstep(.26,.39,y));
+                paper=lerp(paper,paper*(.28+_StrainInk.rgb),_StrainInk.a*edgeInk*.79);
                 float seam=abs(i.local.x-.014*sin(6*y)-.012);
                 paper*=1-.11*(1-smoothstep(.0005,.0025,seam))*smoothstep(.013,.03,-i.local.z);
                 float burn=y+.013*sin(120*i.local.x)+.009*sin(123*i.local.z);

@@ -34,12 +34,16 @@ namespace SmokeYourHeartOut
         ulong peer;
         string address="127.0.0.1", pin="", message="";
         bool connected,joining,closed,receiving,ending;
+        StrainLot pendingLot;
         int offset,unreported,serial,received,pendingBud,pendingGold,pendingBonus;
         float nextPose,nextProfile,nextProgress;
         string map,lastProfile;
         Vector3 goal;
         Quaternion heading;
         Transform buddy;
+        int partnerLook=-1;
+        internal bool HasPartnerPin=>connected && (buddy && buddy.gameObject.activeSelf || partnerDriving && remoteTruck && remoteTruck.gameObject.activeSelf);
+        internal Vector3 PartnerPosition=>partnerDriving?truckGoal:goal;
         OrchardTruck remoteTruck;
         Vector3 truckGoal;
         Quaternion truckHeading;
@@ -80,7 +84,7 @@ namespace SmokeYourHeartOut
             }
             net.NetworkConfig=new NetworkConfig {
                 NetworkTransport=transport,EnableSceneManagement=false,ConnectionApproval=true,
-                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=43,TickRate=20
+                ConnectionData=System.Text.Encoding.ASCII.GetBytes(pin+identity),ProtocolVersion=44,TickRate=20
             };
             if(!Guest)net.ConnectionApprovalCallback=(req,res)=>{
                 bool self=req.ClientNetworkId==NetworkManager.ServerClientId;
@@ -117,7 +121,7 @@ namespace SmokeYourHeartOut
             {
                 cuts.Clear();
                 map=g.World.ExportHarvestState();
-                serial=offset=pendingBud=pendingGold=pendingBonus=0;
+                pendingLot=default;serial=offset=pendingBud=pendingGold=pendingBonus=0;
                 g.HUD.Toast("Farmhand connected.");
             }
             else message="Loading the shared field...";
@@ -189,7 +193,7 @@ namespace SmokeYourHeartOut
                 map=null;
                 SavePartner();
                 partner=null;
-                pendingBud=pendingGold=pendingBonus=0;
+                pendingLot=default;pendingBud=pendingGold=pendingBonus=0;
                 g.HUD.Toast(g.SaveNow()?"Farmhand left. Progress saved.":"Farmhand left. Could not save the farm.");
                 return;
             }
@@ -204,6 +208,7 @@ namespace SmokeYourHeartOut
         {
             if(Guest || partner==null)return;
             // The host retains grants until a guest inventory update acknowledges them.
+            var prior=partner.bagLot;partner.bagLot.Add(pendingLot);
             partner.bud+=pendingBud;partner.goldenBud+=pendingGold;
             var entry=g.Data.partners.Find(slot=>slot.id==partnerId);
             if(entry==null){entry=new GameData.Partner{id=partnerId};g.Data.partners.Add(entry);}
@@ -211,6 +216,7 @@ namespace SmokeYourHeartOut
             partner.vibes=(int)Math.Min(int.MaxValue,(long)savedVibes+pendingBonus);
             entry.profile=JsonUtility.ToJson(partner);
             partner.vibes=savedVibes;
+            partner.bagLot=prior;
             partner.bud-=pendingBud;partner.goldenBud-=pendingGold;
         }
 
@@ -294,7 +300,7 @@ namespace SmokeYourHeartOut
                 var pickup=g.World.Pickup;
                 Send(Op.Pose,w=>{
                     w.WriteValueSafe(g.Player.transform.position);w.WriteValueSafe(g.Player.transform.eulerAngles.y);
-                    w.WriteValueSafe(g.Data.vibes);w.WriteValueSafe(g.Data.truck);
+                    w.WriteValueSafe(g.Data.vibes);w.WriteValueSafe(g.Data.outfit);w.WriteValueSafe(g.Data.truck);
                     if(g.Data.truck==0)return;
                     w.WriteValueSafe(pickup.transform.position);w.WriteValueSafe(pickup.transform.eulerAngles.y);
                     w.WriteValueSafe(g.Data.traction);w.WriteValueSafe(pickup.Driving);w.WriteValueSafe(pickup.Cutting);
@@ -321,6 +327,7 @@ namespace SmokeYourHeartOut
                 r.ReadValueSafe(out Vector3 p);r.ReadValueSafe(out float yaw);
                 if(!(p.sqrMagnitude<1e9f && Mathf.Abs(yaw)<361))return;
                 r.ReadValueSafe(out int wallet);PartnerWallet=Math.Max(0,wallet);
+                r.ReadValueSafe(out int look);
                 r.ReadValueSafe(out int level);
                 if(level<0 || level>GameManager.MaxLevel(UpgradeType.Truck))return;
                 if(level>0)
@@ -339,9 +346,10 @@ namespace SmokeYourHeartOut
                     }
                     if(driving){if(buddy)buddy.gameObject.SetActive(false);return;}
                 }
-                else if(remoteTruck)remoteTruck.gameObject.SetActive(false);
+                else {partnerDriving=false;if(remoteTruck)remoteTruck.gameObject.SetActive(false);}
                 goal=p;heading=Quaternion.Euler(0,yaw,0);
-                if(!buddy)buddy=Farmhand.Create(transform,Guest);
+                if(!buddy){buddy=Farmhand.Create(transform,Guest,shopper:true);partnerLook=-1;}
+                if(partnerLook!=look){FarmerStyle.Apply(buddy.GetComponent<Farmhand>(),look);partnerLook=look;}
                 if(!buddy.gameObject.activeSelf){buddy.position=p;buddy.gameObject.SetActive(true);}
                 return;
             }
@@ -382,17 +390,30 @@ namespace SmokeYourHeartOut
                     r.ReadValueSafe(out received);
                     r.ReadValueSafe(out int regular);r.ReadValueSafe(out int rare);r.ReadValueSafe(out Vector3 point);
                     r.ReadValueSafe(out int bonus);
+                    r.ReadValueSafe(out StrainLot lot);
                     g.CreditStrain(bonus);
                     Waiting=false;
+                    if(courier<=-2)
+                    {
+                        var tank=g.Data.Tank(-2-courier);
+                        tank.bud+=regular;
+                        tank.lot.Add(lot);
+                        g.Data.goldenBud+=rare;
+                        courier=-1;
+                        g.Notify();
+                        break;
+                    }
                     if(courier>=0)
                     {
                         g.Data.EnsureCargo();
+                        g.Data.cargoLots[courier].Add(lot);
                         g.Data.loads[courier]+=regular;
                         g.Data.rareLoads[courier]+=rare;
                         courier=-1;
                         g.Notify();
                         break;
                     }
+                    g.Data.bagLot.Add(lot);
                     g.Data.bud+=regular;g.Data.goldenBud+=rare;
                     if(regular+rare>0)
                     {
@@ -422,7 +443,7 @@ namespace SmokeYourHeartOut
                 if(state==null || state.harvestCrate<0 || state.harvestCrate>8 || state.bud<0 || state.vibes<0)return;
                 state.partners=null;state.harvestedField=null;
                 partner=state;
-                if(ack==serial)pendingBud=pendingGold=pendingBonus=0;
+                if(ack==serial){pendingLot=default;pendingBud=pendingGold=pendingBonus=0;}
                 if(amount>0 && amount<=100000)
                 {
                     g.CreditProgress(amount,"Step away from the farm!",true);
@@ -440,9 +461,10 @@ namespace SmokeYourHeartOut
             int count=g.World.HarvestBatch(origin,radius,limit,out var pos,out int gold,forward,tool,sector);
             g.Data.harvested+=count;
             int reward=g.World.HarvestBonus;
+            var lot=g.World.CutLot;pendingLot.Add(lot);
             pendingBonus+=reward;
             pendingBud+=count-gold;pendingGold+=gold;serial++;
-            Send(Op.Grant,w=>{w.WriteValueSafe(serial);w.WriteValueSafe(count-gold);w.WriteValueSafe(gold);w.WriteValueSafe(pos);w.WriteValueSafe(reward);});
+            Send(Op.Grant,w=>{w.WriteValueSafe(serial);w.WriteValueSafe(count-gold);w.WriteValueSafe(gold);w.WriteValueSafe(pos);w.WriteValueSafe(reward);w.WriteValueSafe(lot);});
             g.Notify();
         }
 

@@ -152,6 +152,11 @@ namespace SmokeYourHeartOut
                 if(Input.GetKeyDown(KeyCode.Escape)){reading.SetActive(false);game.SetPaused(false);}
                 return;
             }
+            if(garage && garage.activeSelf)
+            {
+                if(Input.GetKeyDown(KeyCode.Escape))CloseGarage(game);
+                return;
+            }
             if(MarketOpen)
             {
                 if(Input.GetKeyDown(KeyCode.Escape))CloseMarket(game);
@@ -172,13 +177,16 @@ namespace SmokeYourHeartOut
             }
             if (!_intro && !_ending && Input.GetKeyDown(KeyCode.Escape))
             {
+                if(_chart && _chart.gameObject.activeInHierarchy){_chart.gameObject.SetActive(false);return;}
                 if (ShopOpen) SetShop(false);
                 else TogglePause();
             }
 
             if (!_intro && !_ending && _hudRoot.activeSelf)
             {
-                bool show=Input.GetKey(KeyCode.M) && !game.Paused;
+                bool show=_chart && _chart.gameObject.activeSelf;
+                if(Input.GetKeyDown(KeyCode.M))show=!show;
+                if(game.Paused)show=false;
                 if (show && !_chart) _chart=FieldChart.Create(_hudRoot.transform);
                 if (_chart) _chart.gameObject.SetActive(show);
             }
@@ -288,7 +296,7 @@ namespace SmokeYourHeartOut
             if (_intro || _ending || MarketOpen || PlayingRoulette || ShopOpen || GameManager.Instance.RaidActive) return;
             if (PauseOpen && _resetWarning.activeSelf) { ConfirmReset(false); return; }
             bool open = !PauseOpen;
-            if(open) ConfirmReset(false);
+            if(open){ConfirmReset(false);RefreshOutfit();}
             _hudRoot.SetActive(!open);
             _pauseRoot.SetActive(open);
             GameManager.Instance.SetPaused(open);
@@ -489,9 +497,10 @@ namespace SmokeYourHeartOut
             string cutter="";
             if(driving && game.Data.truck>=2)
             {
-                string hint=!truck.CutterOn?"Off":game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity?"On / Full":
+                string hint=!truck.CutterOn?"Off":game.Data.Tank(0).bud>=game.Data.Tank(0).Capacity?"Tank full":
                     !truck.InRows?"On / Enter field":truck.Cutting?"Cutting":"On";
-                cutter=$"     {OrchardTruck.CutWidth(game.Data.truck)} m   E Cutter   {hint}";
+                var tank=game.Data.Tank(0);
+                cutter=$"   E   {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}    Tank {tank.bud:N0}/{tank.Capacity:N0}";
             }
             _driveHint.text=driving ? $"{truck.Kmh} km/h     WASD   Drive     Space   Brake    G Exit{cutter}" :
                 truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive your truck":"Buy at the tire stand by the barn") : game.Coop && game.Coop.NearPartnerTruck(game.Player.transform.position)?"Partner’s truck":"";
@@ -524,7 +533,7 @@ namespace SmokeYourHeartOut
             var d = game.Data;
             _objectiveText.text = $"{Mathf.Max(0, GameData.Goal - d.smoked):N0} left to smoke";
             _progressFill.rectTransform.anchorMax = new(Mathf.Clamp01(d.smoked / (float)GameData.Goal), 1f);
-            _resourcesText.text = (game.Coop?"Team   ":"")+$"{d.harvested:N0} cut     /     {d.smoked:N0} smoked";
+            _resourcesText.text = (game.Coop?"Team   ":"")+$"{d.harvested:N0} cut     /     {d.smoked:N0} smoked or sold";
             _vibesText.text = $"{d.vibes:N0} {(d.vibes==1?"vibe":"vibes")}     /     T   Boost  \u00d7{d.tobacco}";
             int load=d.bud+d.goldenBud;
             bool full=load>=game.HarvestCapacity;
@@ -553,6 +562,9 @@ namespace SmokeYourHeartOut
             else if(!driving && game.World.Roulette.Near(game.Player.transform.position))_driveHint.text="F    Play roulette";
             if(!driving && FacingScroll(game.Player.View))_driveHint.text="F    Read scroll";
             if(!driving && TestWorkshop.AtConsole(game.Player.transform.position))_driveHint.text="F    Open dev tools";
+            if(!driving && truck && d.truck>0 && truck.Near(game.Player.transform.position) && d.Tank(0).bud>0)
+                _driveHint.text=$"G   Drive     E   Take bud    /    {d.Tank(0).bud:N0} in tank";
+            if(!driving && HarvestGarage.Near(game.Player.transform.position))_driveHint.text="F    Vehicle tanks    /    Park inside to unload";
             if(!driving && game.Player.LadderHint!="")_driveHint.text=game.Player.LadderHint;
             if(game.Testing && _driveHint.text=="")_driveHint.text="F8    Test farm    /    Changes temporary";
             bool pressKeys=!driving && station==3 && _driveHint.text.StartsWith("E    Press");
@@ -679,6 +691,7 @@ namespace SmokeYourHeartOut
         {
             if (_radio) _radio.text="";
             _ending = true; _intro = false;
+            if(garage)garage.SetActive(false);
             if(MarketOpen)marketBook.SetActive(false);
             _shopRoot.SetActive(false); _pauseRoot.SetActive(false); _hudRoot.SetActive(false); _titleRoot.SetActive(false); _endingRoot.SetActive(true);
             GameManager game = GameManager.Instance;

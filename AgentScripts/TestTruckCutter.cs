@@ -8,7 +8,7 @@ var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlag
 var ask=t.GetType().GetMethod("RequestCut",flags);
 var speed=t.GetType().GetField("speed",flags);
 var sample=t.GetType().GetField("sinceSample",flags);
-d.truck=4;
+d.Tank(0).level=1;d.truck=4;
 d.harvestCrate=8;
 p.transform.position=t.transform.TransformPoint(new UnityEngine.Vector3(0,.12f,2));
 g.SetPaused(false);
@@ -32,7 +32,7 @@ try
     ask.Invoke(t,new object[]{!t.CutterOn});
     if(t.CutterOn || t.Cutting)throw new System.Exception("Disable cutter");
     ask.Invoke(t,new object[]{!t.CutterOn});
-    for(int rank=1;rank<=4;rank++)
+    for(int rank=1;rank<=7;rank++)
     {
         int before=d.harvested;
         run(rank);
@@ -42,14 +42,20 @@ try
         run(rank);
         if(d.harvested!=before+got)throw new System.Exception("Duplicate");
     }
+    float heading=t.transform.eulerAngles.y;
+    for(int k=1;k<=8;k++){
+        t.Drive(g,0,0,true,30,.02f);
+        var orbit=(float)t.GetType().GetField("orbit",flags).GetValue(t);
+        if(UnityEngine.Mathf.Abs(UnityEngine.Mathf.DeltaAngle(orbit,k*90))>.01f)throw new System.Exception("Orbit stopped");
+    }
     int old=d.harvested;
     int bits=0;
     foreach(byte b in System.Convert.FromBase64String(g.World.ExportHarvestState()))for(int i=0;i<8;i++)bits+=(b>>i)&1;
-    if(bits!=old || old!=d.bud+d.goldenBud)throw new System.Exception("Distinct plots");
-    d.harvestCrate=0;d.bud=g.HarvestCapacity-1;
+    if(bits!=old || old!=d.Tank(0).bud+d.goldenBud || d.bud!=0)throw new System.Exception("Distinct plots");
+    d.harvestCrate=0;d.Tank(0).bud=d.Tank(0).Capacity-1;
     t.transform.position=new UnityEngine.Vector3(100,0,600);
     for(int i=0;i<45;i++)t.Drive(g,1,0,false,0,.02f);
-    if(d.bud!=g.HarvestCapacity || d.harvested!=old+1 || t.Cutting)throw new System.Exception("Overflow");
+    if(d.Tank(0).bud!=d.Tank(0).Capacity || d.harvested!=old+1 || t.Cutting)throw new System.Exception("Overflow");
 }
 finally
 {

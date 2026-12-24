@@ -21,15 +21,21 @@ namespace SmokeYourHeartOut
             foreach(var ladder in all)
             {
                 Vector3 p=ladder.transform.InverseTransformPoint(feet);
-                if(Mathf.Abs(p.x)<.77f && p.z>-.45f && p.z<1.45f && p.y>-.3f && p.y<ladder.height+.41f)
+                if(Mathf.Abs(p.x)<1.08f && p.z>(p.y>ladder.height-.3f?-1.12f:-.45f) && p.z<2.25f && p.y>-.3f && p.y<ladder.height+.41f)
                     return ladder;
             }
             return null;
         }
+        internal bool Facing(Transform player)
+        {
+            Vector3 p=transform.InverseTransformPoint(player.position);
+            return p.y<.4f && p.z>0 && p.z<1.1f && Mathf.Abs(p.x)<.54f &&
+                Vector3.Dot(player.forward,transform.forward)<-.76f;
+        }
         internal bool Step(CharacterController actor,float axis,float dt)
         {
             Vector3 p=transform.InverseTransformPoint(actor.transform.position);
-            if(Mathf.Abs(p.x)>1 || Mathf.Abs(p.z)>1.7f)return true;
+            if(Mathf.Abs(p.x)>1.22f || Mathf.Abs(p.z)>2.4f)return true;
             // Align outside the lip before descending, clear it before stepping in.
             bool exit=p.y>=height+.012f && axis>0;
             float z=exit?-.24f:.64f;

@@ -11,14 +11,17 @@ var visit=type.GetMethod("Visit",flags);
 var count=type.GetField("visitors",flags);
 System.Action<float> tick=t=>visit.Invoke(market,new object[]{g,t});
 var waits=new System.Collections.Generic.HashSet<float>();
-d.marketDabs=420;d.marketStock=420;
+type.GetMethod("ResetVisit",flags).Invoke(market,null);
+d.customerWait=0;d.marketing=0;d.marketDabs=420;d.marketStock=420;
 tick(0);
 if((int)count.GetValue(market)==0)throw new System.Exception("First customer");
 for(int i=0;i<30;i++)
 {
-    tick(38);
+    d.marketDabs=420;d.marketStock=420;
+    tick(42);
+    d.marketDabs=420;d.marketStock=420;
     float wait=d.customerWait;
-    if((int)count.GetValue(market)!=0 || wait<1 || wait>600)throw new System.Exception("Invalid delay "+wait);
+    if((int)count.GetValue(market)!=0 || wait<1 || wait>75)throw new System.Exception("Invalid delay "+wait);
     waits.Add(wait);
     if(i==0)
     {
@@ -32,7 +35,7 @@ for(int i=0;i<30;i++)
     tick(.5f);
     if((int)count.GetValue(market)==0 || d.customerWait!=0)throw new System.Exception("Late");
 }
-tick(38);
+tick(42);
 d.marketDabs=d.marketStock=0;
 tick(601);
 if((int)count.GetValue(market)!=0 || waits.Count<2)throw new System.Exception("Stock or randomization");

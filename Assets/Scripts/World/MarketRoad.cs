@@ -11,20 +11,37 @@ namespace SmokeYourHeartOut
             if(solid)t.gameObject.AddComponent<BoxCollider>();
             return t;
         }
-        const int Columns=10, Rows=4, JarsPerRack=Columns*Rows;
+        const int Columns=10, Rows=5, JarsPerRack=Columns*Rows;
         readonly StockJar[] houseReserve=new StockJar[JarsPerRack];
         readonly StockJar[] localGrowers=new StockJar[JarsPerRack];
 
+        readonly Transform[,] shelfRows=new Transform[2,Rows];
+        readonly TextMesh[] shelfCards=new TextMesh[2];
+        readonly StockJar[][] overflow={new StockJar[JarsPerRack],new StockJar[JarsPerRack]};
         void UpdateWall(GameData d)
         {
-            int capacity=Capacity(d);
-            void Fill(StockJar[] jars,int stock)
+            const int units=21;
+            int rows=Capacity(d)/(2*Columns*units),slots=rows*Columns;
+            for(int side=0;side<2;side++)
             {
-                for(int i=0;i<jars.Length;i++)
-                    jars[i].Set(stock*jars.Length-i*capacity,capacity,settling);
+                bool dab=side==1;
+                var own=dab?localGrowers:houseReserve;
+                var other=overflow[side];
+                int stock=dab?d.marketDabs:d.marketStock;
+                int extra=Mathf.Max(0,(dab?d.marketStock:d.marketDabs)-slots*units);
+                StrainLot main=dab?d.shopDabs:d.shopBud,second=dab?d.shopBud:d.shopDabs;
+                shelfCards[side].text=extra==0?(dab?"DABS":"BUD"):stock==0?(dab?"BUD":"DABS"):"MIXED";
+                for(int row=0;row<Rows;row++)shelfRows[side,row].gameObject.SetActive(row<rows);
+                for(int i=0;i<slots;i++)
+                {
+                    int offset=i*units,reverse=(slots-i-1)*units;
+                    int regular=Mathf.Clamp(stock-offset,0,units);
+                    int spill=Mathf.Clamp(extra-reverse,0,units);
+                    bool useOwn=regular>=spill;
+                    own[i].Set(useOwn?regular+spill:0,units,settling,main.At(offset));
+                    other[i].Set(useOwn?0:regular+spill,units,settling,second.At(slots*units+reverse));
+                }
             }
-            Fill(houseReserve,d.marketStock);
-            Fill(localGrowers,d.marketDabs);
         }
         void FrameCabinet(Transform rack,Material enamel,Material brass)
         {
@@ -38,8 +55,6 @@ namespace SmokeYourHeartOut
             {
                 float x=(i-4.5f)*.412f;
                 Block(rack,"Lining",new(x,1.52f,.211f),new(.411f,2.36f,.042f),inset);
-                for(int row=0;row<Rows;row++)
-                    PrimitivePart(rack,PrimitiveType.Quad,"Jar shadow",new(x,.484f+row*.56f,0),new(.55f,.56f,1),shade).localRotation=Quaternion.Euler(90,0,0);
             }
             RoundedPart(rack,"Plinth",new(0,.215f,0),new(4.34f,.4f,.64f),walnut);
             RoundedPart(rack,"Toe",new(0,.066f,0),new(4.43f,.12f,.729f),inset);
@@ -63,8 +78,6 @@ namespace SmokeYourHeartOut
             RoundedPart(rack,"Cornice",new(0,3.432f,0),new(4.49f,.115f,.698f),walnut);
             RoundedPart(rack,"Inlay",new(0,3.444f,-.35f),new(4.353f,.018f,.012f),brass);
             RoundedPart(rack,"Valance",new(0,2.554f,0),new(4.22f,.12f,.553f),walnut);
-            for(int i=0;i<Rows;i++)
-                RoundedPart(rack,"Nosings",new(0,.37f+.56f*i,-.245f),new(4.201f,.05f,.09f),walnut);
         }
 
         void BatchDisplay(Transform rack)
@@ -182,6 +195,30 @@ namespace SmokeYourHeartOut
                 }
                 var portal=Group(yard,s<0?"West tunnel":"East tunnel");
                 portal.localPosition=new(s*73,0,-42);portal.localRotation=Quaternion.Euler(0,s*90,0);
+                var hill=new FarmCraft();
+                Vector3 Crest(float u,float v)
+                {
+                    float x=u*80-40,z=.18f+v*36;
+                    return new(x,FarmWindbreak.Ridge(-s*x,z),z);
+                }
+                hill.Skin(80,28,Crest,true);
+                // A shaped stone face above the arch hides the old flat tunnel end.
+                var face=new FarmCraft();
+                face.Skin(160,12,(u,v)=>{
+                    var edge=Crest(u,0);
+                    float opening=Mathf.Abs(edge.x)<5.05f?2+Mathf.Sqrt(Mathf.Max(0,25-edge.x*edge.x)):-.38f;
+                    float flare=Mathf.SmoothStep(0,1,Mathf.InverseLerp(4.8f,10,Mathf.Abs(edge.x)));
+                    float curve=1-v;
+                    edge.z-=flare*curve*(3.8f+.8f*Mathf.Sin(edge.x*1.3f)+.45f*Mathf.Cos(edge.x*3+v*5));
+                    edge.y=Mathf.Lerp(opening,edge.y,v);
+                    return edge;
+                },true);
+                var stone=Keep(FarmWorld.PbrMat(new Color(.46f,.42f,.37f),"farm_soil",0,.025f,new(16,2)));
+                var cutting=Remember(face.Bake("Tunnel cutting"));
+                FarmCraft.Mount(portal,cutting,stone,default).gameObject.AddComponent<MeshCollider>().sharedMesh=cutting;
+                var slope=Keep(FarmWorld.PbrMat(new Color(.35f,.40f,.22f),"farm_soil",0,.02f,new(12,6)));
+                var bank=Remember(hill.Bake("Wooded tunnel ridge"));
+                FarmCraft.Mount(portal,bank,slope,default).gameObject.AddComponent<MeshCollider>().sharedMesh=bank;
                 Block(portal,"Depth",new(0,3,18),new(11,9,.6f),black,true);
                 for(int k=-1;k<=1;k+=2)
                 {
@@ -226,15 +263,9 @@ namespace SmokeYourHeartOut
                 rack.localPosition=new(s*5.54f,0,3.8f);
                 rack.localRotation=Quaternion.Euler(0,90*s,0);
                 FrameCabinet(rack,finish,brass);
-                Vector3 size=new(.593f,.462f,.593f);
-                Vector3 Slot(int i)=>new((i%Columns-4.5f)*.412f,.486f+i/Columns*.56f,0);
-                for(int row=0;row<Rows;row++)
-                {
-                    float y=.43f+row*.56f;
-                    RoundedPart(rack,"Shelf",new(0,y,0),new(4.35f,.1f,.58f),finish);
-                    RoundedPart(rack,"Brass rail",new(0,y+.029f,-.295f),new(4.3f,.018f,.018f),brass);
-                }
-                for(int i=0;i<jars.Length;i++)Shell(rack,Slot(i),size,dab);
+                int side=dab?1:0;
+                Vector3 size=new(.593f,.317f,.593f);
+                Vector3 Slot(int i)=>new((i%Columns-4.5f)*.412f,.48f,0);
                 var edge=rack.gameObject.AddComponent<BoxCollider>();
                 edge.center=new(0,1.75f,-.05f);edge.size=new(4.42f,3.5f,.66f);
                 RoundedPart(rack,"Trim",new(0,3,0),new(4.15f,.81f,.15f),brass);
@@ -242,9 +273,25 @@ namespace SmokeYourHeartOut
                 Letter(rack,title,new(0,3,-.17f),3.54f,Palette.Cream);
                 RoundedPart(rack,"Brass lip",new(0,2.574f,-.205f),new(1.44f,.244f,.066f),brass);
                 RoundedPart(rack,"Enamel strip",new(0,2.574f,-.25f),new(1.39f,.208f,.047f),finish);
-                Letter(rack,dab?"DABS":"BUD",new(0,2.574f,-.28f),dab?.61f:.49f,Palette.Cream);
+                shelfCards[side]=Letter(rack,dab?"DABS":"BUD",new(0,2.574f,-.28f),dab?.61f:.49f,Palette.Cream);
                 BatchDisplay(rack);
-                for(int i=0;i<jars.Length;i++)jars[i]=Contents(rack,Slot(i),size,dab,i);
+                for(int row=0;row<Rows;row++)
+                {
+                    var level=Group(rack,"Stock shelf "+(row+1));
+                    shelfRows[side,row]=level;
+                    level.localPosition=Vector3.up*(row*.409f);
+                    RoundedPart(level,"Shelf",new(0,.43f,0),new(4.35f,.09f,.58f),finish);
+                    RoundedPart(level,"Brass rail",new(0,.459f,-.295f),new(4.3f,.018f,.018f),brass);
+                    for(int j=0;j<Columns;j++)Shell(level,Slot(j),size,dab);
+                    BatchDisplay(level);
+                    for(int j=0;j<Columns;j++)
+                    {
+                        int i=row*Columns+j;
+                        jars[i]=Contents(level,Slot(i),size,dab,i);
+                        overflow[side][i]=Contents(level,Slot(i),size,!dab,i);
+                    }
+                    level.gameObject.SetActive(false);
+                }
                 Lamp(house,new(s*4.65f,4,-.42f),7);
                 Lamp(house,new(s*3.9f,3.8f,3.6f),8);
                 var pitch=Group(house,"Standing seam roof");

@@ -121,7 +121,7 @@ namespace SmokeYourHeartOut
             }
             int crate=game.HarvestCapacity, pack=game.JointCapacity;
             string tractor=level>0 && !max ?
-                $"Cuts every {GameManager.TractorInterval(level):0.##} → {GameManager.TractorInterval(next):0.##} s. Stops when the crate fills." :
+                $"Cuts every {GameManager.TractorInterval(level):0.##} → {GameManager.TractorInterval(next):0.##} s. Unloads at the garage." :
                 "Harvests automatically and waits when the crate is full.";
             string storage=$"Your crate holds {crate:N0} bud. Upgrade the crate for a full batch.";
             string joints=$"Your case holds {pack:N0} joints. Upgrade the case for a full batch.";

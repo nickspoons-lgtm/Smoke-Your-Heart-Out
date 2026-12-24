@@ -20,7 +20,20 @@ namespace SmokeYourHeartOut
             readonly int pieces;
             MeshRenderer partialJar;
             MaterialPropertyBlock properties;
-            int count=-1;
+            int count=-1,lastGrade=-1;
+            Renderer[] surfaces;
+            public void Shade(int grade)
+            {
+                if(grade==lastGrade)return;
+                lastGrade=grade;
+                properties??=new MaterialPropertyBlock();
+                properties.SetColor("_StrainInk",StrainLot.Color(grade));
+                surfaces??=full.GetComponentsInChildren<Renderer>(true);
+                var ink=new MaterialPropertyBlock();
+                ink.SetColor("_StrainInk",StrainLot.Color(grade));
+                foreach(var renderer in surfaces)renderer.SetPropertyBlock(ink);
+                if(partialJar)partialJar.SetPropertyBlock(properties);
+            }
             float finishAt;
             bool pending;
 
@@ -34,8 +47,9 @@ namespace SmokeYourHeartOut
                 this.pieces=pieces;
             }
 
-            public void Set(int units,int capacity,List<StockJar> queue)
+            public void Set(int units,int capacity,List<StockJar> queue,int grade=0)
             {
+                Shade(grade);
                 int next=(Mathf.Clamp(units,0,capacity)*pieces+capacity-1)/capacity;
                 if(count==next)return;
                 int old=count;
@@ -54,7 +68,7 @@ namespace SmokeYourHeartOut
                     part.localScale=scale;
                     part.localRotation=rotation;
                     partialJar=part.GetComponent<MeshRenderer>();
-                    properties=new MaterialPropertyBlock();
+                    properties??=new MaterialPropertyBlock();
                 }
                 full.gameObject.SetActive(false);
                 partialJar.enabled=true;

@@ -2,6 +2,7 @@ Shader "SmokeYourHeartOut/Field Glass"
 {
     Properties
     {
+        _StrainInk ("Strain",Color)=(0,0,0,0)
         _Color ("Glass tint", Color) = (.3,.8,1,.34)
         _Liquid ("Fluid", Float) = 0
         _Style ("Hand blown trim", Float) = 0
@@ -20,6 +21,7 @@ Shader "SmokeYourHeartOut/Field Glass"
         Pass
         {
             CGPROGRAM
+            half4 _StrainInk;
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.0
@@ -206,7 +208,9 @@ Shader "SmokeYourHeartOut/Field Glass"
                         float cloud=fill*smoothstep(.07,.18,flow)*(1-smoothstep(_Draw*1.53-.15,_Draw*1.53+.12,flow));
                         float eddy=sin(6*angle+23*y-_Draw*30+sin(13*y+angle*3-_Draw*21));
                         float veil=.52+.24*eddy+.11*wave;
-                        glass=lerp(glass,skyTint*.93,cloud*veil);
+                        half3 plume=lerp(skyTint*.93,.21+_StrainInk.rgb*.86,_StrainInk.a*.86);
+                        glass=lerp(glass,plume,cloud*min(.96,veil+.14));
+                        glaze=lerp(glaze,_StrainInk.rgb,_StrainInk.a*.66*smoothstep(.07,.28,_Draw)*(1-smoothstep(.73,.98,_Draw)));
                         glass=lerp(glass,glaze*(.38+.75*sky)+.12*skyTint*edge,enamel);
                         glass=lerp(glass,float3(.96,.53,.132),thread);
                         glass+=(.55*glint+.19*streak+.19*fresnel)*skyTint+sun*float3(.97,.66,.41);

@@ -19,7 +19,7 @@ namespace SmokeYourHeartOut
             float dry=1+GripBonus(tier)*.01f;
             return dry*(1-Clamp01(wetness)*(.36f-.065f*tier));
         }
-        public static int CutWidth(int rank)=>rank switch {2=>3,3=>5,4=>7,_=>0};
+        public static int CutWidth(int rank)=>rank<2?0:2*Min(rank,GameManager.MaxLevel(UpgradeType.Truck))-1;
         public bool Cutting=>cutter && cutter.Active;
         public bool InRows=>transform.position.z>FarmWorld.RowStart+3.8f && transform.position.z<TractorRoute.Last+4 &&
             Abs(transform.position.x)<FarmWorld.FieldWidth*.5f+4;
@@ -41,12 +41,12 @@ namespace SmokeYourHeartOut
         {
             int width=CutWidth(game.Data.truck);
             if(width==0 || !requested || pos.z<FarmWorld.RowStart+3.8f || step==0 ||
-               game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity)return;
+               game.Data.Tank(0).bud>=game.Data.Tank(0).Capacity)return;
             sinceSample+=Abs(step);
             if(sinceSample<.72f)return;
             sinceSample-=.72f;
             var center=pos-heading*Vector3.right*2.94f;
-            int n=game.Gather(center,width*.5f,64,out var first,out int gold);
+            int n=game.GatherTank(0,center,width*.5f,Mathf.Max(64,width*width+24),out var first,out int gold);
             if(n==0)return;
             delivered+=n;
             rare|=gold>0;
@@ -232,9 +232,9 @@ namespace SmokeYourHeartOut
             float top=TopSpeed(level)/3.6f;
             float target=brake?0:gas*(gas<0?top*.46f:top);
             float grip=Grip(game.Data.traction,Shader.GetGlobalFloat("_FarmRain"));
-            float acceleration=brake?31*grip:gas*speed<0?20*grip:gas==0?5:Min(12*grip,4.6f+level*1.7f);
+            float acceleration=brake?31*grip:gas*speed<0?20*grip:gas==0?5:Min(12*grip,4.6f+Min(level,4)*1.7f);
             speed=MoveTowards(speed,target,acceleration*delta);
-            steer=MoveTowards(steer,turn,delta*(2.3f+level*.56f));
+            steer=MoveTowards(steer,turn,delta*(2.3f+Min(level,4)*.56f));
             float angle=steer*Lerp(32,10,Clamp01(Abs(speed)/top));
             // At speed the tires take time to redirect momentum after steering.
             float demand=steer*Sign(speed)*SmoothStep(0,1,InverseLerp(3,22,Abs(speed)));
@@ -262,7 +262,7 @@ namespace SmokeYourHeartOut
             UpdateFrame();
             cutter.Equip(level);
             bool active=requested && InRows && level>=2 && Abs(speed)>.05f &&
-                game.Data.bud+game.Data.goldenBud<game.HarvestCapacity;
+                game.Data.Tank(0).bud<game.Data.Tank(0).Capacity;
             cutter.Animate(active,speed*delta);
             feedback-=delta;
             if(feedback<=0 || !active || rare)ReportCut(game);
@@ -274,8 +274,7 @@ namespace SmokeYourHeartOut
             float load=Abs(speed)/top;
             motor.pitch=Lerp(.91f,2.23f,load)+.16f*Abs(gas);
             motor.volume=JuiceSystem.Instance.SfxVolume*(.21f+.21f*load);
-            orbit=Clamp(orbit+mouse*3,-115,115);
-            if(Abs(mouse)<.01f && Abs(speed)>1)orbit=MoveTowards(orbit,0,delta*55);
+            orbit=Repeat(orbit+mouse*3,360f);
             Follow(game.Player,delta);
         }
         void Follow(FirstPersonFarmer player,float dt)

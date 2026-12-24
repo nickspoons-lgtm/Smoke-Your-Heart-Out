@@ -56,23 +56,60 @@ namespace SmokeYourHeartOut
 
         internal static float Cruise(int level)=>level<=6?Mathf.Min(20.5f,7+level*2.5f):5f+(level-7)*.75f;
         EngineSmoke exhaust;
+        int trip;
+        Vector3 resume;
+        // Stay in the field until lined up with this machine's own receiving pad.
+        bool Delivery(GameManager g,int id,int level)
+        {
+            var tank=g.Data.Tank(id);
+            if(trip==0)
+            {
+                if(tank.bud<tank.Capacity && (!_route.Done || tank.bud==0))return false;
+                trip=1;resume=transform.position;_speed=0;
+            }
+            var pad=HarvestGarage.Pad(id);
+            pad.y=resume.y;
+            var lane=new Vector3(pad.x,resume.y,resume.z);
+            if(trip==3)
+            {
+                exhaust.SetLoad(false,0);
+                if(HarvestGarage.Empty(g.Data,id)>0)g.Notify();
+                if(tank.bud==0)trip=4;
+                return true;
+            }
+            var dest=trip==1 || trip==4?lane:trip==2?pad:resume;
+            var delta=dest-transform.position;
+            if(delta.sqrMagnitude<.004f)
+            {
+                transform.position=dest;
+                trip=trip==5?0:trip+1;
+                return true;
+            }
+            float speed=Cruise(level);
+            float step=speed*Time.deltaTime;
+            transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(-delta),Time.deltaTime*135);
+            transform.position=Vector3.MoveTowards(transform.position,dest,step);
+            foreach(var wheel in _wheels)wheel.Rotate(Vector3.right,step*Mathf.Rad2Deg/wheel.localScale.x,Space.Self);
+            exhaust.SetLoad(true,speed);
+            return true;
+        }
         private void Update()
         {
             var game=GameManager.Instance;
             int level=Tier;
             if(level<=0 || game.RaidActive || !game.Started || game.Paused) return;
 
-            bool full=game.Data.bud+game.Data.goldenBud>=game.HarvestCapacity;
+            if(Delivery(game,CombineLevel>0?2:1,level))return;
             if(_route.Done && Sector<0 && CombineLevel==0 && game.Data.combine==0)AssignSector(1);
             if(_route.Done && Sector>0 && CombineLevel>0 && game.Data.tractor==0)AssignSector(-1);
-            if(!full)_route.Plan(level);
+            _route.Plan(level);
             if(arrival>0)
             {
                 arrival-=Time.deltaTime;
                 exhaust.SetLoad(false,0);
                 return;
             }
-            if(approaching && !full)
+            if(approaching)
             {
                 Vector3 delta=_route.Position-transform.position;
                 if(delta.sqrMagnitude>.04f)
@@ -87,7 +124,7 @@ namespace SmokeYourHeartOut
                 approaching=false;
             }
             if(approaching)return;
-            float target=full || _route.Waiting ? 0 : Cruise(level)*(_route.Turning ? .72f : 1);
+            float target=_route.Waiting ? 0 : Cruise(level)*(_route.Turning ? .72f : 1);
             _speed=Mathf.MoveTowards(_speed,target,Time.deltaTime*(reel?3:12));
             exhaust.SetLoad(!_route.Done,_speed);
             Vector3 previous=_route.Position;
@@ -108,7 +145,7 @@ namespace SmokeYourHeartOut
                 _spin[i]=Mathf.Repeat(_spin[i]+run*Mathf.Rad2Deg/wheel.localScale.x,360);
                 wheel.localRotation=Quaternion.Euler(0,front?_steer:0,0)*Quaternion.Euler(_spin[i],0,0);
             }
-            if (full || _route.Done) return;
+            if (_route.Done) return;
             if(auger)auger.Rotate(-290*Time.deltaTime,0,0);
             if(reel)reel.Rotate((76+CombineLevel*14)*Time.deltaTime,0,0);
             _harvestTimer-=Time.deltaTime;

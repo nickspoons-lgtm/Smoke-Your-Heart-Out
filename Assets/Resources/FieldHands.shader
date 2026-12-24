@@ -12,6 +12,7 @@ Shader "SmokeYourHeartOut/Field Hands"
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
             float4 _CoalBounce;
+            half4 _SkinColor;
             half _FarmNight;
             struct v2f {float4 pos:SV_POSITION; half3 normal:TEXCOORD0; half3 view:TEXCOORD1; half4 paint:COLOR; float3 rest:TEXCOORD2;};
             v2f vert(appdata_full v)
@@ -64,7 +65,7 @@ Shader "SmokeYourHeartOut/Field Hands"
                 half facing=saturate(.45+.55*dot(n,toCoal*rsqrt(d2)));
                 half spill=_CoalBounce.w*(.73+.37*_FarmNight)/(1+34*d2);
                 col+=spill*(.21+.79*facing)*half3(.88,.29,.07);
-                return half4(col,1);
+                return half4(col*lerp(1,_SkinColor.rgb/half3(.78,.462,.261),_SkinColor.a),1);
             }
             ENDCG
         }

@@ -8,7 +8,6 @@ namespace SmokeYourHeartOut
         public const int TotalPlants = GameData.Goal;
         private const int Columns = FarmWorld.PlantsPerRow;
         private const int MaxVisiblePlants = 32768;
-        public const int GoldenPlantValue = 1000;
         public const int GoldenVibes = 100000;
         private const float DetailedDrawDistance = 53f;
         internal const float TransitionWidth = 25f;
@@ -224,6 +223,7 @@ namespace SmokeYourHeartOut
             return target;
         }
 
+        internal StrainLot batchLot;
         internal int HarvestBonus {get;private set;}
         // Each patch is one five-by-five cell on the field map.
         static readonly Vector4 StrainRows=new(FarmWorld.CropRows*15/100,FarmWorld.CropRows*40/100,
@@ -332,7 +332,7 @@ namespace SmokeYourHeartOut
         {
             first=default;
             gold=0;
-            HarvestBonus=0;
+            batchLot=default;HarvestBonus=0;
             int count=SelectBatch(position,range,limit,forward,tool,sector);
             if(count==0)return 0;
             int season=StrainSeason(GameManager.Instance.Data.smoked);
@@ -343,7 +343,14 @@ namespace SmokeYourHeartOut
                 if (i == 0) first = plant;
                 bool golden = IsGoldenIndex(index);
                 if (golden) gold++;
-                else HarvestBonus+=StrainBonus(Strain(index,season));
+                else
+                {
+                    int grade=Strain(index,season);
+                    HarvestBonus+=StrainBonus(grade);
+                    if(grade==3)batchLot.violet++;
+                    if(grade==2)batchLot.red++;
+                    if(grade==1)batchLot.orange++;
+                }
                 _folds[_nextFold] = ((Vector3)plant,Time.time,golden);
                 _nextFold = (_nextFold+1)%_folds.Length;
                 _activeFolds = Mathf.Min(_activeFolds+1,_folds.Length);

@@ -89,6 +89,9 @@ namespace SmokeYourHeartOut
             filling.RecalculateNormals();
         }
 
+        public void Tint(Color tone)=>flakes.GetComponent<Renderer>().sharedMaterial.color=
+            tone.a>0?tone:new Color(.94f,1,.66f);
+
         public void Bend(float wrap, float rock, Material stock)
         {
             if (paper.sharedMaterial != stock) paper.sharedMaterial = stock;

@@ -18,9 +18,8 @@ namespace SmokeYourHeartOut
             Supports();
             Tank();
             Service();
-            FarmLadder.Fit(root.transform,new(0,0,2.7f),7.87f);
-            Beam(new(0,7.81f,2.38f),new(1.22f,.11f,.84f),Oak);
-            Solid(new(0,7.81f,2.38f),new(1.22f,.11f,.84f));
+            // Step through the railing onto the deck itself.
+            FarmLadder.Fit(root.transform,new(0,0,2.51f),6.965f);
             var frame=root.transform;
             Flush();
             // The tank, roof and braces share a static mesh. Preserve the open
@@ -103,8 +102,8 @@ namespace SmokeYourHeartOut
                 Rod(q*new Vector3(0,5,1.32f),q*new Vector3(0,5,1.53f),.105f,Bronze);
             }
             for(int i=-9;i<=9;i++)
-                Beam(new(i*.22f,6.89f,0),new(.216f,.15f,4.18f),Shade(Oak,.83f+.14f*Sin(i*45)));
-            Solid(Y*6.89f,new(4.18f,.15f,4.18f));
+                Beam(new(i*.22f,6.89f,.17f),new(.216f,.15f,4.52f),Shade(Oak,.83f+.14f*Sin(i*45)));
+            Solid(new(0,6.89f,.17f),new(4.18f,.15f,4.52f));
         }
         void Tank()
         {
@@ -163,24 +162,24 @@ namespace SmokeYourHeartOut
                 Rod(q*new Vector3(1.96f,6.92f,1.96f),q*new Vector3(1.96f,7.85f,1.96f),.052f,Iron);
                 foreach(float h in new[]{7.35f,7.81f})
                     for(int s=-1;s<=1;s+=2)
-                        Rod(q*new Vector3(s*1.96f,h,1.96f),q*new Vector3(s*(i==0?.39f:0),h,1.96f),.032f,Bronze);
+                        Rod(q*new Vector3(s*1.96f,h,1.96f),q*new Vector3(s*(i==0?.49f:0),h,1.96f),.032f,Bronze);
             }
         }
         void Service()
         {
             for(int s=-1;s<=1;s+=2)
             {
-                Rod(new(s*.39f,.02f,2.16f),new(s*.39f,7.86f,2.16f),.054f,Iron);
-                Rod(new(s*.39f,-.025f,2.16f),new(s*.39f,.12f,2.16f),.1f,Bronze);
+                Rod(new(s*.49f,.02f,2.51f),new(s*.49f,7.86f,2.51f),.054f,Iron);
+                Rod(new(s*.49f,-.025f,2.51f),new(s*.49f,.12f,2.51f),.1f,Bronze);
                 foreach(float h in new[]{6.9f,7.35f,7.81f})
-                    Rod(new(s*.39f,h,1.96f),new(s*.39f,h,2.16f),.044f,Iron);
+                    Rod(new(s*.49f,h,1.96f),new(s*.49f,h,2.51f),.044f,Iron);
             }
             for(int i=0;i<20;i++)
             {
                 float y=.32f+i*.343f;
-                Rod(new(-.41f,y,2.16f),new(.41f,y,2.16f),.032f,Bronze);
+                Rod(new(-.51f,y,2.51f),new(.51f,y,2.51f),.032f,Bronze);
             }
-            Solid(new(0,3.9f,2.16f),new(.86f,7.8f,.1f));
+            Solid(new(0,3.43f,2.51f),new(1.04f,6.86f,.1f));
             Vector3 p=new(1.28f,0,-.53f);
             Rod(p,p+Y*6.89f,.156f,Teal,24);
             Solid(p+Y*3.45f,new(.41f,6.9f,.41f));

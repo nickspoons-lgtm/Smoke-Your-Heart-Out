@@ -16,13 +16,13 @@ if(!GameObject.Find("Buy display item").GetComponent<UnityEngine.UI.Button>().in
 click("Main catalog");
 click("Buy display item");
 click("Accessories");
-d.vibes=12*32000+66*8000;
+d.vibes=12*29000+66*7000;
 g.Notify();
 for(int i=1;i<=12;i++)
 {
-    if(g.UpgradeCost(UpgradeType.Fleet)!=32000+(i-1)*8000)throw new System.Exception("Quote");
+    if(g.UpgradeCost(UpgradeType.Fleet)!=29000+(i-1)*7000)throw new System.Exception("Quote");
     click("Buy display item");
-    if(d.fleet!=i || d.silo!=1 || d.vibes!=(12-i)*32000+(66-i*(i-1)/2)*8000)throw new System.Exception("Order "+i);
+    if(d.fleet!=i || d.silo!=1 || d.vibes!=(12-i)*29000+(66-i*(i-1)/2)*7000)throw new System.Exception("Order "+i);
     d.loads[i-1]=i;
 }
 g.BuyUpgrade(UpgradeType.Fleet);

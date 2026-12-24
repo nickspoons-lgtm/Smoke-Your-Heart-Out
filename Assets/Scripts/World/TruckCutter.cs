@@ -11,6 +11,7 @@ namespace SmokeYourHeartOut
             Cream=new(.94f,.77f,.46f), Iron=new(.046f,.059f,.074f),
             Red=new(.71f,.052f,.012f), Chrome=new(.56f,.65f,.7f), Wood=new(.82f,.64f,.41f,.4f);
         Transform rack,head,reel,beacon;
+        readonly List<Transform> sections=new(),rotors=new();
         int rank;
         int tireLevel;
         readonly List<GameObject> tires=new();
@@ -137,6 +138,7 @@ namespace SmokeYourHeartOut
             }
             Flush();
             ReleaseBuffers();
+            sections.Add(head);rotors.Add(reel);
             rank=-1;
             Equip(GameManager.Instance.Data.truck);
         }
@@ -145,7 +147,16 @@ namespace SmokeYourHeartOut
             if(rank==level)return;
             rank=level;
             rack.gameObject.SetActive(level>=2);
-            head.gameObject.SetActive(level>=2);
+            int count=level<2?0:Mathf.CeilToInt(OrchardTruck.CutWidth(level)/3f);
+            // Share the steelwork and reel meshes instead of stretching the teeth.
+            while(sections.Count<count)
+            {
+                var wing=Instantiate(head,head.parent,false);
+                sections.Add(wing);
+                rotors.Add(wing.Find(reel.name));
+            }
+            for(int i=0;i<sections.Count;i++)sections[i].gameObject.SetActive(i==0 && count>0);
+            Active=false;
             beacon.gameObject.SetActive(level>=2);
             Animate(false,0);
         }
@@ -154,10 +165,18 @@ namespace SmokeYourHeartOut
             if(rank<2)return;
             Active=engaged;
             if(engaged)angle=Repeat(angle+distance*Rad2Deg/.22f,360);
-            float span=engaged?OrchardTruck.CutWidth(rank)*.48f:.976f;
-            head.localScale=new(1,1,span);
-            head.localPosition=engaged?new(-2.94f,.346f,0):new(-2.74f,.625f,0);
-            reel.localRotation=Quaternion.Euler(0,0,angle);
+            float width=OrchardTruck.CutWidth(rank);
+            int count=engaged?CeilToInt(width/3f):1;
+            for(int i=0;i<sections.Count;i++)
+            {
+                var unit=sections[i];
+                if(unit.gameObject.activeSelf!=(i<count))unit.gameObject.SetActive(i<count);
+                if(i>=count)continue;
+                unit.localScale=new(1,1,engaged?width/count*.48f:.976f);
+                float z=(i-(count-1)*.5f)*width/count;
+                unit.localPosition=engaged?new(-2.94f,.346f,z):new(-2.74f,.625f,0);
+                rotors[i].localRotation=Quaternion.Euler(0,0,angle+17*i);
+            }
             beacon.localRotation=Quaternion.Euler(0,angle*.5f,0);
         }
     }

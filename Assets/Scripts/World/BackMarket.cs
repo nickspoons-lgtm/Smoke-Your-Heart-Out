@@ -152,10 +152,9 @@ namespace SmokeYourHeartOut
         }
         void OnDestroy(){foreach(var item in owned)if(item)Destroy(item);}
 
-        internal static int Capacity(GameData d)=>(d.marketTier==0?420:840)+(d.pipeline>0?840:0);
+        internal static int Capacity(GameData d)=>(1+Mathf.Clamp(d.marketTier,0,2))*420+(d.pipeline>0?840:0);
         internal static int FreeShelves(GameData d)=>Mathf.Max(0,Capacity(d)-d.marketStock-d.marketDabs);
-        internal static int Available(GameData d)=>Mathf.Clamp(d.bud,0,FreeShelves(d));
-        internal static bool AutoStock(GameData d)=>d.marketTier>=2 && d.autoStockFromBag;
+        internal static int Available(GameData d,bool dabs)=>Mathf.Clamp(dabs?d.concentrate:d.bud,0,FreeShelves(d));
         internal static int NextPrice(GameData d)=>!d.marketOwned?Price:d.marketTier==0?36000:d.marketTier==1?84000:0;
         public static string Hint(GameData d)=>d.marketOwned?"F   Cheefas Spot catalog":$"F   Cheefas Spot   /   {Price:N0} vibes";
         static bool CanUse(GameManager g)=>Near(g.Player.transform.position) && (!g.Paused || g.HUD.MarketOpen)
@@ -164,42 +163,32 @@ namespace SmokeYourHeartOut
         {
             if(!CanUse(g))return;
             var d=g.Data;
-            if(d.marketOwned && d.marketTier>=2)
-            {
-                d.autoStockFromBag=!d.autoStockFromBag;
-                g.Notify();g.SavePurchase();return;
-            }
             int cost=NextPrice(d);
+            if(cost==0)return;
             if(d.vibes<cost){g.HUD.Toast($"Need {cost-d.vibes:N0} more vibes.");return;}
             d.vibes-=cost;
             if(!d.marketOwned)
             {
-                d.marketOwned=true;d.marketStock=0;d.marketDabs=0;d.autoStockFromBag=false;d.marketTier=0;
+                d.marketOwned=true;d.marketStock=0;d.marketDabs=0;d.marketTier=0;
                 g.HUD.Toast("Cheefas Spot is yours!");
             }
             else
             {
                 d.marketTier++;
-                d.autoStockFromBag=d.marketTier>=2;
-                g.HUD.Toast(d.marketTier==1?"Shelves now hold 840 jars.":"Auto restock on. Uses loose bud from your backpack.");
+                g.HUD.Toast($"Shelves now hold {Capacity(d):N0} jars.");
             }
             g.Notify();
             g.SavePurchase();
         }
-        static int Transfer(GameData d,bool dabs=false,bool automatic=false,int limit=int.MaxValue)
-        {
-            int count=Mathf.Clamp(limit,0,Available(d));
-            int pressed=automatic?Mathf.Clamp((count+d.marketStock-d.marketDabs+1)/2,0,count):dabs?count:0;
-            d.bud-=count;d.marketStock+=count-pressed;d.marketDabs+=pressed;
-            return count;
-        }
         public static void Restock(GameManager g,bool dabs=false,int limit=int.MaxValue)
         {
-            if(!CanUse(g) || !g.Data.marketOwned || AutoStock(g.Data))return;
-            int n=Transfer(g.Data,dabs,limit:limit);
-            if(n>0)g.SavePurchase();
-            if(g.HUD.MarketOpen){g.Notify();return;}
-            g.HUD.Toast(n>0?$"Stocked {n} {(dabs?"dabs":"bud")}":g.Data.marketStock+g.Data.marketDabs>=Capacity(g.Data)?"Counter full":"Harvest loose bud first");
+            if(!g.HUD.MarketOpen || !CanUse(g) || !g.Data.marketOwned)return;
+            var d=g.Data;
+            int count=Mathf.Clamp(limit,0,Available(d,dabs));
+            if(count==0)return;
+            if(dabs){d.shopDabs.Add(d.dabLot.Take(count));d.concentrate-=count;d.marketDabs+=count;}
+            else {d.shopBud.Add(d.bagLot.Take(count));d.bud-=count;d.marketStock+=count;}
+            g.SavePurchase();
             g.Notify();
         }
         Transform pipeLine,inlinePress,platen,bypass;
@@ -378,24 +367,11 @@ namespace SmokeYourHeartOut
             AnimatePress(1);
         }
 
-        float batchClock,pressMotion,restockClock;
+        float batchClock,pressMotion;
         void TickSupply(GameData d,float dt)
         {
-            // Only whole, unreserved backpack bud can go through auto restock.
-            // A stopped or empty machine never banks missed transfers.
-            if(AutoStock(d))
-            {
-                restockClock+=dt*7;
-                int slots=(int)restockClock;
-                restockClock-=slots;
-                int spare=Mathf.Max(0,d.bud-GameManager.Instance.ReservedBud);
-                int room=Mathf.Max(0,840-d.marketStock-d.marketDabs);
-                if(slots>0 && spare>0 && room>0 &&
-                   Transfer(d,automatic:true,limit:Mathf.Min(slots,Mathf.Min(room,spare)))>0)
-                    GameManager.Instance.Notify();
-            }
-            else restockClock=0;
-            if(d.pipeline<1)return;
+            // Only the silo line can stock shelves while the catalog is closed.
+            if(!d.marketOwned || d.pipeline<1)return;
             batchClock+=dt;
             if(batchClock<1)return;
             batchClock-=Mathf.Floor(batchClock);
@@ -404,6 +380,8 @@ namespace SmokeYourHeartOut
             // Shipped harvest is consumed once. Legacy exchange credit remains collectible.
             d.siloBud-=sent;
             int pressed=d.pipeline==2?Mathf.Clamp((sent+d.marketStock-d.marketDabs+1)/2,0,sent):0;
+            d.shopDabs.Add(d.siloLot.Take(pressed));
+            d.shopBud.Add(d.siloLot.Take(sent-pressed));
             d.marketStock+=sent-pressed;
             d.marketDabs+=pressed;
             if(d.pipeline==1)SendThroughSight(true);
@@ -443,7 +421,7 @@ namespace SmokeYourHeartOut
             UpdatePipe(d,dt);
             Visit(g,dt);
             FinishPacking();
-            int key=d.marketStock+2000*d.marketDabs+4000000*(d.marketTier+3*d.pipeline);
+            int key=System.HashCode.Combine(d.marketStock,d.marketDabs,d.marketTier,d.pipeline,d.shopBud.orange,d.shopBud.red,d.shopBud.violet,System.HashCode.Combine(d.shopDabs.orange,d.shopDabs.red,d.shopDabs.violet));
             if(previous!=key)
             {
                 previous=key;
@@ -454,7 +432,8 @@ namespace SmokeYourHeartOut
                 for(int i=0;i<fills.Length;i++)
                 {
                     int stock=i<4?d.marketStock:d.marketDabs;
-                    fills[i].Set(4*stock-i%4*Capacity(d),Capacity(d),settling);
+                    int half=Capacity(d)/2;
+                    fills[i].Set(4*stock-i%4*half,half,settling,(i<4?d.shopBud:d.shopDabs).At(i%4*half/4));
                 }
             }
         }
