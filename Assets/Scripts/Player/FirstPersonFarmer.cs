@@ -399,7 +399,7 @@ namespace SmokeYourHeartOut
             if(Input.GetKeyDown(KeyCode.F))
             {
                 if(game.CanClearCarrots)game.ClearCarrots();
-                else if(TestWorkshop.AtConsole(transform.position))game.HUD.OpenTestBench(game);
+                else if(TestWorkshop.AtMirror(transform.position))game.HUD.VisitWardrobe();
                 else if(game.HUD.FacingScroll(View))game.HUD.ReadScroll(game);
                 else if(Farmhouse.NearCards(transform.position) || game.World.Roulette.Near(transform.position))game.HUD.OpenRoulette(game);
                 else game.HUD.SetShop(true);

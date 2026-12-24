@@ -50,6 +50,14 @@ namespace SmokeYourHeartOut
         bool firstLook,closeUp;
         int draft;
         float yaw,renderAt;
+        internal void VisitWardrobe()
+        {
+            var game=GameManager.Instance;
+            if(!game.Started || game.Paused || game.RaidActive || !TestWorkshop.AtMirror(game.Player.transform.position))return;
+            _hudRoot.SetActive(false);
+            game.SetPaused(true);
+            OpenWardrobe(false);
+        }
         void OpenWardrobe(bool first)
         {
             firstLook=first;draft=GameManager.Instance.Data.outfit;
@@ -76,8 +84,12 @@ namespace SmokeYourHeartOut
                 if(accept)g.StartGame();
                 else _titleRoot.SetActive(true);
             }
-            else _pauseRoot.SetActive(true);
-            if(accept && g.Started)g.SavePurchase();
+            else Resume();
+            if(accept && g.Started && !g.Testing)
+            {
+                if(FarmCoop.Guest)g.Coop.Profile();
+                else if(!g.SaveNow())Toast("Outfit changed, but the farm could not be saved.");
+            }
         }
         bool TickWardrobe()
         {

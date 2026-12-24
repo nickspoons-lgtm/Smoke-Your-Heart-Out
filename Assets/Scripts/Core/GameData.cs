@@ -60,6 +60,8 @@ namespace SmokeYourHeartOut
         public StrainLot[] cargoLots=new StrainLot[6];
         public int outfit,marketing;
         public bool outfitChosen;
+        // A new co-op guest inherits field progress but has a personal clock.
+        internal bool NeedsOutfit => !outfitChosen && outfit==0 && playSeconds<=0;
         public MachineTank pickupTank=new(),tractorTank=new(),combineTank=new();
         public MachineTank Tank(int id)
         {

@@ -252,7 +252,7 @@ namespace SmokeYourHeartOut
             ending=true;
             Send(Op.Raid,w=>{});
         }
-        void Profile()
+        internal void Profile()
         {
             if(!Guest || !Ready)return;
             var json=JsonUtility.ToJson(g.Data);
@@ -442,8 +442,10 @@ namespace SmokeYourHeartOut
                 var state=JsonUtility.FromJson<GameData>(json);
                 if(state==null || state.harvestCrate<0 || state.harvestCrate>8 || state.bud<0 || state.vibes<0)return;
                 state.partners=null;state.harvestedField=null;
+                bool changed=state.outfitChosen && (!partner.outfitChosen || partner.outfit!=state.outfit);
                 partner=state;
                 if(ack==serial){pendingLot=default;pendingBud=pendingGold=pendingBonus=0;}
+                if(changed && g.Started)g.SaveNow();
                 if(amount>0 && amount<=100000)
                 {
                     g.CreditProgress(amount,"Step away from the farm!",true);

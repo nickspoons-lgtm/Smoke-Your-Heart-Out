@@ -29,6 +29,8 @@ namespace SmokeYourHeartOut
             {
                 if(ground==0 && z<-33 && z>-52 && Mathf.Abs(x)<98)z-=20;
                 if(z<-46 && z>-70 && Mathf.Abs(x+36)<18)z-=25;
+                var hut=TestWorkshop.Site;
+                if(Mathf.Abs(x-hut.x)<4 && Mathf.Abs(z-hut.z)<5.5f)x=hut.x-6;
                 var tree = new GameObject("Windbreak",typeof(MeshFilter),typeof(MeshRenderer));
                 tree.transform.SetParent(transform,false);
                 tree.transform.localPosition = new(x,ground-.17f,z);

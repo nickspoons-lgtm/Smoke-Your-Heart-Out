@@ -6,11 +6,10 @@ namespace SmokeYourHeartOut
     public sealed class TestWorkshop : MonoBehaviour
     {
         public static readonly Vector3 Site=new(-67.57f,0,-21.4f);
-        public static bool AtConsole(Vector3 p)
+        public static bool AtMirror(Vector3 p)
         {
-            if (!WorkshopAccess.Allowed) return false;
             var q=p-Site;
-            return Mathf.Abs(q.x)<1.32f && q.z>-.66f && q.z<1.35f && q.y<1.55f;
+            return Mathf.Abs(q.x)<1.32f && q.z>-.66f && q.z<2.06f && q.y<1.55f;
         }
         readonly System.Collections.Generic.List<Object> owned=new();
         T Keep<T>(T item) where T:Object {owned.Add(item);return item;}
@@ -24,7 +23,7 @@ namespace SmokeYourHeartOut
             tag.transform.SetParent(transform,false);tag.transform.localPosition=p;tag.transform.localRotation=Quaternion.Euler(0,180,0);
             tag.font=Resources.Load<Font>("Fonts/Rye-Regular");tag.fontSize=86;tag.text=text;tag.characterSize=scale;
             tag.anchor=TextAnchor.MiddleCenter;tag.color=ink;
-            tag.GetComponent<Renderer>().sharedMaterial=Keep(new Material(Shader.Find("UI/Default")){mainTexture=tag.font.material.mainTexture});
+            tag.GetComponent<Renderer>().sharedMaterial=Keep(new Material(Resources.Load<Shader>("PaintedLetters")){mainTexture=tag.font.material.mainTexture});
         }
         void Start()
         {
@@ -34,9 +33,6 @@ namespace SmokeYourHeartOut
             var green=Keep(FarmWorld.Mat(new Color(.032f,.186f,.157f),.21f));
             var ivory=Keep(FarmWorld.Mat(new Color(.94f,.76f,.48f)));
             var bronze=Keep(FarmWorld.Mat(new Color(.66f,.286f,.072f),.45f));
-            var black=Keep(FarmWorld.Mat(new Color(.033f,.044f,.051f),.31f));
-            var screen=Keep(FarmWorld.Mat(new Color(.021f,.147f,.115f)));
-            screen.EnableKeyword("_EMISSION");screen.SetColor("_EmissionColor",new Color(.015f,.183f,.136f));
             void Bake(TimberBatch batch,string title,Material m)
             {
                 var mesh=Keep(batch.Bake(title,forCollision: batch==roof));
@@ -77,12 +73,13 @@ namespace SmokeYourHeartOut
                     for(int b=0;b<5;b++)(b%2==0?roof:details).Timber(new(x*.83f,1.34f+.461f*k,-1.67f+.19f*b),new(.273f,.287f,.149f));
                 }
             }
-            for(int i=0;i<8;i++)boards.Timber(new(0,2.56f+i*.117f,2),new(2.99f-i*.39f,.112f,.105f));
+            foreach(float end in new[]{2f,-1.94f})
+                for(int i=0;i<8;i++)boards.Timber(new(0,2.56f+i*.117f,end),new(2.99f-i*.39f,.119f,.105f));
             trim.Timber(new(0,2.565f,2.116f),new(3.05f,.133f,.15f));
             details.Timber(new(0,3.515f,0),new(.186f,.147f,4.7f));
             RoundedPart(transform,"Sign edging",new(0,2.697f,2.243f),new(2.25f,.54f,.102f),bronze);
             RoundedPart(transform,"Porcelain sign",new(0,2.697f,2.287f),new(2.18f,.474f,.076f),green);
-            Label("DEV TOOLS",new(0,2.685f,2.331f),.034f,Palette.Cream);
+            Label("WARDROBE",new(0,2.685f,2.331f),.034f,Palette.Cream);
             Solid(new(0,.532f,-1.22f),new(2.68f,.926f,1.15f));
             boards.Timber(new(0,.921f,-1.246f),new(2.715f,.148f,1.209f));
             roof.Timber(new(0,.457f,-1.36f),new(2.467f,.814f,.992f));
@@ -91,24 +88,64 @@ namespace SmokeYourHeartOut
                 boards.Timber(new(j*.8f,.252f+.231f*k,-.84f),new(.761f,.206f,.094f));
                 details.Timber(new(j*.8f,.287f+.231f*k,-.76f),new(.232f,.043f,.085f));
             }
-            var crt=new GameObject("Bench terminal").transform;
-            crt.SetParent(transform,false);crt.localPosition=new(0,1,-1.483f);crt.localRotation=Quaternion.Euler(0,-90,0);
-            Keep(Shell(crt,"Bakelite case",ivory,new(0,-.26f,.35f,.51f,.087f),new(.07f,-.39f,.4f,.57f,.132f),
-                new(.697f,-.318f,.4f,.569f,.13f),new(.784f,-.269f,.357f,.48f,.116f)));
-            RoundedPart(crt,"Bezel",new(.387f,.397f,0),new(.103f,.61f,.96f),black);
-            RoundedPart(crt,"Phosphor",new(.429f,.402f,0),new(.062f,.54f,.887f),screen);
-            Label("F   TEST",new(0,1.415f,-1.012f),.018f,new Color(.52f,1,.71f));
-            for(int row=0;row<4;row++)for(int col=-6;col<=6;col++)
-                (col==-6?details:trim).Timber(new(col*.062f,1.019f,-.931f+row*.066f),new(.054f,.047f,.057f));
-            for(int side=-1;side<=1;side+=2)
+            var glow=Keep(FarmWorld.Mat(new Color(1,.83f,.49f)));
+            glow.EnableKeyword("_EMISSION");glow.SetColor("_EmissionColor",new Color(1.5f,.98f,.46f));
+            for(int i=0;i<3;i++)
             {
-                RoundedPart(transform,"Speaker",new(side*.781f,1.23f,-1.37f),new(.277f,.464f,.31f),green);
-                for(int k=0;k<8;k++)details.Timber(new(.78f*side,1.1f+.033f*k,-1.21f),new(.206f,.013f,.026f));
+                int side=i-1;
+                var panel=new GameObject("Dressing mirror").transform;
+                panel.SetParent(transform,false);
+                panel.localPosition=new(side*.627f,1.73f,side==0?-1.48f:-1.37f);
+                panel.localRotation=Quaternion.Euler(0,-side*21,0);
+                float w=side==0?.76f:.54f;
+                RoundedPart(panel,"Walnut frame",default,new(w,1.45f,.095f),wood);
+                RoundedPart(panel,"Brass lip",new(0,0,.04f),new(w-.044f,1.405f,.05f),bronze);
+                var image=Keep(new RenderTexture(side==0?384:256,640,24));
+                views[i]=image;
+                var finish=Keep(new Material(Resources.Load<Shader>("VanityGlass")){mainTexture=image});
+                PrimitivePart(panel,PrimitiveType.Cube,"Silvered glass",new(0,0,.071f),new(w-.103f,1.34f,.012f),finish);
+                for(int k=-2;k<=2;k++)
+                    PrimitivePart(panel,PrimitiveType.Sphere,"Vanity bulb",new(k*(w-.12f)/4,.674f,.084f),Vector3.one*.052f,glow);
             }
-            Bake(boards,"Cedar",wood);Bake(roof,"Painted metal",green);Bake(details,"Copper fittings",bronze);Bake(trim,"Trim and keys",ivory);
+
+            Bake(boards,"Cedar",wood);Bake(roof,"Painted metal",green);Bake(details,"Copper fittings",bronze);Bake(trim,"Ivory trim",ivory);
             var lamp=new GameObject("Work light").AddComponent<Light>();
             lamp.transform.SetParent(transform,false);lamp.transform.localPosition=new(0,2.249f,.16f);
             lamp.color=new(1,.69f,.384f);lamp.range=4;lamp.intensity=3.4f;
+        }
+        readonly RenderTexture[] views=new RenderTexture[3];
+        Farmhand mannequin;
+        Camera lens;
+        int lastStyle=-1;
+        void LateUpdate()
+        {
+            var game=GameManager.Instance;
+            if(!game || !game.Player || (game.Player.transform.position-Site).sqrMagnitude>144)return;
+            int style=game.Data.outfit;
+            if(mannequin && lastStyle==style && views[0].IsCreated())return;
+            if(!mannequin)
+            {
+                mannequin=Farmhand.Create(transform,false,player:true).GetComponent<Farmhand>();
+                mannequin.enabled=false;mannequin.gameObject.SetActive(true);
+                mannequin.transform.position=Site+Vector3.down*350;
+                lens=new GameObject("Fitting glass camera").AddComponent<Camera>();
+                lens.enabled=false; lens.transform.SetParent(transform,false);
+                lens.transform.position=mannequin.transform.position+new Vector3(0,1.02f,3);
+                lens.transform.rotation=Quaternion.Euler(0,180,0);
+                lens.orthographic=true;lens.orthographicSize=1.23f;lens.farClipPlane=5;
+                lens.clearFlags=CameraClearFlags.SolidColor;lens.backgroundColor=new(.54f,.69f,.69f);
+                var light=lens.gameObject.AddComponent<Light>();
+                light.range=5;light.intensity=4;light.color=new(.93f,.97f,1);
+            }
+            lastStyle=style;
+            mannequin.Style(style);
+            for(int i=0;i<3;i++)
+            {
+                mannequin.transform.rotation=Quaternion.Euler(0,(1-i)*67,0);
+                lens.targetTexture=views[i];lens.aspect=(float)views[i].width/views[i].height;
+                lens.Render();
+            }
+            lens.targetTexture=null;
         }
         void OnDestroy(){foreach(var o in owned)Destroy(o);}
     }

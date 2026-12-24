@@ -2,11 +2,11 @@
 
 4,200,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
 
-[Screenshots](#screenshots) · [Watch the inline press](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.39/Delivery-v0.43.39.mp4) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.44/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Watch the inline press](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.39/Delivery-v0.43.39.mp4) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.45/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.44/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.45/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to play solo, or use the co-op buttons. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
@@ -29,7 +29,7 @@ This early two-player mode uses a direct LAN connection on UDP 27942. Only play 
 
 ## Your farmer
 
-New farms open the wardrobe before you start. Choose a male or female farmer, then use the arrows to try different looks. Switch between full body and close-up and turn the model to check your outfit. Select Start farming to save your choices. On an existing farm, press Esc and choose Change outfit. Back cancels edits.
+New farms open the wardrobe before you start. Choose a male or female farmer, then use the arrows to try different looks. Switch between full body and close-up and turn the model to check your outfit. Select Start farming to save your choices. Each farm remembers your outfit. The game selects your last solo slot when you return. To change your look, enter the Wardrobe hut beside the farmhouse and press F. Choose Save outfit to keep changes or Back to cancel.
 
 ## First trip to the barn
 
@@ -41,7 +41,7 @@ Hold **E** near the plants to cut them. Hold **R** to roll, then use **either mo
 
 Walk inside the red barn. Approach the counter, face the open book and press F to shop. Press Esc to close the ledger. Press F beside equipment to buy and upgrade it. Visit the field tools rack inside the barn, the roller and press outside, the glass pieces at After Hours Lab and the red tractor stand past the lab. The first bong costs 4,200 vibes. Iron Lungs starts at 8 vibes and Quick Fingers starts at 6. The bong and rig appear on your belt after purchase. The tractor costs 210,000 personal vibes. Equipment can be bought in any order. Upgrades within each item stay sequential. Smoking upgrades increase batch size while keeping the animation relaxed. It follows planted sections and waits when your crate fills. The Combine tab at the red tractor stand sells the combine for 290,000 vibes with three optional upgrades. Either machine can work solo. Both machines keep working on separate halves of the field and have distinct map markers. They start near the barn and share your crate. Tap M for their locations. Combine travel ranges from 5 to 7.25 m/s. The largest crate and roller bins hold 420,000 each. The largest joint case holds 210,000. Hold E to harvest. Each regular joint earns 1 vibe. The first pitchfork costs 500 vibes. The chainsaw starts at 88,000 vibes. Each tool has four independent tiers. Rolling, lungs and the bong reach level 10. The press and rig reach level 8. Your best cutter equips automatically.
 
-- Tap M to open or close the map. The pink marker shows your co-op partner. Press Esc and choose Change outfit to customize your farmer. Press F anywhere along the After Hours Lab table to switch between the bong and rig pages.
+- Tap M to open or close the map. The pink marker shows your co-op partner. Press F inside the Wardrobe hut beside the farmhouse to customize your farmer. Press F anywhere along the After Hours Lab table to switch between the bong and rig pages.
 - Use F beside a ladder, W or S to climb and Space to let go.
 - After Hours Lab sells two sizes of each glass piece. Press 2 again to switch bong sizes or 3 again to switch rig sizes. Existing high-level gear keeps its power.
 - Buy barn tickets for 120 vibes each. Hold B in the field to spend one ticket on foot or in your pickup. Hold B again at the barn or in the parked pickup to return free during that session. The XL bong tops out at 2,100 bud per hit. The XL rig and both farm and pocket presses top out at 4,200 per batch.
@@ -85,7 +85,13 @@ Open the project root in Unity 6000.3.31f1 with Windows Build Support. Open `Ass
 
 ![Wardrobe](screenshots/wardrobe.png)
 
+![Wardrobe hut](screenshots/wardrobe-hut.png)
+
 ![Unloading garage](screenshots/garage.png)
+
+![Truck](screenshots/dock-truck.png)
+
+![Silo pipe](screenshots/dock-pipe.png)
 
 ![Orchard Road](screenshots/woodedtunnel.png)
 

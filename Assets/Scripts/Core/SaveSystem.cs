@@ -10,7 +10,8 @@ namespace SmokeYourHeartOut
 #endif
         private const string FileName = "farm-save.json";
         internal const int SlotCount = 5;
-        internal static int Slot { get; private set; } = 1;
+        const string LastFarm="SYHO.LastSoloFarm";
+        internal static int Slot { get; private set; } = Mathf.Clamp(PlayerPrefs.GetInt(LastFarm,1),1,SlotCount);
         internal static string SlotPath(int slot)
         {
             if (slot < 1 || slot > SlotCount) throw new System.ArgumentOutOfRangeException(nameof(slot));
@@ -20,6 +21,11 @@ namespace SmokeYourHeartOut
         {
             SlotPath(slot);
             Slot = slot;
+#if UNITY_EDITOR
+            if(PreviewOnly)return;
+#endif
+            PlayerPrefs.SetInt(LastFarm,slot);
+            PlayerPrefs.Save();
         }
         static string SavePath => FarmCoop.Enabled ? Path.Combine(Application.persistentDataPath,"coop-farm.json") : SlotPath(Slot);
 
@@ -191,6 +197,8 @@ namespace SmokeYourHeartOut
             var json=File.ReadAllText(path);
             var data=JsonUtility.FromJson<GameData>(json);
             if(data==null || !json.Contains("\"smoked\""))throw new System.ArgumentException("Incomplete farm save.");
+            // Older played farms predate the wardrobe flag. A reset slot is blank.
+            if(data.playSeconds>0 || data.harvested>0 || data.smoked>0 || data.outfit!=0)data.outfitChosen=true;
             if(!IsLargeFarm(data))return data;
             string backup=path+".42m.bak";
             try

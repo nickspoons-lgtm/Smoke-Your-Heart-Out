@@ -261,7 +261,7 @@ namespace SmokeYourHeartOut
         {
             var game=GameManager.Instance;
             if(game.Started || (game.Coop && !game.Coop.Ready))return;
-            if(game.Data.playSeconds<=0 && game.Data.outfit==0 && !game.Data.outfitChosen)OpenWardrobe(true);
+            if(game.Data.NeedsOutfit)OpenWardrobe(true);
             else game.StartGame();
         }
 
@@ -562,7 +562,7 @@ namespace SmokeYourHeartOut
             if(!driving && Farmhouse.NearCards(game.Player.transform.position))_driveHint.text="F    Play blackjack";
             else if(!driving && game.World.Roulette.Near(game.Player.transform.position))_driveHint.text="F    Play roulette";
             if(!driving && FacingScroll(game.Player.View))_driveHint.text="F    Read scroll";
-            if(!driving && TestWorkshop.AtConsole(game.Player.transform.position))_driveHint.text="F    Open dev tools";
+            if(!driving && TestWorkshop.AtMirror(game.Player.transform.position))_driveHint.text="F    Change outfit";
             if(!driving && truck && d.truck>0 && truck.Near(game.Player.transform.position) && d.Tank(0).bud>0)
                 _driveHint.text=$"G   Drive     E   Take bud    /    {d.Tank(0).bud:N0} in tank";
             if(!driving && HarvestGarage.Near(game.Player.transform.position))_driveHint.text="Drive through the center lane to unload into the silo";

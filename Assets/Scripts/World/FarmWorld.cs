@@ -443,9 +443,8 @@ namespace SmokeYourHeartOut
             for(int i=-1;i<=1;i++)
                 PlaceModel("FieldFence","Equipment yard rail "+i,new Vector3(-19f+4*i,0,-22),Vector3.one,0,true);
             Farmhouse.Build(transform,Farmhouse.Site);
-            if (WorkshopAccess.Allowed)
             {
-                var workshop=new GameObject("Field test workshop");
+                var workshop=new GameObject("Wardrobe hut");
                 workshop.transform.SetParent(transform,false);workshop.AddComponent<TestWorkshop>();
             }
             Pickup=OrchardTruck.Park(transform,new Vector3(-27.06f,0f,FarmCoop.Guest?-7.25f:-12.97f));
