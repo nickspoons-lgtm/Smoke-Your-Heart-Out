@@ -120,7 +120,7 @@ namespace SmokeYourHeartOut
             }
         }
 
-        public Mesh BakeOnTray(float bed)
+        public Mesh BakeOnTray(float bed,List<Vector2> packing=null)
         {
             // Trim the low bracts against the tray before fitting the load to the tool.
             for(int i=0;i<positions.Count;i++)
@@ -130,7 +130,7 @@ namespace SmokeYourHeartOut
                 p.y=bed;
                 positions[i]=p;
             }
-            return Bake();
+            return Bake(packing);
         }
 
         internal int VertexCount=>positions.Count;

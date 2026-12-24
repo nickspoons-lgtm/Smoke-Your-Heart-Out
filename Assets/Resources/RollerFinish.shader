@@ -3,6 +3,7 @@ Shader "Farm/Roller finish"
     Properties
     {
         _MainTex ("Cotton paper",2D)="white"{}
+        _Leaf ("Flower tissue under paper",2D)="white"{}
         _Wood ("Cedar",2D)="white"{}
         _Brass ("Turned metal",2D)="white"{}
         _Enamel ("Baked enamel",2D)="white"{}
@@ -13,7 +14,7 @@ Shader "Farm/Roller finish"
         CGPROGRAM
         #pragma surface surf Standard addshadow
         #pragma target 3.0
-        sampler2D _MainTex,_Wood,_Brass,_Enamel;
+        sampler2D _MainTex,_Wood,_Brass,_Enamel,_Leaf;
         float _Advance;
         struct Input { float2 uv_MainTex; float4 color:COLOR; };
         void surf(Input i,inout SurfaceOutputStandard o)
@@ -37,6 +38,21 @@ Shader "Farm/Roller finish"
                 half cut=(1-smoothstep(.002,.006,abs(web.y-.5)))*step(.45,frac(web.x*44));
                 half mark=step(.417,margin)*step(margin,.44)*step(.81,frac(web.y*16));
                 o.Albedo*=cotton*lerp(half3(1,1,1),half3(.58,.35,.12),max(border*.69,max(cut,mark)));
+            }
+            else if(a<.34)
+            {
+                half folded=smoothstep(.892,.97,uv.y);
+                half body=smoothstep(.112,.123,uv.y)*(1-folded);
+                half seam=1-smoothstep(.007,.022,abs(uv.x-.23-.114*uv.y));
+                half join=1-smoothstep(.001,.009,abs(uv.y-.112));
+                half grain=tex2D(_MainTex,uv*float2(1.2,3.1)).g;
+                half3 leaf=tex2D(_Leaf,uv*float2(.49,1.86)).rgb;
+                half fibre=sin(uv.y*401+grain*2.4);
+                o.Albedo*=lerp(half3(.93,.91,.83),half3(.41,.48,.41)+leaf*.42,body);
+                o.Albedo*=.73+.32*grain+.041*fibre;
+                o.Albedo*=1-.21*seam-.33*join;
+                o.Albedo*=1-.18*folded;
+                o.Smoothness=.094;
             }
             else if(a<.55)o.Albedo*=wood;
             else if(a>.96)

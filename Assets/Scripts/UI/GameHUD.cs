@@ -45,7 +45,8 @@ namespace SmokeYourHeartOut
         private bool _goldenPaper;
         private Text _rollerStatus, _reserveStatus, _rollerKeys, _rollerSwitch;
         private Text _hopperLabel, _trayLabel, _transferLabel;
-        private Image _rollFill;
+        FieldIllustration _rollerArt,_trayMeter;
+        GameObject _rollerReadout;
         FieldIllustration _rollerShade,_hopperMeter;
         FieldIllustration benchCycle,benchIcon;
         private Text _supplyLabel, _driveHint, _moveKeys, _workKeys;
@@ -198,7 +199,7 @@ namespace SmokeYourHeartOut
                 sickFace.rectTransform.localRotation=Quaternion.Euler(0,0,10*Mathf.Sin(phase));
                 sickFace.rectTransform.localScale=Vector3.one*(1+.08f*Mathf.Sin(phase*1.8f));
             }
-            if(game.Data.autoRoller>0) _rollFill.rectTransform.anchorMax=new(game.AutoProgress,1);
+            if(game.Data.autoRoller>0) AnimateRoller(game);
             UpdateFeedback();
         }
 
@@ -399,18 +400,7 @@ namespace SmokeYourHeartOut
             _bongWidget = CreateEquipmentWidget(belt.transform, 1, "2   Bong", Palette.Sky);
             _pressWidget = CreateEquipmentWidget(belt.transform, 2, "4   Pocket", Palette.Orange);
             _rigWidget = CreateEquipmentWidget(belt.transform, 3, "3   Dab rig", Palette.Purple);
-            _rollerShade=FieldIllustration.Add(hud,-10,new(0,.59f),new(.368f,.881f));
-            _hopperMeter=FieldIllustration.Add(hud,-6,new(.026f,.783f),new(.208f,.789f));
-            _hopperMeter.color=Palette.LeafLight;
-            _rollerStatus=FieldText(hud,"Auto roller",25,Palette.Cream,.025f,.836f,.208f,.876f);
-            _rollerSwitch=FieldText(hud,"Roller power",25,Palette.Gold,.22f,.836f,.346f,.876f);
-            _hopperLabel=FieldText(hud,"Bud in hopper",22,Palette.Cream,.025f,.79f,.34f,.829f);
-            _trayLabel=FieldText(hud,"Ready to collect",22,Palette.Cream,.025f,.744f,.35f,.782f);
-            _reserveStatus=FieldText(hud,"Bud reserve",22,Palette.Gold,.025f,.697f,.352f,.736f);
-            _transferLabel=FieldText(hud,"Automatic transfers",22,Palette.Cream,.025f,.658f,.355f,.697f);
-            _rollerKeys=FieldText(hud,"Roller controls",23,Palette.Gold,.025f,.618f,.35f,.657f);
-            var rollerTrack=CreateImage("Roller track",hud,Palette.Ink,new(.026f,.736f),new(.208f,.742f),default,default);
-            _rollFill=CreateImage("Roller advance",rollerTrack.transform,Palette.Gold,Vector2.zero,Vector2.one,default,default);
+            BuildRollerReadout(hud);
             _driveHint=FieldText(hud,"Pickup controls",31,Palette.Gold,.168f,.175f,.832f,.233f,TextAnchor.MiddleCenter);
             var promptOutline=_driveHint.GetComponent<Outline>();
             promptOutline.effectColor=Palette.Ink;
@@ -530,33 +520,9 @@ namespace SmokeYourHeartOut
             _vibesText.text = $"{d.vibes:N0} {(d.vibes==1?"vibe":"vibes")}     /     T   Boost  \u00d7{d.tobacco}";
             int load=d.bud+d.goldenBud;
             bool full=load>=game.HarvestCapacity;
-            _rollFill.transform.parent.gameObject.SetActive(d.autoRoller>0);
-            _rollerShade.gameObject.SetActive(d.autoRoller>0);
-            _hopperMeter.gameObject.SetActive(d.autoRoller>0);
-            if(d.autoRoller>0)
-            {
-                _hopperMeter.Meter(game.RollerSupply,game.RollerCapacity,game.RollerSupply==game.RollerCapacity);
-                _rollerStatus.text=d.rollerOff?"Auto roller   OFF":game.TrayLoad>=game.RollerCapacity?"Auto roller   Tray full":
-                    game.RollerSupply==0?"Auto roller   Needs bud":"Auto roller   Rolling";
-                _rollerSwitch.text=d.rollerOff?"[V]  Turn on":"[V]  Turn off";
-                _rollerSwitch.color=d.rollerOff?Palette.LeafLight:Palette.Gold;
-                _hopperLabel.text=$"Bud in hopper   {game.RollerSupply:N0} of {game.RollerCapacity:N0}";
-                _trayLabel.text=$"Joints in tray   {game.TrayLoad:N0}"+(game.TrayLoad>0 && d.joints+d.goldenJoints>=game.JointCapacity?"   (joint case full)":"");
-                _reserveStatus.text=d.autoRoller<2?"":game.ReserveLabel=="None"?"[C]  Keep in backpack   0 bud":
-                    $"[C]  Keep in backpack   {game.ReservedBud:N0} bud ({game.ReserveLabel})";
-                _transferLabel.text=d.autoRoller<7?"":d.rollerOff?
-                    (d.autoRoller==7?"Auto-loading is off":"Auto-loading and collection are off"):
-                    (d.autoRoller==7?"Loads bud automatically":"Loads bud and collects joints automatically");
-                _rollFill.color=game.RollerRunning?Palette.Gold:Palette.Cream;
-            }
-            else _rollerStatus.text=_reserveStatus.text=_rollerSwitch.text=_hopperLabel.text=_trayLabel.text=_transferLabel.text="";
             int station=game.DisplaySide;
-            bool atRoller=!driving && !inShop && station==2;
-            _rollerKeys.text=atRoller && d.autoRoller>0?"[X]  Load bud      [Z]  Collect joints":"";
-            float keysY=d.autoRoller>=7?.618f:d.autoRoller>=2?.658f:.697f;
-            _rollerKeys.rectTransform.anchorMin=new(.025f,keysY);
-            _rollerKeys.rectTransform.anchorMax=new(.35f,keysY+.039f);
-            _rollerShade.rectTransform.anchorMin=new(0,keysY+(atRoller?-.028f:.011f));
+            bool atRoller=game.AtRoller;
+            RefreshRoller(game,atRoller);
             if(atRoller && trip<=0)
             {
                 _supplyLabel.transform.parent.gameObject.SetActive(true);

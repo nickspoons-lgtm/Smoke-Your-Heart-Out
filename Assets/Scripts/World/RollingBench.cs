@@ -13,6 +13,7 @@ namespace SmokeYourHeartOut
         Transform bench, drive, spool, feed, dial, output, reserve, reel, gauge, selector, switchArm;
         Material ink,glass,flowerSurface;
         TextMesh plate;
+        internal float WheelPhase=>crank;
         int previous=-1;
         string message;
         int displayed=-1;
@@ -54,17 +55,26 @@ namespace SmokeYourHeartOut
             flowerSurface=new Material(Resources.Load<Shader>("PressFlower"));
             flowerSurface.mainTexture=Resources.Load<Texture2D>("Textures/Generated/Calyx");
             var heads=new FlowerHeads();
+            var packing=new System.Collections.Generic.List<Vector2>();
+            void Layer(int order,float baseY)
+            {
+                while(packing.Count<heads.VertexCount)packing.Add(new Vector2(order,.325f-baseY));
+            }
             for(int row=0;row<4;row++)
             for(int col=0;col<3;col++)
             {
                 float spin=row*2.4f+col*5.9f;
                 heads.Pack(new((col-1)*.086f+.009f*Cos(2*spin),.043f+row*.091f+.009f*Sin(spin),.031f+.01f*Cos(spin)),
                     Quaternion.Euler(43*Cos(spin),spin*Rad2Deg,83*Sin(spin)),.078f+.005f*Sin(spin));
+                Layer(5*row+(col==1?0:col==0?2:4),.043f+row*.091f);
                 if(col<2)
+                {
                     heads.Pack(new((col-.5f)*.108f,.053f+row*.09f+.009f*Cos(spin),-.033f),
                         Quaternion.Euler(spin*65,spin*33,56),.089f);
+                    Layer(5*row+1+col*2,.053f+row*.09f);
+                }
             }
-            var flowers=heads.BakeOnTray(0);
+            var flowers=heads.BakeOnTray(0,packing);
             meshes.Add(flowers);
             hopperFill=FarmCraft.Mount(bench,flowers,flowerSurface,bottom+Y*.018f);
         }
@@ -73,22 +83,47 @@ namespace SmokeYourHeartOut
         {
             int supply=game.RollerSupply,capacity=game.RollerCapacity;
             if(supply==shownSupply && capacity==shownCapacity)return;
+            int previousCount=shownCapacity>0?(shownSupply*20+shownCapacity-1)/shownCapacity:-1;
             shownSupply=supply;shownCapacity=capacity;
             bool loaded=supply>0 && capacity>0;
             hopperFill.gameObject.SetActive(loaded);
             if(!loaded)return;
-            float height=Clamp(supply/(float)capacity,.025f,1);
-            hopperFill.localScale=new(1,height,1);
+            int count=(supply*20+capacity-1)/capacity;
+            if(previousCount==count)return;
+            bool settling=previousCount>=0 && previousCount<count && Time.timeScale>0;
+            flowerSurface.SetVector("_Packing",new Vector4(count,settling?previousCount:count,Time.time,1));
         }
 
         void BuildTray()
         {
             var first=Fitting("Finished joint",RestingPlace(0));
-            Axis(-X*.174f,X*.194f,.014f,Paper,24,.026f);
-            Axis(-X*.222f,-X*.173f,.013f,Paper,20,.014f);
-            Axis(-X*.223f,-X*.222f,.0095f,Dark,20);
-            Axis(X*.193f,X*.207f,.026f,Paper,20,.006f);
-            Axis(X*.207f,X*.22f,.006f,Ivory,10,.003f);
+            // Wind the paper tighter at the crutch and gather it into a twisted closure.
+            const int sides=24;
+            var cotton=new Color(.88f,.83f,.715f,.29f);
+            var profile=new Vector2[]{
+                new(-.222f,.013f),new(-.174f,.014f),new(-.169f,.0147f),
+                new(-.078f,.0178f),new(.031f,.021f),new(.139f,.024f),
+                new(.178f,.0253f),new(.189f,.0248f),new(.196f,.021f),
+                new(.201f,.014f),new(.205f,.007f),new(.211f,.005f),new(.221f,.007f),new(.223f,0)};
+            int start=vertices.Count;
+            for(int k=0;k<profile.Length;k++)
+            for(int i=0;i<=sides;i++)
+            {
+                var ring=profile[k];
+                float knot=InverseLerp(.181f,.22f,ring.x);
+                float angle=i*PI*2/sides;
+                float a=angle+knot*2.45f;
+                float pleat=Sin(6*angle+.61f);
+                float r=ring.y*(1+.17f*knot*pleat+.013f*Sin(3*angle+ring.x*20));
+                var tint=cotton*(1+.24f*knot*pleat);
+                tint.a=cotton.a;
+                Point(new(ring.x+.002f*pleat*knot,r*Cos(a)+.004f*knot,r*Sin(a)),tint,
+                    (float)i/sides,InverseLerp(-.222f,.223f,ring.x));
+                int n=start+k*(sides+1)+i;
+                if(k>0 && i>0)Quad(n-sides-2,n-sides-1,n,n-1);
+            }
+            Axis(-X*.2224f,-X*.2219f,.0129f,Paper,24);
+            Axis(-X*.2226f,-X*.2224f,.0098f,Dark,20);
             Flush();
             rolls[0]=first;
             output=Instantiate(first,bench,false);
@@ -139,6 +174,7 @@ namespace SmokeYourHeartOut
         {
             finish=new Material(Resources.Load<Shader>("RollerFinish"));
             finish.mainTexture=Resources.Load<Texture2D>("Textures/Generated/LedgerPaper");
+            finish.SetTexture("_Leaf",Resources.Load<Texture2D>("Textures/Generated/Calyx"));
             finish.SetTexture("_Wood",Resources.Load<Texture2D>("Textures/Generated/CedarGrain"));
             finish.SetTexture("_Brass",Resources.Load<Texture2D>("Textures/Generated/RollerBrass"));
             finish.SetTexture("_Enamel",Resources.Load<Texture2D>("Textures/Generated/HarvestEnamel"));
@@ -299,7 +335,11 @@ namespace SmokeYourHeartOut
         void LateUpdate()
         {
             var game=GameManager.Instance;
-            if(!game || !game.Player || (game.Player.View.position-bench.position).sqrMagnitude>900)return;
+            if(!game || !game.Player)return;
+            // The remote indicator follows the same shaft while the bench is culled.
+            if(game.RollerRunning && !game.Paused)
+                crank=Repeat(crank+Time.deltaTime*Min(.64f,1/GameManager.AutoInterval(game.Data.autoRoller)),1);
+            if((game.Player.View.position-bench.position).sqrMagnitude>900)return;
             Refresh(game);
         }
         void Refresh(GameManager g)
@@ -331,8 +371,6 @@ namespace SmokeYourHeartOut
             }
             switchArm.localPosition=selector.localPosition+Y*(-.11f+.044f*Clamp(g.Data.rollerReserve,0,5));
             float phase=g.AutoProgress;
-            if(g.RollerRunning && !g.Paused)
-                crank=Repeat(crank+Time.deltaTime*Min(.64f,1/GameManager.AutoInterval(rank)),1);
             if(g.RollerRunning)finish.SetFloat("_Advance",phase);
             drive.localRotation=Quaternion.Euler(0,0,360*crank);
             spool.localRotation=Quaternion.Euler(360*crank,0,0);

@@ -92,6 +92,14 @@ namespace SmokeYourHeartOut
             SetVerticesDirty();
         }
 
+        int hopperRows,readyPapers,turnStep,wheelTick;
+        internal void Roller(float phase,float crank,int fill,int count,bool powered,bool running)
+        {
+            int tick=Mathf.FloorToInt(phase*72),wheel=Mathf.FloorToInt(crank*144);
+            if(wheel==wheelTick && hopperRows==fill && readyPapers==count && turnStep==tick && _rolling==running && _selected==powered)return;
+            wheelTick=wheel;hopperRows=fill;readyPapers=count;turnStep=tick;_rolling=running;_selected=powered;
+            SetVerticesDirty();
+        }
         float _phase = -1;
         bool _rolling;
 
@@ -388,6 +396,58 @@ namespace SmokeYourHeartOut
             }
             switch (_kind)
             {
+                case 22:
+                {
+                    // Side hopper, paper reel and offset crank follow the bench in the barn.
+                    Color teal=new Color32(14,102,94,255),bronze=new Color32(172,76,28,255);
+                    Color paper=Palette.Cream;
+                    float phase=turnStep/72f;
+                    Taper(49,11,42,44,39,Ink,Ink);
+                    Taper(49,16,38,42,35,teal,Water);
+                    Taper(49,31,22,80,22,Ink,Ink);
+                    Taper(50,32,16,76,16,new Color32(223,154,91,255),paper);
+                    Tube(32,77,68,77,14,paper);
+                    Disc(66,77,7,bronze);Disc(66,77,3,Ink);
+                    for(int j=0;j<3;j++)
+                    {
+                        float height=69-8*(phase+j);
+                        Stroke(38,height,59,height,1.8f,bronze);
+                    }
+                    Taper(20,38,10,89,17,Ink,Ink);
+                    Taper(20,45,7,85,13,teal,Ink);
+                    for(int j=0;j<hopperRows;j++)
+                    {
+                        float y=48+6*j;
+                        Disc(17-j*.62f,y,4.8f,Palette.LeafLight);
+                        Disc(23+j*.54f,y+.9f,4.5f,j%2==0?Palette.LeafLight:Palette.Gold);
+                    }
+                    Stroke(6,88,34,88,6,Honey);
+                    Stroke(11,79,13,68,2.6f,Glass);
+                    Tube(22,47,64,47,7,Honey);
+                    Taper(46,12,23,39,20,Ink,Ink);
+                    for(int j=0;j<readyPapers;j++)
+                    {
+                        Stroke(33,18+j*6,58,18+j*6,5,paper);
+                        Stroke(54,18+j*6,58,18+j*6,5,Honey);
+                    }
+                    if(_rolling)
+                    {
+                        float y=43-10*phase;
+                        Stroke(34,y,34+23*phase,y,5,paper);
+                    }
+                    Disc(77,40,22,Ink);Disc(77,40,18,Honey);Disc(77,40,14,teal);
+                    for(int j=0;j<6;j++)
+                    {
+                        float a=wheelTick*(6.283185f/144)+j*1.0472f;
+                        Stroke(77,40,77+14*Mathf.Cos(a),40+14*Mathf.Sin(a),3.1f,Honey);
+                    }
+                    Disc(77,40,7,Ink);Disc(77,40,4,Rust);
+                    Disc(80,75,10,Ink);
+                    Disc(80,75,6,_rolling?Palette.LeafLight:_selected?Honey:Rust);
+                    Stroke(77,78,79,79,2.6f,paper);
+                    Tube(9,11,91,11,6,Honey);
+                    break;
+                }
                 case 20:
                     Disc(50,50,46,Ink);Disc(50,50,41,new Color32(175,213,63,255));
                     foreach(int sign in new[]{-1,1})
