@@ -47,6 +47,7 @@ namespace SmokeYourHeartOut
         private Text _hopperLabel, _trayLabel, _transferLabel;
         private Image _rollFill;
         FieldIllustration _rollerShade,_hopperMeter;
+        FieldIllustration benchCycle,benchIcon;
         private Text _supplyLabel, _driveHint, _moveKeys, _workKeys;
         FieldIllustration beltBacking;
         readonly RectTransform[] slots=new RectTransform[4];
@@ -381,6 +382,11 @@ namespace SmokeYourHeartOut
             _rigHint.text="Buy a rig to smoke your pressed dabs.";
             Button shop = CreateButton("Supply Button", hud, "Farm supply", new(.817f,.031f), new(.977f,.093f), Palette.Gold, Palette.Ink, 26);
             _supplyLabel = shop.GetComponentInChildren<Text>();
+            benchIcon=FieldIllustration.Add(shop.transform,21,new(.023f,.06f),new(.237f,.954f));
+            benchIcon.name="Bench press";
+            benchCycle=FieldIllustration.Add(shop.transform,-7,new(.258f,.07f),new(.936f,.239f));
+            benchCycle.name="Bench cycle";
+            benchCycle.color=Palette.Orange;
             shop.interactable=false;
             shop.targetGraphic.raycastTarget=false;
             var hintColors=shop.colors;hintColors.disabledColor=Color.white;shop.colors=hintColors;
@@ -503,8 +509,15 @@ namespace SmokeYourHeartOut
                 _=>game.AtCounter?"F   Upgrades":"Farm Supply"
             } : "";
             _supplyLabel.transform.parent.gameObject.SetActive(!driving && (inShop || atBarn || game.Data.barnTickets>0));
+            var bench=game.World.PressTable;
+            bool showBench=trip<=0 && game.AtPress && (game.Data.press>0 || game.Data.portablePress);
+            bool working=showBench && bench.Busy;
+            benchIcon.gameObject.SetActive(showBench);
+            benchCycle.gameObject.SetActive(working);
+            _supplyLabel.rectTransform.anchorMin=new(showBench?.244f:.04f,working?.21f:.05f);
             _supplyLabel.text = trip > 0 ? $"{(atBarn ? "Field" : "Barn")}    {trip:P0}"
-                : game.AtPress && (game.Data.press>0 || game.Data.portablePress) ? (game.World.PressTable.Busy?"Pressing...":"Hold E   Press bud")
+                : showBench ? (working ? $"Pressing {bench.CurrentBatch:N0}" :
+                    game.Data.bud>0 ? "Hold E   Press bud" : "Needs bud")
                 : inShop ? shopAction
                 : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : "Shop inside barn") : $"Hold B   Barn  \u00d7{game.Data.barnTickets}";
             if(inShop)_driveHint.text=game.Player.ReturnReady && trip<=0?"Hold B   Return":"";
@@ -547,6 +560,9 @@ namespace SmokeYourHeartOut
             if(atRoller && trip<=0)
             {
                 _supplyLabel.transform.parent.gameObject.SetActive(true);
+                benchIcon.gameObject.SetActive(false);
+                benchCycle.gameObject.SetActive(false);
+                _supplyLabel.rectTransform.anchorMin=new(.04f,.05f);
                 _supplyLabel.text="F   Auto roller";
                 _driveHint.text=game.Player.ReturnReady?"Hold B   Return":"";
             }
@@ -637,10 +653,15 @@ namespace SmokeYourHeartOut
             UpdatePickups(Time.time);
             var player = game.Player;
             var press = game.World.PressTable;
+            if(benchIcon.gameObject.activeInHierarchy && press)
+            {
+                benchIcon.AnimateTool(press.CyclePhase,false,false);
+                benchCycle.Cycle(press.CyclePhase);
+            }
             for (int i = 0; i < _icons.Length; i++)
             {
                 if(i==2 && !game.Data.portablePress)continue;
-                float phase = i==2 ? (press && press.Busy?press.CyclePhase:game.PortablePhase) : player.HandPhase(i);
+                float phase = i==2 ? game.PortablePhase : player.HandPhase(i);
                 _cycles[i].Cycle(phase);
                 _icons[i].AnimateTool(phase, i == 0 && (_goldenPaper || player.DrawingGold), i == 0 && player.Rolling);
             }

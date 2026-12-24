@@ -7,6 +7,7 @@ namespace SmokeYourHeartOut
     public sealed class BarnPress : MonoBehaviour
     {
         public const float Duration=.8f;
+        internal int CurrentBatch=>Busy?batch:0;
         public bool Busy => elapsed<Duration;
         internal float CyclePhase => Busy ? elapsed/Duration : -1;
         float elapsed=Duration;

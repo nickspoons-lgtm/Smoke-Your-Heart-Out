@@ -487,7 +487,7 @@ namespace SmokeYourHeartOut
         {
             if (slot == 0 && Rolling) return 1 - _rollAnimation / _rollTotal;
             if (slot == 3 && _dabAnimation > 0) return 1 - _dabAnimation / _dabTotal;
-            if (_smokeAnimation > 0 && slot == (_usingBong ? 1 : 0))
+            if (_smokeAnimation > 0 && !_tobaccoDraw && slot == (_usingBong ? 1 : 0))
                 return 1 - _smokeAnimation / _smokeAnimationTotal;
             return -1;
         }

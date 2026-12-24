@@ -5,15 +5,20 @@ namespace SmokeYourHeartOut
     public sealed partial class BackMarket
     {
         const float SightStart=7.36f,SightEnd=10.05f;
-        // At most one bypass shipment per second. The tail clears in under two.
+        // Whole flower can arrive once a second. A press stroke lasts 3.25 s,
+        // so its continuous resin stream clears the window before the next stroke.
+        const float BudSpeed=2.32f;
+        const float FlowLength=1.14f,FlowSpeed=1.92f;
+        Material flowingAmber;
+        Transform ribbon;
+        float travel=-1;
         sealed class Shipment
         {
             public float elapsed=-1;
-            public bool whole;
-            public readonly Transform[] buds=new Transform[3],resin=new Transform[3];
-            public Transform[] Cargo=>whole?buds:resin;
+            public readonly Transform[] buds=new Transform[3];
         }
-        readonly Shipment[] shipments={new(),new(),new()};
+        // Four seconds of travel at one dispatch per second plus a spare for the last bud.
+        readonly Shipment[] shipments={new(),new(),new(),new(),new()};
 
         void BuildSight(Transform run,Material iron,Material brass)
         {
@@ -57,34 +62,34 @@ namespace SmokeYourHeartOut
             hit.center=Vector3.right*((SightStart+SightEnd)*.5f);
             hit.size=new(SightEnd-SightStart,.49f,.44f);
             var mesh=flowers[0].GetComponent<MeshFilter>().sharedMesh;
-            var honey=Keep(AmberFinish.Create(.55f));
-            // A rounded leading edge and a viscous tail riding low in the bore.
-            var bead=new FarmCraft();
-            bead.Skin(28,28,(u,v)=>{
-                float x=-Mathf.Cos(v*Mathf.PI);
-                float r=.49f*Mathf.Sin(v*Mathf.PI)*(.89f+.31f*x);
-                Vector3 q=At(.5f*x,r,6.283185f*u);
-                q.y-=.43f-r;
-                q.z+=.043f*Mathf.Sin(x*4);
-                return q;
+            // UV.x goes around the pipe, UV.y from the trailing film to the leading cap.
+            // The mesh bounds include the shader displacement, including the tail.
+            flowingAmber=Keep(new Material(Resources.Load<Shader>("MillFlow")){
+                mainTexture=Resources.Load<Texture2D>("Textures/Generated/AmberResin")
             });
-            var dropMesh=Remember(bead.Bake("Amber flow"));
+            flowingAmber.SetFloat("_Length",FlowLength);
+            var tube=new FarmCraft();
+            tube.Skin(36,96,(u,v)=>At(FlowLength*(v-1),.184f,u*2*Mathf.PI));
+            ribbon=FarmCraft.Mount(spool,Remember(tube.Bake("Flowing resin")),flowingAmber,default);
+            ribbon.gameObject.SetActive(false);
             foreach(var load in shipments)
                 for(int i=0;i<3;i++)
                 {
                     load.buds[i]=FarmCraft.Mount(spool,mesh,freshFlower,default);
-                    load.resin[i]=FarmCraft.Mount(spool,dropMesh,honey,default);
                     load.buds[i].gameObject.SetActive(false);
-                    load.resin[i].gameObject.SetActive(false);
                 }
         }
 
         void SendThroughSight(bool whole)
         {
+            if(!whole)
+            {
+                travel=0;
+                return;
+            }
             foreach(var load in shipments)
                 if(load.elapsed<0)
                 {
-                    load.whole=whole;
                     load.elapsed=0;
                     return;
                 }
@@ -92,34 +97,39 @@ namespace SmokeYourHeartOut
 
         void TickSight(float dt)
         {
+            if(travel>=0)
+            {
+                travel+=dt*FlowSpeed;
+                float front=SightStart-.15f+travel;
+                bool visible=front<SightEnd+FlowLength+.13f;
+                if(ribbon.gameObject.activeSelf!=visible)ribbon.gameObject.SetActive(visible);
+                if(!visible)travel=-1;
+                else
+                {
+                    ribbon.localPosition=Vector3.right*front;
+                    flowingAmber.SetFloat("_Travel",travel);
+                }
+            }
             foreach(var load in shipments)
             {
                 if(load.elapsed<0)continue;
                 load.elapsed+=dt;
                 for(int i=0;i<3;i++)
                 {
-                    var item=load.Cargo[i];
-                    float t=load.elapsed-i*(load.whole?.155f:.16f);
-                    float x=SightStart-.255f+2.32f*t;
-                    bool visible=t>=0 && x<SightEnd+.255f;
+                    var item=load.buds[i];
+                    float t=load.elapsed-i*.155f;
+                    float x=SightStart-.255f+BudSpeed*t;
+                    float along=x-BranchX;
+                    bool visible=t>=0 && along<EndOfLift;
                     if(item.gameObject.activeSelf!=visible)item.gameObject.SetActive(visible);
                     if(!visible)continue;
                     float phase=t*12+i*2.4f;
-                    if(load.whole)
-                    {
-                        item.localPosition=new(x,-.025f+.035f*Mathf.Sin(phase),.023f*Mathf.Cos(phase));
-                        item.localRotation=Quaternion.Euler(t*194+i*60,12*Mathf.Sin(phase),90+t*42);
-                        item.localScale=Vector3.one*(1.22f-.09f*i);
-                    }
-                    else
-                    {
-                        float size=i==0?.24f:i==1?.14f:.074f;
-                        float swell=1+.08f*Mathf.Sin(phase);
-                        item.localPosition=new(x,-.17f+size*.5f*swell,.012f*Mathf.Cos(phase));
-                        item.localScale=new(size*1.88f/swell,size*swell,size);
-                    }
+                    Vector3 path=along<0 ? Vector3.right*x : StoreRoute(along);
+                    item.localPosition=path+new Vector3(.014f*Mathf.Sin(phase*.8f),-.025f+.035f*Mathf.Sin(phase),.023f*Mathf.Cos(phase));
+                    item.localRotation=Quaternion.Euler(t*194+i*60,12*Mathf.Sin(phase),90+t*42);
+                    item.localScale=Vector3.one*(1.22f-.09f*i);
                 }
-                if(load.elapsed>=1.8f)load.elapsed=-1;
+                if((load.elapsed-.31f)*BudSpeed+SightStart-.255f>=BranchX+EndOfLift)load.elapsed=-1;
             }
         }
     }

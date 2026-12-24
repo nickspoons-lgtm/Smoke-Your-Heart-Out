@@ -288,11 +288,7 @@ namespace SmokeYourHeartOut
             foreach(float z in new[]{-26,-29,-49.2f,-52,-55,-58,-59.9f})
                 Support(new(0,.92f,z),Vector3.forward);
             foreach(float x in new[]{1,2.3f,7.2f,10.7f})Support(new(x,.92f,-60.8f),Vector3.right);
-            Segment(new(10.45f,.92f,-60.8f),new(10.45f,.92f,-56.5f),Vector3.right);
-            Segment(new(10.45f,.92f,-56.5f),new(10.45f,2.66f,-56.5f),Vector3.right);
-            Segment(new(10.45f,2.66f,-56.5f),new(11.05f,2.66f,-57.15f),Vector3.up);
-            foreach(float y in new[]{.92f,2.66f})
-                PrimitivePart(run,PrimitiveType.Sphere,"Intake elbow",new(10.45f,y,-56.5f),Vector3.one*.49f,brass);
+            BuildStoreFeed(run,tubes,rims,iron,brass);
             FarmCraft.Mount(run,Remember(tubes.Bake("Enamel pipeline")),green,default);
             FarmCraft.Mount(run,Remember(rims.Bake("Brass couplings")),brass,default);
             BatchDisplay(run);
