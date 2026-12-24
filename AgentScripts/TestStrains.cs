@@ -25,8 +25,9 @@ foreach(int percent in new[]{0,5,30,60,85})
         if(grade>ceiling || (row==505 || row==1020 || row==1660 || row==2099) && grade!=ceiling)
             throw new System.Exception($"Depth {row} grade {grade}");
         p.transform.position=(Vector3)grid[id]+new Vector3(0,-.11f,-.72f);
-        if(!g.HarvestNearest() || !g.World.IsHarvested(id) || d.vibes!=(total+=grade))throw new System.Exception("Harvest "+id);
+        if(!g.HarvestNearest() || !g.World.IsHarvested(id) || d.vibes!=(total+=grade*2))throw new System.Exception("Harvest "+id);
         checks++;
+        if(d.bud!=checks || d.harvested!=checks)throw new System.Exception("Extra bud");
     }
     if(Field.Strain(FarmWorld.OriginalPlot(87341),stage)!=0)throw new System.Exception("Golden");
     stage++;

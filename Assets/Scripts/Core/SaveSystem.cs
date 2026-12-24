@@ -38,7 +38,9 @@ namespace SmokeYourHeartOut
             }
             if (data == null) return "Unavailable";
             if(IsLargeFarm(data))data.smoked/=10;
-            return data.playSeconds > 0 ? $"Day {data.day}    /    {data.smoked:N0} smoked" : "New farm";
+            if(data.smoked>=GameData.Goal)return $"Completed    /    {GameData.Goal:N0} cleared";
+            int minute=DayNightWeather.ClockMinutes(data.smoked);
+            return data.playSeconds > 0 || data.smoked>0 ? $"{DayNightWeather.StartHour+minute/60}:{minute%60:00} PM    /    {data.smoked:N0} cleared" : "New farm";
         }
 
         private static string LegacySavePath
@@ -66,7 +68,7 @@ namespace SmokeYourHeartOut
                 if(path==protectedPath)return false;
                 string pending=path+".tmp";
                 File.WriteAllText(pending, JsonUtility.ToJson(data, true));
-                if(File.Exists(path))File.Replace(pending,path,null);
+                if(File.Exists(path))File.Replace(pending,path,path+".bak");
                 else File.Move(pending,path);
                 return true;
             }
@@ -122,7 +124,7 @@ namespace SmokeYourHeartOut
         static GameData CompactFarm(GameData d)
         {
             int fraction=d.smoked%10;
-            d.smoked=Mathf.Min(GameData.Goal-1,d.smoked/10);
+            d.smoked=Mathf.Min(GameData.Goal,d.smoked/10);
             int stock=ScaleStock(d,ref fraction);
             var profiles=new System.Collections.Generic.List<GameData>();
             if(d.partners!=null)foreach(var entry in d.partners)
@@ -186,7 +188,9 @@ namespace SmokeYourHeartOut
         static string protectedPath;
         static GameData LoadFile(string path)
         {
-            var data=JsonUtility.FromJson<GameData>(File.ReadAllText(path));
+            var json=File.ReadAllText(path);
+            var data=JsonUtility.FromJson<GameData>(json);
+            if(data==null || !json.Contains("\"smoked\""))throw new System.ArgumentException("Incomplete farm save.");
             if(!IsLargeFarm(data))return data;
             string backup=path+".42m.bak";
             try
@@ -215,9 +219,34 @@ namespace SmokeYourHeartOut
                 }
                 return new GameData();
             }
-            catch (IOException exception)
+            catch (System.ArgumentException exception)
             {
-                Debug.LogWarning($"Could not load save: {exception.Message}");
+                // Preserve the failed file before any subsequent autosave.
+                if(!File.Exists(path))return new GameData();
+                try
+                {
+                    string copy=path+"."+System.Guid.NewGuid().ToString("N")+".damaged";
+                    File.Copy(path,copy);
+                    if(File.Exists(path+".bak"))
+                    {
+                        var previous=LoadFile(path+".bak");
+                        File.Copy(path+".bak",path,true);
+                        Debug.LogWarning("Recovered previous farm save. Damaged copy retained.");
+                        return previous;
+                    }
+                    Debug.LogWarning($"Damaged save copied to {copy}. {exception.Message}");
+                }
+                catch(System.Exception e) when(e is IOException || e is System.ArgumentException || e is System.UnauthorizedAccessException)
+                {
+                    protectedPath=path;
+                    Debug.LogWarning($"Recovery failed. Saving disabled for this slot. {e.Message}");
+                }
+                return new GameData();
+            }
+            catch (System.Exception e) when(e is IOException || e is System.UnauthorizedAccessException)
+            {
+                protectedPath=path;
+                Debug.LogWarning($"Could not load save. Saving disabled for this slot. {e.Message}");
                 return new GameData();
             }
         }

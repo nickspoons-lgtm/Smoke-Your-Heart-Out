@@ -126,6 +126,21 @@ namespace SmokeYourHeartOut
                 for(int i=-4;i<=(sign>0?2:4);i++)
                     deck.Timber(new(i,6.07f,sign*2.32f),new(.12f,.135f,5.83f),0,sign*37.23f);
             }
+            // Close the exposed eave and fasten the stair sign to the floor header.
+            // The trim stops outside the walking ramp and the turn on the landing.
+            teal.Timber(new(3.71f,4.97f,2.31f),new(1.79f,1.89f,.132f));
+            teal.Timber(new(2.868f,4.97f,1.967f),new(.105f,1.89f,.654f));
+            for(int i=0;i<5;i++)
+                deck.Timber(new(2.86f+i*.419f,4.96f,2.216f),new(.054f,1.85f,.063f));
+            trim.Timber(new(3.69f,4.084f,2.216f),new(1.824f,.105f,.106f));
+            trim.Timber(new(3.69f,5.81f,2.216f),new(1.824f,.105f,.106f));
+            deck.Timber(new(3.688f,3.887f,2.249f),new(1.823f,.31f,.165f));
+            for(int side=-1;side<=1;side+=2)
+            {
+                float x=3.685f+side*.799f;
+                deck.Timber(new(x,3.534f,2.247f),new(.109f,.708f,.149f));
+                trim.Timber(new(x,3.221f,2.247f),new(.143f,.092f,.18f));
+            }
             var lamp=new GameObject("Card room pendant").AddComponent<Light>();
             lamp.transform.SetParent(transform,false);
             lamp.transform.localPosition=new(-2.21f,6.48f,-.38f);
@@ -134,12 +149,12 @@ namespace SmokeYourHeartOut
             teal.Timber(new(-2.21f,6.75f,-.38f),new(.57f,.19f,1.72f));
             panes.Timber(new(-2.21f,6.62f,-.38f),new(.44f,.102f,1.54f));
             BuildBlackjack();
-            void Sign(string words,Vector3 p,float width)
+            void Sign(string words,Vector3 p,float width,bool reverse=false)
             {
-                deck.Timber(p,new(width+.32f,.58f,.11f));
+                if(!reverse)deck.Timber(p,new(width+.32f,.58f,.11f));
                 var label=new GameObject(words).AddComponent<TextMesh>();
-                label.transform.SetParent(transform,false);label.transform.localPosition=p+Vector3.forward*.061f;
-                label.transform.localRotation=Quaternion.Euler(0,180,0);
+                label.transform.SetParent(transform,false);label.transform.localPosition=p+Vector3.forward*(reverse?-.061f:.061f);
+                label.transform.localRotation=Quaternion.Euler(0,reverse?0:180,0);
                 label.text=words;label.anchor=TextAnchor.MiddleCenter;label.color=Palette.Cream;
                 label.font=Resources.Load<Font>("Fonts/Rye-Regular");label.fontSize=88;
                 var r=label.GetComponent<MeshRenderer>();var ink=new Material(Resources.Load<Shader>("PaintedLetters")){mainTexture=label.font.material.mainTexture};
@@ -147,7 +162,8 @@ namespace SmokeYourHeartOut
                 label.characterSize=width/r.localBounds.size.x;
             }
             Sign("BLACKJACK",new(-1.58f,5.24f,-2.59f),2.28f);
-            Sign("BLACKJACK UPSTAIRS",new(3.57f,3.45f,2.23f),1.67f);
+            Sign("BLACKJACK UPSTAIRS",new(3.685f,3.512f,2.247f),1.39f);
+            Sign("ROULETTE",new(3.685f,3.512f,2.247f),1.15f,true);
         }
     }
 }

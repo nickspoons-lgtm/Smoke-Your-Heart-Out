@@ -104,7 +104,7 @@ namespace SmokeYourHeartOut
 
         void Dormer(float x)
         {
-            siding.Timber(new(x,6.04f,2.67f),new(2.23f,1.85f,1.8f));
+            siding.Timber(new(x,6.04f,3.015f),new(2.23f,1.85f,1.11f));
             for(int j=0;j<8;j++)
                 siding.Timber(new(x,6.985f+j*.091f,2.67f),new(2.22f-.276f*j,.098f,1.8f));
             for(int side=-1;side<=1;side+=2)
@@ -164,7 +164,9 @@ namespace SmokeYourHeartOut
                 deck.Timber(new(side*2.7f,1.65f,3.32f),new(3.88f,.08f,.14f));
                 Window(new(side*2.7f,2.55f,-3.36f),1.43f,1.45f,0);
                 if(side<0)Window(new(side*4.55f,2.55f,0),1.55f,1.44f,-side*90);
-                trim.Timber(new(side*.8f,1.9f,3.42f),new(.16f,2.48f,.44f));
+                // Continuous reveal between both casings, proud of the siding on all sides.
+                trim.Timber(new(side*.797f,1.93f,3.544f),new(.222f,2.44f,.45f));
+                trim.Timber(new(side*.808f,1.92f,3.322f),new(.255f,2.41f,.088f));
                 var lamp=new GameObject("Parlor pendant").AddComponent<Light>();
                 lamp.transform.SetParent(transform,false);
                 lamp.transform.localPosition=new(side*1.52f,3.02f,.5f);
@@ -200,6 +202,7 @@ namespace SmokeYourHeartOut
             trim.Timber(new(0,3.43f,6.76f),new(10.31f,.236f,.146f));
             trim.Timber(new(0,3.36f,5.98f),new(9.75f,.241f,.223f));
             trim.Timber(new(0,3.146f,3.823f),new(1.93f,.187f,.21f));
+            trim.Timber(new(0,3.162f,3.529f),new(1.88f,.174f,.48f));
             for(int side=-1;side<=1;side+=2)
             {
                 trim.Timber(new(side*.79f,1.9f,3.812f),new(.143f,2.48f,.192f));

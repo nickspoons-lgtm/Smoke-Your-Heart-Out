@@ -22,12 +22,32 @@ namespace SmokeYourHeartOut
             visitors=0;
             timer=0;
         }
+        // Reuse both animated rigs. No per-visit meshes or material instances.
+        static readonly Color[] colors={
+            new(.81f,.194f,.094f),new(.092f,.42f,.58f),new(.23f,.53f,.34f),new(.86f,.51f,.072f),
+            new(.52f,.19f,.35f),new(.216f,.26f,.52f),new(.65f,.36f,.2f),new(.31f,.61f,.59f)};
+        static readonly Color[] skinTones={new(.88f,.6f,.413f),new(.71f,.417f,.22f),new(.51f,.271f,.16f),new(.361f,.187f,.105f)};
+        static readonly Color[] hairTones={new(.113f,.059f,.041f),new(.42f,.152f,.077f),new(.78f,.558f,.257f),new(.52f,.47f,.41f)};
+        int lastShirt=-1,lastPaint=-1;
+        void DressShopper(int lane)
+        {
+            int Next(int previous)=>(previous+Random.Range(1,colors.Length))%colors.Length;
+            var shirt=colors[lastShirt=Next(lastShirt)];
+            var paint=colors[lastPaint=Next(lastPaint)];
+            var skin=skinTones[Random.Range(0,skinTones.Length)];
+            var hair=hairTones[Random.Range(0,hairTones.Length)];
+            var pants=Color.Lerp(colors[Random.Range(0,colors.Length)],new Color(.095f,.157f,.216f),.77f);
+            bool cap=Random.value<.5f;
+            walkers[lane].GetComponent<Farmhand>().DressVisitor(shirt,skin,hair,pants,cap,Random.value<.6f,Random.Range(.91f,1.045f));
+            trucks[lane].DressDriver(paint,shirt,skin,cap?pants:Color.Lerp(shirt,Color.white,.48f));
+        }
+
         void BeginVisit(int lane)
         {
             if(!trucks[lane])
             {
                 trucks[lane]=OrchardTruck.Customer(transform,lane==1);
-                var walker=walkers[lane]=Farmhand.Create(transform,lane==0);
+                var walker=walkers[lane]=Farmhand.Create(transform,lane==0,shopper:true);
                 walker.name="Cheefas Spot visitor";
                 var bag=Group(walker.GetComponent<Farmhand>().Grip,"Parcel");
                 bag.localPosition=new(-.023f,-.277f,0);
@@ -43,6 +63,7 @@ namespace SmokeYourHeartOut
                         .16f+.129f*Mathf.Sin(Mathf.PI*v),.073f*Mathf.Cos(Mathf.PI*v)),.008f,Vector3.right);
                 FarmCraft.Mount(bag,Remember(handles.Bake("Carry loops")),ribbon,default);
             }
+            DressShopper(lane);
             parcels[lane]=walkers[lane].GetComponent<Farmhand>().Grip.Find("Parcel");
             parcels[lane].gameObject.SetActive(false);
             trucks[lane].gameObject.SetActive(true);
@@ -84,6 +105,7 @@ namespace SmokeYourHeartOut
                     if(d.customerWait>0)return;
                 }
                 if(d.marketStock+d.marketDabs<=0)return;
+                soloLane=Random.Range(0,2);
                 visitors=d.marketStock+d.marketDabs>=420?2:1;
             }
             timer+=dt;
@@ -95,7 +117,6 @@ namespace SmokeYourHeartOut
                 finished &= Advance(g,visitors==1?soloLane:1-i,timer-convoyGap*i);
             if(finished)
             {
-                soloLane=1-soloLane;
                 ResetVisit();
                 d.customerWait=Random.Range(1,91);
             }

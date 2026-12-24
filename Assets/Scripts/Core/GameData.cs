@@ -84,7 +84,6 @@ namespace SmokeYourHeartOut
         public int selectedSmokeTool;
         public string harvestedField;
         public float playSeconds;
-        public int day = 1;
     }
 
     public enum UpgradeType { Lungs, Rolling, Harvesting, Bong, Press, Rig, Tractor, HarvestCrate, JointCase, Tobacco, Truck, AutoRoller, Traction, PortablePress, Reach, Combine, Fleet, Silo, Jetpack, Tolerance, ClipperSpeed, Pipeline, Delivery, LargeBong, LargeRig }

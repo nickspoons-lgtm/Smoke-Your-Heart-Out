@@ -170,7 +170,7 @@ namespace SmokeYourHeartOut
             Option(16,"Sheriff patrol",()=>{Go(6,-.4f,180);g.PreviewPatrol();});
             Option(17,"End test and reload",()=>g.EndTesting(),false);
             Option(18,"Final shootout",()=>{
-                g.Data.smoked=GameData.Goal-1;
+                g.Data.smoked=GameData.Goal;
                 g.BeginRaid("Step away from that last joint!");
             });
             CreateText("Hint",t,"F8 to reopen     /     Space skips a scene",21,Palette.Cream,TextAnchor.MiddleCenter,FontStyle.Normal,new(0,.007f),new(1,.082f));

@@ -105,7 +105,7 @@ namespace SmokeYourHeartOut
             cardArea.SetActive(blackjack);
             foreach(var button in bets)button.gameObject.SetActive(!blackjack);
             casinoTitle.text=blackjack?"Blackjack":"Roulette";
-            instruction.text=blackjack?"Dealer stands on 17":"Pick a color";
+            instruction.text=blackjack?EmptyHand:"Pick a color";
             var view=game.Player.View;
             var cam=view.GetComponent<Camera>();
             savedPosition=view.localPosition;savedRotation=view.localRotation;savedFov=cam.fieldOfView;

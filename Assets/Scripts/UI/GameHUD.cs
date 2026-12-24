@@ -38,7 +38,7 @@ namespace SmokeYourHeartOut
         private FieldChart _chart;
         private Font _font;
         private GameObject _titleRoot, _hudRoot, _shopRoot, _pauseRoot, _endingRoot;
-        private Text _dayText, _objectiveText, _resourcesText, _vibesText, _toastText, _adrenalineText, _endingStats;
+        private Text _phaseText, _objectiveText, _resourcesText, _vibesText, _toastText, _adrenalineText, _endingStats;
         private Text _pressedStock, _rigHint;
         private Text _jointWidget, _bongWidget, _pressWidget, _rigWidget;
         private readonly FieldIllustration[] _icons = new FieldIllustration[4];
@@ -92,9 +92,9 @@ namespace SmokeYourHeartOut
             sights.Meter(0,1,count>0);
             string cut=count>1?$"E  Cut {count}":"E  Cut";
             _workKeys.text=strain switch {
-                1=>$"{cut}   Tangelo    +1 vibe per cut",
-                2=>$"{cut}   Red Velvet    +2 vibes per cut",
-                3=>$"{cut}   Violet Haze    +3 vibes per cut",
+                1=>$"{cut}   Tangelo    +{MillionPlantFieldRenderer.StrainBonus(strain)} vibes per plant",
+                2=>$"{cut}   Red Velvet    +{MillionPlantFieldRenderer.StrainBonus(strain)} vibes per plant",
+                3=>$"{cut}   Violet Haze    +{MillionPlantFieldRenderer.StrainBonus(strain)} vibes per plant",
                 _=>$"{cut}     Wheel  Tool     RMB  Use"
             };
         }
@@ -371,7 +371,7 @@ namespace SmokeYourHeartOut
             var track = CreateImage("Goal Track", hud, new Color(0,0,0,.45f), new(.026f,.913f), new(.23f,.919f), default, default);
             _progressFill = CreateImage("Goal Progress", track.transform, Palette.Gold, Vector2.zero, Vector2.one, default, default);
             BuildCoffeeNote(hud);
-            _dayText = FieldText(hud, "Day and Weather", 28, Palette.Cream, .68f,.926f,.926f,.982f, TextAnchor.MiddleRight);
+            _phaseText = FieldText(hud, "Evening sky", 28, Palette.Cream, .68f,.926f,.926f,.982f, TextAnchor.MiddleRight);
             Button pause = CreateButton("Pause Button", hud, "II", new(.942f,.932f), new(.976f,.976f), Palette.Ink, Palette.Cream, 24);
             pause.onClick.AddListener(TogglePause);
             _vibesText = FieldText(hud, "Vibes", 29, Palette.Gold, .65f,.878f,.976f,.929f, TextAnchor.MiddleRight);
@@ -466,7 +466,7 @@ namespace SmokeYourHeartOut
 
         private void UpdateReadouts(GameManager game)
         {
-            if (_dayText == null) return;
+            if (_phaseText == null) return;
             float trip = game.Player.TripProgress;
             var truck=game.World.Pickup;
             bool driving=truck && truck.Driving;
@@ -512,7 +512,7 @@ namespace SmokeYourHeartOut
                 : atBarn ? (game.Player.ReturnReady ? "Hold B   Return" : "Shop inside barn") : $"Hold B   Barn  \u00d7{game.Data.barnTickets}";
             if(inShop)_driveHint.text=game.Player.ReturnReady && trip<=0?"Hold B   Return":"";
             UpdateCoffeeNote(game);
-            _dayText.text = $"Day {game.Data.day}  \u00b7  {DayNightWeather.Phase}";
+            _phaseText.text = DayNightWeather.Phase;
             var d = game.Data;
             _objectiveText.text = $"{Mathf.Max(0, GameData.Goal - d.smoked):N0} left to smoke";
             _progressFill.rectTransform.anchorMax = new(Mathf.Clamp01(d.smoked / (float)GameData.Goal), 1f);
@@ -671,7 +671,7 @@ namespace SmokeYourHeartOut
                 var button=_endingRoot.GetComponentInChildren<Button>();
                 button.GetComponentInChildren<Text>().text="End preview";
             }
-            _endingStats.text = $"Cleared {game.Data.smoked:N0} / {GameData.Goal:N0}  \u00b7  Day {game.Data.day}  \u00b7  {game.Data.playSeconds / 60f:0.0} min";
+            _endingStats.text = $"Cleared {game.Data.smoked:N0} / {GameData.Goal:N0}  \u00b7  {game.Data.playSeconds / 60f:0.0} min";
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
         }
 

@@ -84,7 +84,8 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             output.plantHeight = height;
             output.strain=FarmStrain(worldOrigin.xz);
             float wind=RowWind(worldOrigin.xz);
-            output.exposure=RowExposure(worldOrigin.xz)+.14*wind;
+            float rootLight=RowExposure(worldOrigin.xz);
+            output.exposure=rootLight+.14*wind;
             float2 delta=worldOrigin.xz-_CutFocus.xz;
             output.targeted=_CutFocus.w*(1-step(.01,dot(delta,delta)));
             // Keep each crown intact as wind passes down the row.
@@ -94,6 +95,7 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             vertex.vertex.x += (sway+wind*1.28) * _SwayStrength * height * height;
             vertex.vertex.z += cos(phase * 0.83) * _SwayStrength * 0.55 * height * height;
             #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
+            vertex.vertex.y-=height*CrownDrop(rootLight,wind);
             // The pickup parts standing crops without removing their harvest bits.
             float2 offset=worldOrigin.xz-_PickupFrame.xy;
             UNITY_BRANCH if(dot(offset,offset)<23 && dot(_PickupFrame.zw,_PickupFrame.zw)>.5)
@@ -347,9 +349,17 @@ Shader "SmokeYourHeartOut/OriginalPlantIndirect"
             output.Emission*=skyLight;
             // Tint the crown and leaf edges, keeping veins and strain colour visible.
             half crownLight=smoothstep(.16,.95,input.plantHeight);
-            half accent=.055+.119*crownLight+.085*step(1.5,_PlantPart);
+            half accent=.027+.056*crownLight+.038*step(1.5,_PlantPart);
+            if(_PlantPart==2)
+            {
+                // Low sun picks out the exposed side of each bract.
+                half side=smoothstep(.19,.49,abs(frac(input.uv_MainTex.x)-.5));
+                half light=side*crownLight*(1-_FarmRain)*(1-_FarmNight);
+                output.Emission+=half3(.29,.105,.008)*light*sunlight;
+                accent+=.21*side*crownLight;
+            }
             // Compensate for the main target's fine leaf edges shrinking to pixels.
-            accent+=.11*step(.9,input.targeted)*smoothstep(2.4,5.4,dist)*crownLight;
+            accent+=.185*step(.9,input.targeted)*smoothstep(2.4,5.4,dist)*crownLight;
             output.Emission+=input.targeted*half3(1,.83,.18)*accent;
             output.Alpha = 1;
         }

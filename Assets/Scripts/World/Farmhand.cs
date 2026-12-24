@@ -14,6 +14,20 @@ namespace SmokeYourHeartOut
         public Transform Grip {get;private set;}
         Vector3 last;
         bool attendant;
+        Material shirtFabric,trousers,complexion,locks,hatFabric;
+        Transform strawHat,cap;
+        internal void DressVisitor(Color shirt, Color skin, Color hair, Color pants, bool baseball, bool checks, float height)
+        {
+            shirtFabric.color=shirt;
+            shirtFabric.SetFloat("_Plaid",checks?1:0);
+            trousers.color=pants;
+            complexion.color=skin;
+            locks.color=hair;
+            hatFabric.color=Color.Lerp(shirt,Color.white,.48f);
+            strawHat.gameObject.SetActive(!baseball);
+            cap.gameObject.SetActive(baseball);
+            transform.localScale=new(1.95f-height,height,1);
+        }
         float step,motion,clock,gaze;
         const float Tau=PI*2;
 
@@ -25,18 +39,18 @@ namespace SmokeYourHeartOut
             return t;
         }
 
-        public static Transform Create(Transform parent,bool host,bool clerk=false,bool deputy=false,bool dealer=false)
+        public static Transform Create(Transform parent,bool host,bool clerk=false,bool deputy=false,bool dealer=false,bool shopper=false)
         {
             var root=Joint(parent,host?"Host":"Farmhand",default);
             root.gameObject.SetActive(false);
             var actor=root.gameObject.AddComponent<Farmhand>();
             actor.attendant=clerk;
-            actor.Outfit(host,deputy,dealer);
+            actor.Outfit(host,deputy,dealer,shopper);
             return root;
         }
 
         // Bake the pattern pieces together by bone and fabric, preserving articulation.
-        void Outfit(bool host,bool deputy,bool dealer)
+        void Outfit(bool host,bool deputy,bool dealer,bool shopper)
         {
             var pieces=new Dictionary<(Transform,Material),FarmCraft>();
             FarmCraft Piece(Transform t,Material m)
@@ -157,6 +171,18 @@ namespace SmokeYourHeartOut
             Piece(head,ink).Tube(14,v=>new(.106f*(v-.5f),-.127f+.016f*Pow(2*v-1,2),.189f),.006f,Vector3.forward);
             var hat=Joint(head,"Field hat",new(0,.132f,-.014f));
             hat.localRotation=Quaternion.Euler(-5,0,host?-4:5);
+            if(shopper)
+            {
+                shirtFabric=shirt;trousers=denim;locks=hair;hatFabric=straw;complexion=skin;
+                strawHat=hat;
+                cap=Joint(head,"Ball cap",hat.localPosition);
+                cap.localRotation=Quaternion.Euler(-6,0,3);
+                Form(cap,denim,new(-.015f,.242f,.242f,0),new(.066f,.232f,.226f,0),
+                    new(.138f,.168f,.167f,0),new(.164f,.06f,.064f,0),new(.168f,0,0,0));
+                Oval(cap,denim,new(0,-.014f,.219f),new(.207f,.014f,.161f));
+                Oval(cap,linen,new(0,.057f,.22f),new(.061f,.038f,.01f));
+                Oval(cap,brass,new(0,.163f,0),Vector3.one*.014f);
+            }
             if(dealer)
             {
                 var felt=Dye(new(.033f,.24f,.145f));

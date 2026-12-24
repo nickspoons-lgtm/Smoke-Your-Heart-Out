@@ -130,6 +130,14 @@ namespace SmokeYourHeartOut
             return t;
         }
         internal Transform driverSeat;
+        Material truckPaint,driverShirt,driverSkin,driverCap;
+        internal void DressDriver(Color paint,Color shirt,Color skin,Color cap)
+        {
+            truckPaint.color=paint;
+            driverShirt.color=shirt;
+            driverSkin.color=skin;
+            driverCap.color=cap;
+        }
         internal void DriveRoute(Vector3 at,float yaw,float distance)
         {
             transform.SetPositionAndRotation(at,Quaternion.Euler(0,yaw,0));
@@ -282,11 +290,14 @@ namespace SmokeYourHeartOut
             {
                 driverSeat=new GameObject("Seat").transform;
                 driverSeat.SetParent(transform,false);
-                var skin=Finish(.66f,.341f,.21f);
-                RoundedPart(driverSeat,"Driver",new(.083f,1.56f,.36f),new(.33f,.48f,.41f),jade);
+                var skin=driverSkin=Finish(.66f,.341f,.21f);
+                truckPaint=jade;
+                driverShirt=Finish(.33f,.44f,.55f);
+                driverCap=Finish(.33f,.44f,.55f);
+                RoundedPart(driverSeat,"Driver",new(.083f,1.56f,.36f),new(.33f,.48f,.41f),driverShirt);
                 PrimitivePart(driverSeat,PrimitiveType.Sphere,"Driver",new(.13f,1.841f,.36f),new(.294f,.348f,.27f),skin);
-                PrimitivePart(driverSeat,PrimitiveType.Sphere,"Cap",new(.13f,1.966f,.36f),new(.32f,.16f,.31f),rubber);
-                RoundedPart(driverSeat,"Visor",new(.30f,1.933f,.36f),new(.18f,.03f,.24f),rubber);
+                PrimitivePart(driverSeat,PrimitiveType.Sphere,"Cap",new(.13f,1.966f,.36f),new(.32f,.16f,.31f),driverCap);
+                RoundedPart(driverSeat,"Visor",new(.30f,1.933f,.36f),new(.18f,.03f,.24f),driverCap);
             }
             foreach(var hub in wheels) Batch(hub);
             Batch(transform);

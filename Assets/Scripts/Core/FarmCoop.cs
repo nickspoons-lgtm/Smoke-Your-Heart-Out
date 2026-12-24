@@ -190,11 +190,11 @@ namespace SmokeYourHeartOut
                 SavePartner();
                 partner=null;
                 pendingBud=pendingGold=pendingBonus=0;
-                g.SaveNow();
-                g.HUD.Toast("Farmhand left. Progress saved.");
+                g.HUD.Toast(g.SaveNow()?"Farmhand left. Progress saved.":"Farmhand left. Could not save the farm.");
                 return;
             }
             Ready=false;closed=true;
+            if(g.RaidActive)return;
             g.SetPaused(true);
             g.Player.enabled=false;
             message="Disconnected. Restart and select Join co-op.";
@@ -235,12 +235,14 @@ namespace SmokeYourHeartOut
         }
         public void Smoked(int amount)
         {
-            if(Guest){unreported+=amount;nextProfile=0;}
+            if(!Guest)return;
+            unreported+=amount;
+            nextProfile=0;
+            if(g.Data.smoked>=GameData.Goal)Profile();
         }
         public void EndRaid()
         {
-            if(ending)return;
-            if(Guest)Profile();
+            if(ending || Guest)return;
             ending=true;
             Send(Op.Raid,w=>{});
         }
@@ -345,8 +347,12 @@ namespace SmokeYourHeartOut
             }
             if(op==Op.Raid)
             {
-                if(Guest || g.Data.smoked>=GameData.Goal-10000)
-                {ending=true;g.BeginRaid("Step away from the farm!");}
+                if(Guest && !ending)
+                {
+                    ending=true;
+                    g.Data.smoked=GameData.Goal;
+                    g.BeginRaid("Step away from the farm!");
+                }
                 return;
             }
             if(!Guest){HandleRequest(op,r);return;}
@@ -419,8 +425,7 @@ namespace SmokeYourHeartOut
                 if(ack==serial)pendingBud=pendingGold=pendingBonus=0;
                 if(amount>0 && amount<=100000)
                 {
-                    if(amount>=GameData.Goal-g.Data.smoked){g.Data.smoked=GameData.Goal;g.BeginRaid("Step away from the farm!");}
-                    else g.Data.smoked+=amount;
+                    g.CreditProgress(amount,"Step away from the farm!",true);
                     g.Notify();
                 }
             }

@@ -200,7 +200,7 @@ namespace SmokeYourHeartOut
             float top=TopSpeed(level)/3.6f;
             float target=brake?0:gas*(gas<0?top*.46f:top);
             float grip=Grip(game.Data.traction,Shader.GetGlobalFloat("_FarmRain"));
-            float acceleration=brake?28*grip:gas*speed<0?18*grip:gas==0?5:Min(12*grip,4.6f+level*1.7f);
+            float acceleration=brake?31*grip:gas*speed<0?20*grip:gas==0?5:Min(12*grip,4.6f+level*1.7f);
             speed=MoveTowards(speed,target,acceleration*delta);
             steer=MoveTowards(steer,turn,delta*(2.3f+level*.56f));
             float angle=steer*Lerp(32,10,Clamp01(Abs(speed)/top));

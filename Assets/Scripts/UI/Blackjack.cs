@@ -99,7 +99,7 @@ namespace SmokeYourHeartOut
             hit=CreateButton("Hit",panel,"Hit",new(.05f,.69f),new(.48f,.77f),Ochre,Pine,31);
             stand=CreateButton("Stand",panel,"Stand",new(.52f,.69f),new(.95f,.77f),Palette.Cream,Pine,31);
             hit.onClick.AddListener(()=>{
-                if(!handLive)return;
+                if(!handLive || handsReady>0)return;
                 playerCards.Add(shoe[drawn++]);
                 int total=Total(playerCards);
                 if(total>21)EndHand(-1,"Bust");
@@ -139,7 +139,9 @@ namespace SmokeYourHeartOut
             g.Coop.Borrow(stake,Funded);
         }
 
-        internal static int Total(List<int> cards)
+        internal static int Total(List<int> cards)=>Total(cards,out _);
+
+        static int Total(List<int> cards,out bool soft)
         {
             int sum=0;bool ace=false;
             foreach(int card in cards)
@@ -148,7 +150,21 @@ namespace SmokeYourHeartOut
                 sum+=Mathf.Min(rank,10);
                 ace|=rank==1;
             }
-            return ace && sum<=11?sum+10:sum;
+            soft=ace && sum<=11;
+            return soft?sum+10:sum;
+        }
+
+        const string EmptyHand="Your hand   —        Dealer   —";
+
+        string ScoreLine()
+        {
+            if(playerCards.Count==0)return EmptyHand;
+            int value=Total(playerCards,out bool soft);
+            string mine=handLive && soft?$"{value-10} or {value}":value.ToString();
+            if(!handLive)return $"Your hand   {mine}        Dealer   {Total(dealerCards)}";
+            int up=dealerCards[0]%13+1;
+            string visible=up==1?"A":Mathf.Min(up,10).ToString();
+            return $"Your hand   {mine}        Dealer shows   {visible}";
         }
 
         void Deal()
@@ -174,7 +190,7 @@ namespace SmokeYourHeartOut
 
         void Stand()
         {
-            if(!handLive)return;
+            if(!handLive || handsReady>0)return;
             while(Total(dealerCards)<17)dealerCards.Add(shoe[drawn++]);
             int dealer=Total(dealerCards),mine=Total(playerCards);
             if(dealer>21 || mine>dealer)EndHand(1,dealer>21?"Dealer busts":"You win");
@@ -198,9 +214,15 @@ namespace SmokeYourHeartOut
         {
             hit.gameObject.SetActive(blackjack);stand.gameObject.SetActive(blackjack);
             if(!blackjack)return;
+            if(!handLive && settlement=="")
+            {
+                playerCards.Clear();dealerCards.Clear();
+                shownPlayer=shownHouse=0;
+                holeDown=false;
+            }
             hit.interactable=stand.interactable=handLive;
             odds.text="Blackjack pays 3 to 2   /   Wins pay 1 to 1";
-            outcome.text=handLive?"Hit for a card or stand to finish":settlement!=""?settlement:"Set a bet, then deal";
+            outcome.text=handLive?"Hit for a card or stand to finish":settlement!=""?settlement:Wallet<1?"Earn some vibes on the farm first.":stake<1 || stake>Limit(Wallet)?"Choose a valid stake.":"Set a bet, then deal";
             foreach(var face in faces)Destroy(face);
             faces.Clear();
             bool initial=shownHouse==0 && shownPlayer==0;
@@ -208,8 +230,7 @@ namespace SmokeYourHeartOut
                 cardDealer.DealStarted=Time.unscaledTime;
             bool reveal=holeDown && !handLive;
             holeDown=handLive;
-            string houseValue=handLive?"?":Total(dealerCards).ToString();
-            handSummary=playerCards.Count==0?"Dealer stands on 17":$"Dealer   {houseValue}       Your hand   {Total(playerCards)}";
+            handSummary=ScoreLine();
             void Show(List<int> cards,float y,bool hide)
             {
                 float gap=Mathf.Min(.147f,.625f/Mathf.Max(1,cards.Count-1));
@@ -253,7 +274,7 @@ namespace SmokeYourHeartOut
             // The wager is settled immediately, but the result follows the last card.
             handsReady=Time.unscaledTime+duration;
             cardInput.interactable=false;
-            instruction.text="Dealer stands on 17";
+            instruction.text=initial?EmptyHand:reveal?"Revealing dealer cards…":"Drawing your card…";
             outcome.text=initial?"Dealing":reveal?"Dealer’s turn":"Drawing";
             if(!handLive)chips.text="";
         }

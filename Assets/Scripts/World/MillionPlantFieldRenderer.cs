@@ -239,6 +239,8 @@ namespace SmokeYourHeartOut
             int grade=row>=StrainRows.z?3:row>=StrainRows.y?2:row>=StrainRows.x?1:0;
             return Mathf.Min(season,grade);
         }
+        // Paid once on cutting. Grade never multiplies physical inventory or goal credit.
+        public static int StrainBonus(int grade)=>grade switch {1=>2,2=>4,3=>6,_=>0};
         public static int Strain(int index,int season)
         {
             if(index<0 || season==0 || IsGoldenIndex(index))return 0;
@@ -341,7 +343,7 @@ namespace SmokeYourHeartOut
                 if (i == 0) first = plant;
                 bool golden = IsGoldenIndex(index);
                 if (golden) gold++;
-                else HarvestBonus+=Strain(index,season);
+                else HarvestBonus+=StrainBonus(Strain(index,season));
                 _folds[_nextFold] = ((Vector3)plant,Time.time,golden);
                 _nextFold = (_nextFold+1)%_folds.Length;
                 _activeFolds = Mathf.Min(_activeFolds+1,_folds.Length);

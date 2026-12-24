@@ -52,6 +52,14 @@ half RowExposure(float2 root)
     p+=dot(p,p.yzx+33.33);
     return .91+.18*frac((p.x+p.y)*p.z);
 }
+// Shared by the standing meshes and their cached views. The stem stays
+// planted while the top bends lower under gusts and the weight of the crown.
+float CrownDrop(float exposure,float wind)
+{
+    float weight=saturate((exposure-.91)*5.56);
+    return .121*weight*weight+.067*wind;
+}
+
 half3 RowLight(half3 pigment,float3 world,half rain,half exposure)
 {
     float3 ray=world-_WorldSpaceCameraPos;
@@ -77,7 +85,14 @@ half3 RowLight(half3 pigment,float3 world,half rain,half exposure)
     half air=smoothstep(529,12100,range2);
     half3 distanceTint=lerp(half3(.014,.024,.019),half3(.068,.043,.014),sun);
     color+=distanceTint*air*(1-_FarmNight)*(1-rain);
-    return color*(1-.16*rain);
+    // Low-angle scattering builds along the first few dozen metres. At
+    // altitude the downward view traverses much less of the ground mist.
+    half grazing=1-smoothstep(.001,.048,abs(ray.y)*rsqrt(range2));
+    half mist=smoothstep(64,2916,range2)*grazing;
+    half3 evening=lerp(half3(.34,.204,.321),half3(.95,.481,.138),sun);
+    half3 glow=lerp(lerp(evening,half3(.37,.379,.47),rain),half3(.045,.085,.196),_FarmNight);
+    half scatter=mist*(.46+.22*sun+.13*rain);
+    return lerp(color*(1-.16*rain),glow,scatter);
 }
 float4 _CanopyArea;
 sampler2D _CanopyHeight;

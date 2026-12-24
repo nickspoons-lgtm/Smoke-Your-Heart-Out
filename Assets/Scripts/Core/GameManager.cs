@@ -30,7 +30,6 @@ namespace SmokeYourHeartOut
                 if(Data.tobaccoBreak<=0)Data.tobaccoStreak=0;
             }
         }
-        public float DayPhase => (Data.playSeconds % 180f) / 180f;
         public int HarvestCapacity => BudLimit(Data.harvestCrate);
         public int JointCapacity => RollLimit(Data.jointCase);
         public int BudLimit(int rank)=>CrateSize(rank);
@@ -117,30 +116,40 @@ namespace SmokeYourHeartOut
                 patrol.Begin(this,Mathf.Max(DayNightWeather.StartHour,Data.lastPatrolHour)+1);
             patrol.Advance(this,dt);
         }
+        // The last joint in the scene is a prop. Settle the gameplay transaction
+        // before the raid takes its snapshot, including purchases at the shop.
         internal void CreditSale(int jars)
         {
-            if(jars<=0 || RaidActive)return;
+            if(jars<=0 || RaidActive || Data.smoked>=GameData.Goal)return;
             Data.marketSold+=jars;
-            int credit=Mathf.Min(jars,GameData.Goal-Data.smoked);
-            Data.smoked+=credit;
-            if(Coop)Coop.Smoked(credit);
-            if(Data.smoked>=GameData.Goal)BeginRaid("Step away from the farm!");
+            CreditProgress(jars,"Step away from the farm!");
         }
 
-        void CreditSmoke(int amount)
+        internal void CreditProgress(int amount,string warning,bool fromPartner=false)
         {
-            Data.personalSmoked+=amount;
-            Data.smoked+=amount;
-            if(Coop)Coop.Smoked(amount);
+            if(RaidActive || amount<=0)return;
+            int credit=Mathf.Min(amount,GameData.Goal-Data.smoked);
+            Data.smoked+=credit;
+            if(Coop && !fromPartner)Coop.Smoked(credit);
+            // Guests send their profile and wait for the host's reliable raid message.
+            if(Data.smoked==GameData.Goal && !FarmCoop.Guest)BeginRaid(warning);
+        }
+
+        bool SettleSmoke(int amount,int earned,string warning)
+        {
+            Data.personalSmoked+=Mathf.Min(amount,GameData.Goal-Data.smoked);
+            Data.vibes=(int)Math.Min(int.MaxValue,(long)Data.vibes+earned);
+            CreditProgress(amount,warning);
+            return Data.smoked==GameData.Goal;
         }
 
         private void Update()
         {
+            SteamHooks.Tick();
             if (!Started || RaidActive || Paused) return;
             if(portableRemaining>0)portableRemaining=Mathf.Max(0,portableRemaining-Time.deltaTime*WorkRate);
             AdvanceRoller(Time.deltaTime);
             Data.playSeconds += Time.deltaTime;
-            Data.day = Mathf.FloorToInt(Data.playSeconds / 180f) + 1;
             TickTobacco(Time.deltaTime);
             _autosave += Time.deltaTime;
             if (_autosave >= 30f) { _autosave = 0f; SaveNow(); }
@@ -165,6 +174,15 @@ namespace SmokeYourHeartOut
             TrackStorage(false);
             HUD.EnterGameplay();
             SetPaused(false);
+            if(Data.smoked>=GameData.Goal)
+            {
+                Data.smoked=GameData.Goal;
+                RaidActive=true;
+                if(!Testing)SteamHooks.CompleteFarm();
+                Player.enabled=false;
+                FinishRaid();
+                return;
+            }
             HUD.Toast("The whole horizon is yours.");
         }
 
@@ -391,6 +409,7 @@ namespace SmokeYourHeartOut
 
         public bool Smoke()
         {
+            if(RaidActive || Data.smoked>=GameData.Goal)return false;
             if(SelectedSmokeTool==SmokeTool.PocketPress)return Press(true);
             if(SelectedSmokeTool==SmokeTool.Rig)return Dab();
             bool usingBong = SelectedSmokeTool == SmokeTool.Bong;
@@ -413,10 +432,11 @@ namespace SmokeYourHeartOut
             int available = usingBong ? Data.bud : Data.joints;
             int limit = usingBong ? BongBatch(Data.BongTier) : LungBatch(Data.lungs);
             int amount = goldenJoint ? MillionPlantFieldRenderer.GoldenPlantValue : Mathf.Min(available, limit);
-            if (Data.smoked + amount >= GameData.Goal) { BeginRaid(usingBong ? "Put the bong down!" : "Step away from that last joint!"); return true; }
+            // A golden joint is indivisible and still pays its full reward.
+            if(!goldenJoint)amount=Mathf.Min(amount,GameData.Goal-Data.smoked);
             if (usingBong) Data.bud -= amount; else if (goldenJoint) Data.goldenJoints--; else Data.joints -= amount;
-            CreditSmoke(amount);
-            int earned = goldenJoint ? MillionPlantFieldRenderer.GoldenVibes : amount; Data.vibes = (int)Math.Min(int.MaxValue,(long)Data.vibes+earned);
+            int earned=goldenJoint ? MillionPlantFieldRenderer.GoldenVibes : amount;
+            if(SettleSmoke(amount,earned,usingBong ? "Put the bong down!" : "Step away from that last joint!"))return true;
             int visualPower = Mathf.Clamp(Mathf.CeilToInt(Mathf.Log10(amount + 1f) * 4f), 1, 20);
             Player.PlaySmokeAnimation(usingBong, goldenJoint, visualPower);
             JuiceSystem.Instance.PlaySmoke(usingBong);
@@ -474,11 +494,14 @@ namespace SmokeYourHeartOut
 
         public bool Dab()
         {
+            if(RaidActive || Data.smoked>=GameData.Goal)return false;
             if (Data.RigTier < 1) { HUD.Toast("Buy a rig to smoke your pressed dabs."); return false; }
             if (Data.concentrate < 1) { HUD.Toast("Nothing is pressed."); return false; }
             int amount = Mathf.Min(Data.concentrate, DabBatch(Data.RigTier));
-            if (Data.smoked + amount >= GameData.Goal) { BeginRaid("Step away from the rig!"); return true; }
-            Data.concentrate -= amount; CreditSmoke(amount); int earned = amount * 3; Data.vibes = (int)Math.Min(int.MaxValue,(long)Data.vibes+earned);
+            amount=Mathf.Min(amount,GameData.Goal-Data.smoked);
+            Data.concentrate-=amount;
+            int earned=amount*3;
+            if(SettleSmoke(amount,earned,"Step away from the rig!"))return true;
             Player.PlayDabAnimation();
             JuiceSystem.Instance.PlayDab();
             JuiceSystem.Instance.Punch(.28f, 18f, Palette.Gold); HUD.PopCenter($"{amount:N0} CONCENTRATE  ·  +{earned:N0} VIBES", Palette.Gold); Notify(); return true;
@@ -653,7 +676,9 @@ namespace SmokeYourHeartOut
             if(HUD.PlayingRoulette)HUD.CloseRoulette(this);
             RaidWarning = warning;
             RaidActive = true; SetPaused(false); Player.enabled = false;
-            SaveNow(); World.StartRaid(); if(!Testing)SteamHooks.UnlockAchievement("ACH_ONE_LAST_PUFF");
+            if(!SaveNow() && !FarmCoop.Guest)HUD.Toast("Could not save the completed farm.");
+            if(!Testing && Data.smoked==GameData.Goal)SteamHooks.CompleteFarm();
+            World.StartRaid();
         }
 
         public void FinishRaid() { SetPaused(true); HUD.ShowEnding(); }

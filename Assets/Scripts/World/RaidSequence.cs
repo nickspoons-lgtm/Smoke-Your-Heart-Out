@@ -14,6 +14,7 @@ namespace SmokeYourHeartOut
             public Light redLight, blueLight;
             public Transform[] wheels;
             public AudioSource siren;
+            public float roll;
         }
 
         internal sealed class HourlyPatrol
@@ -29,7 +30,8 @@ namespace SmokeYourHeartOut
             float elapsed;
             bool warned;
             public bool Active=>car!=null && car.root.gameObject.activeSelf;
-            static readonly Vector3 Gate=new(55,0,-5.55f), Stop=new(6,0,-5.55f);
+            static readonly Vector3 Gate=new(55,0,-4.2f), Stop=new(6,0,-4.2f);
+            internal const float TurnRadius=2.72f;
             public void Begin(GameManager game,int visit)
             {
                 End(game);
@@ -37,7 +39,7 @@ namespace SmokeYourHeartOut
                 hour=visit;
                 elapsed=0;
                 warned=false;
-                car.root.position=Gate;
+                car.root.SetPositionAndRotation(Gate,Quaternion.Euler(0,180,0));
                 car.root.gameObject.SetActive(true);
                 car.siren.spatialBlend=.65f;
                 car.siren.volume=0;
@@ -52,10 +54,10 @@ namespace SmokeYourHeartOut
             {
                 if(!Active)return;
                 elapsed+=dt;
-                if(elapsed>=18){End(game);return;}
-                float approach=Mathf.SmoothStep(0,1,elapsed/5f);
-                float reverse=Mathf.SmoothStep(0,1,(elapsed-12)/6f);
-                MoveVehicle(car,Vector3.Lerp(Gate,Stop,approach-reverse));
+                if(elapsed>=20){End(game);return;}
+                if(elapsed<=12)
+                    MoveVehicle(car,Vector3.Lerp(Gate,Stop,Mathf.SmoothStep(0,1,elapsed/5f)));
+                else Depart(elapsed-12);
                 SetSirenLights(car,.5f+.5f*Mathf.Sin(elapsed*8));
                 MixApproach(car.siren,elapsed,.155f,4.65f);
                 if(!warned && elapsed>=4)
@@ -67,6 +69,22 @@ namespace SmokeYourHeartOut
                 }
                 if(elapsed>=12 && warned)game.HUD.SheriffWarning(null);
             }
+            // Trace the rear axle through a half-circle, then accelerate east.
+            // The first second eases out of the stop. Speed is continuous at the exit.
+            void Depart(float seconds)
+            {
+                const float radius=TurnRadius, rear=1.55f, turn=4f;
+                float speed=Mathf.PI*radius/(turn-.5f);
+                float arc=speed*(seconds<1?.5f*seconds*seconds:Mathf.Min(seconds,turn)-.5f);
+                float angle=arc/radius;
+                var axle=Stop+new Vector3(rear-radius*Mathf.Sin(angle),0,radius*(Mathf.Cos(angle)-1));
+                float straight=Mathf.Max(0,seconds-turn);
+                axle.x+=straight*(speed+2.35f*straight);
+                float yaw=180-angle*Mathf.Rad2Deg;
+                float steer=Mathf.SmoothStep(0,1,seconds/.42f)*(1-Mathf.SmoothStep(0,1,(seconds-turn+.22f)/.44f));
+                MoveVehicle(car,axle+Quaternion.Euler(0,yaw,0)*Vector3.right*rear,yaw,steer);
+            }
+
             public void End(GameManager game)
             {
                 if(!Active)return;
@@ -283,13 +301,16 @@ namespace SmokeYourHeartOut
             return new PatrolVehicle { root = root, redMaterial = red, blueMaterial = blue, redLight = redLight, blueLight = blueLight, wheels = wheels, siren = siren };
         }
 
-        private static void MoveVehicle(PatrolVehicle vehicle, Vector3 position)
+        private static void MoveVehicle(PatrolVehicle vehicle, Vector3 position,float yaw=180,float steer=0)
         {
-            float distance = vehicle.root.position.x-position.x;
-            vehicle.root.position = position;
-            vehicle.root.rotation = Quaternion.Euler(0,180,0);
+            float distance=Vector3.Distance(vehicle.root.position,position);
+            vehicle.root.SetPositionAndRotation(position,Quaternion.Euler(0,yaw,0));
+            vehicle.roll=(vehicle.roll-distance/.49f*Mathf.Rad2Deg)%360;
             foreach (var wheel in vehicle.wheels)
-                wheel.Rotate(Vector3.up,-distance/.49f*Mathf.Rad2Deg,Space.Self);
+            {
+                float angle=wheel.localPosition.x>0?-steer*Mathf.Atan2(3.07f,HourlyPatrol.TurnRadius-wheel.localPosition.z)*Mathf.Rad2Deg:0;
+                wheel.localRotation=Quaternion.Euler(90,angle,0)*Quaternion.AngleAxis(vehicle.roll,Vector3.up);
+            }
         }
 
         private static void SetSirenLights(PatrolVehicle vehicle, float phase)

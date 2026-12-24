@@ -55,9 +55,12 @@ Shader "SmokeYourHeartOut/DistantRows"
                 float distanceXZ=sqrt(range2);
                 float2 direction=ray/distanceXZ;
                 float3 right=float3(direction.y,0,-direction.x);
-                float3 center=float3(root.x,baseCell.w+.86,root.y);
+                float exposure=RowExposure(root),wind=RowWind(root);
+                float drop=CrownDrop(exposure,wind);
+                float3 center=float3(root.x,baseCell.w+.86-.5*drop,root.y);
                 float3 up=normalize(cross(normalize(center-_WorldSpaceCameraPos.xyz),right));
                 float3 world=center+((uv.x-.5)*right+(uv.y-.5)*up)*_Layout.w;
+                world.y-=(world.y-center.y)*(drop/1.72);
                 float az=atan2(direction.x,direction.y);
                 float sector=az*(4/UNITY_PI)+8;
                 uint frame=(uint)floor(sector) & 7u;
@@ -65,7 +68,7 @@ Shader "SmokeYourHeartOut/DistantRows"
                 float elevation=smoothstep(.08,.44,(_WorldSpaceCameraPos.y-center.y)/distanceXZ);
                 o.uv=(float2(frame & 3u,frame >> 2)+uv)*.25;
                 o.other=(float2(next & 3u,next >> 2)+uv)*.25;
-                o.detail=float4(distanceXZ,RowExposure(root)+.14*RowWind(root),frac(sector),elevation);
+                o.detail=float4(distanceXZ,exposure+.14*wind,frac(sector),elevation);
                 o.world=world;
                 o.strain=FarmStrain(root);
                 o.pos=UnityWorldToClipPos(world);
