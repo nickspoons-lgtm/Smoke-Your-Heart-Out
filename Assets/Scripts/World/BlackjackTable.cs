@@ -38,6 +38,8 @@ namespace SmokeYourHeartOut
             var chalk=Finish(new(.99f,.89f,.62f));
             var red=Finish(new(.79f,.065f,.09f));
             var blue=Finish(new(.05f,.21f,.63f));
+            var velvet=Finish(new(.49f,.104f,.116f),.035f,"WorkDenim");
+            DressParlor(velvet,gold,wood);
             var chips=new[]{red,blue,black};
             const float back=-.54f;
             Vector3 Arc(float a,float r,float y)=>new(Mathf.Sin(a)*r,y,back+Mathf.Cos(a)*r);
@@ -136,11 +138,42 @@ namespace SmokeYourHeartOut
             RoundedPart(shoe,"Tray",default,new(.227f,.033f,.357f),black);
             RoundedPart(shoe,"Cards",new(0,.069f,0),new(.171f,.123f,.306f),chalk);
             foreach(int side in new[]{-1,1})
-                RoundedPart(shoe,"Side",new(.1f*side,.084f,0),new(.024f,.181f,.35f),black);
+            {
+                float x=.1f*side;
+                RoundedPart(shoe,"Side",new(x,.084f,0),new(.024f,.181f,.35f),black);
+                RoundedPart(shoe,"Shoe piping",new(x,.173f,0),new(.016f,.004f,.337f),gold);
+                RoundedPart(shoe,"Lip",new(x*.75f,.102f,.163f),new(.046f,.145f,.019f),wood);
+                RoundedPart(shoe,"Guide",new(x*.75f,.102f,.175f),new(.006f,.136f,.004f),gold);
+            }
             RoundedPart(shoe,"Cover",new(0,.155f,-.059f),new(.222f,.038f,.242f),black);
-            RoundedPart(table,"Discard tray",new(.76f,.02f,-.272f),new(.219f,.038f,.288f),wood);
-            RoundedPart(table,"Played cards",new(.76f,.065f,-.272f),new(.167f,.067f,.23f),chalk);
-            RoundedPart(table,"Card back",new(.76f,.099f,-.272f),new(.15f,.004f,.213f),red);
+            RoundedPart(shoe,"Inlay",new(0,.175f,-.06f),new(.067f,.005f,.067f),gold).localRotation=Quaternion.Euler(0,45,0);
+            RoundedPart(shoe,"Inlay",new(0,.178f,-.06f),new(.044f,.005f,.044f),velvet).localRotation=Quaternion.Euler(0,45,0);
+            var tray=new GameObject("Discard well").transform;
+            tray.SetParent(table,false);tray.localPosition=new(.76f,.02f,-.272f);
+            tray.localRotation=Quaternion.Euler(0,-17,0);
+            RoundedPart(tray,"Discard tray",default,new(.219f,.038f,.288f),wood);
+            RoundedPart(tray,"Played cards",new(0,.045f,0),new(.167f,.067f,.23f),chalk);
+            RoundedPart(tray,"Card back",new(0,.079f,0),new(.15f,.004f,.213f),velvet);
+            foreach(int side in new[]{-1,1})
+            {
+                RoundedPart(tray,"Rail",new(side*.099f,.056f,0),new(.021f,.097f,.282f),wood);
+                RoundedPart(tray,"Cap",new(side*.099f,.106f,0),new(.02f,.008f,.281f),gold);
+            }
+            var etching=new FarmCraft();
+            for(int i=0;i<5;i++)
+            {
+                float y=.019f+.012f*i;
+                etching.Tube(1,u=>new Vector3(.166f*u-.083f,y,.116f),.00094f,Vector3.up);
+
+            }
+            var cuts=etching.Bake("Paper layers");assets.Add(cuts);
+            FarmCraft.Mount(tray,cuts,wood,default);
+            FarmCraft.Mount(shoe,cuts,wood,new(0,.034f,.038f));
+            var foil=new FarmCraft();
+            for(int i=0;i<3;i++)
+                foil.Tube(4,u=>new Vector3(.061f*Mathf.Sin(6.283185f*u),.082f,.088f*Mathf.Cos(6.283185f*u))*(1-.24f*i)+Vector3.up*(.082f*.24f*i),.0021f,Vector3.up);
+            var seal=foil.Bake("Foil diamonds");assets.Add(seal);
+            FarmCraft.Mount(tray,seal,gold,default);
         }
     }
 }

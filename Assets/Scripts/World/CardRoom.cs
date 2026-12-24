@@ -8,6 +8,52 @@ namespace SmokeYourHeartOut
         public static Vector3 CardTable=>Site+new Vector3(-2.21f,5.02f,-.48f);
         public static bool NearCards(Vector3 feet)=>feet.y>3.75f && (feet+Vector3.up-CardTable).sqrMagnitude<6.76f;
 
+        void DressParlor(Material velvet,Material gold,Material wood)
+        {
+            // Keep the landing and walking side of the doorway clear.
+            teal.Timber(new(-4.545f,4.43f,-.56f),new(.158f,.78f,4.34f));
+            deck.Timber(new(-4.44f,4.804f,-.56f),new(.115f,.096f,4.37f));
+            for(int j=0;j<=10;j++)
+                deck.Timber(new(-4.458f,4.42f,-2.68f+j*.422f),new(.064f,.737f,.044f));
+            var cloth=new FarmCraft();
+            var cord=new FarmCraft();
+            var pole=new FarmCraft();
+            pole.Tube(1,u=>new Vector3(-4.11f,6.59f,2.19f*u-1.095f),.027f,Vector3.up,16);
+            for(int sign=-1;sign<=1;sign+=2)
+            {
+                float side=sign;
+                Vector3 Fold(float u,float v)
+                {
+                    float tie=Mathf.Exp(-Mathf.Pow((v-.66f)*5.1f,2));
+                    float width=.471f+.181f*(1-v)-.372f*tie;
+                    float flute=2*Mathf.PI*(u*5+.17f*v);
+                    float z=side*(.918f-width*(1-u)-.095f*tie);
+                    return new(-4.113f+.057f*Mathf.Sin(flute)*(1-.66f*tie)+.067f*Mathf.Sin(6.283f*v),
+                        6.57f-1.94f*v+.019f*Mathf.Cos(flute)*v*v,z);
+                }
+                cloth.Skin(60,36,Fold,sign<0);
+                cloth.Skin(60,36,Fold,sign>0);
+                foreach(float height in new[]{.648f,.664f,.68f,.968f})
+                    cord.Tube(64,u=>Fold(u,height)+Vector3.right*.011f,.011f,Vector3.up);
+                cord.Tube(42,u=>Fold(.015f,u)+Vector3.right*.012f,.009f,Vector3.forward);
+                for(int i=0;i<6;i++)
+                {
+                    var at=Fold(i*.2f,0);
+                    cord.Tube(16,u=>at+new Vector3(.067f*Mathf.Sin(u*6.283f),.07f*Mathf.Cos(u*6.283f),0),.009f,Vector3.forward);
+                }
+                deck.Timber(new(-4.486f,5.43f,side*1.43f),new(.119f,2.73f,.111f));
+                PrimitivePart(transform,PrimitiveType.Sphere,"Finial",new(-4.11f,6.59f,side*1.099f),new(.112f,.112f,.162f),gold);
+            }
+            void Install(FarmCraft shape,string name,Material finish)
+            {
+                var mesh=shape.Bake(name);assets.Add(mesh);
+                FarmCraft.Mount(transform,mesh,finish,default);
+            }
+            Install(cloth,"Pleated curtains",velvet);
+            Install(cord,"Braided tiebacks",gold);
+            Install(pole,"Curtain pole",wood);
+        }
+
         void CardRoom()
         {
             void Floor(Vector3 p,Vector3 size){deck.Timber(p,size);Solid(p,size);}

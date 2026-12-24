@@ -10,25 +10,76 @@ namespace SmokeYourHeartOut
         bool Locked=>handLive || spinning || waitingFunds;
         int Wallet=>usingFriend?GameManager.Instance.Coop.PartnerWallet:GameManager.Instance.Data.vibes;
         Button borrowButton,hit,stand;
-        Text casinoTitle,instruction,stakeHelp,houseScore,playerScore;
+        Text casinoTitle,instruction,stakeHelp;
         GameObject cardArea;
-        GameObject dealerPlaque,playerPlaque;
+        bool holeDown;
+        float seatAspect;
+        float handsReady;
+        CanvasGroup cardInput;
+        string handSummary,handOutcome,settledBalance;
+        void AnnounceHand()
+        {
+            handsReady=0;
+            cardInput.interactable=true;
+            instruction.text=handSummary;
+            outcome.text=handOutcome;
+            chips.text=settledBalance;
+        }
+        // Keep the seat square to the cards and reserve the right-hand side for betting.
+        void FrameHands(Camera cam)
+        {
+            seatAspect=cam.aspect;
+            cam.ResetProjectionMatrix();
+            var projection=cam.projectionMatrix;
+            projection.m02=.46f;
+            cam.projectionMatrix=projection;
+        }
         Farmhand cardDealer;
         int shownPlayer,shownHouse;
-        System.Collections.IEnumerator SlideCard(RectTransform face,float delay)
+        // Canvas axes are the player's right and away from the player.
+        // Negative local Z rises above the felt, even when game time is paused.
+        System.Collections.IEnumerator SlideCard(RectTransform face,float delay,GameObject back)
         {
-            var origin=face.anchoredPosition;
+            var end=face.localPosition;
+            var tilt=face.localRotation;
             float start=Time.unscaledTime+delay;
             while(face && face.gameObject.activeInHierarchy)
             {
-                float u=Mathf.Clamp01((Time.unscaledTime-start)/.255f);
-                float remain=(1-u)*(1-u);
-                face.anchoredPosition=origin+new Vector2(147,128)*remain;
-                face.localRotation=Quaternion.Euler(0,0,-19*remain);
-                face.localScale=Vector3.one*Mathf.SmoothStep(0,1,Mathf.Clamp01(u*3));
-                if(u>=1)break;
+                if(Time.unscaledTime<start)
+                {
+                    face.localScale=Vector3.zero;
+                    yield return null;
+                    continue;
+                }
+                face.localScale=Vector3.one;
+                float t=Mathf.Clamp01((Time.unscaledTime-start)/.39f);
+                float u=1-(1-t)*(1-t);
+                float roll=back?Mathf.SmoothStep(0,1,t):0;
+                float arc=Mathf.Sin(Mathf.PI*roll);
+                if(back)back.SetActive(roll<.5f);
+                var from=back?end:new Vector3(423,278,-106);
+                face.localPosition=Vector3.Lerp(from,end,u)+new Vector3(0,back?0:-49*Mathf.Sin(Mathf.PI*u),-72*arc);
+                face.localRotation=tilt*Quaternion.Euler(0,roll<.5f?180*roll:180*(roll-1),back?0:-24*(1-u));
+                if(t>=1)break;
                 yield return null;
             }
+        }
+
+        GameObject CardBack(Transform face)
+        {
+            var sheet=CreateImage("Ivory border",face,Palette.Cream,Vector2.zero,Vector2.one,default,default);
+            var paper=CreateImage("Back",sheet.transform,Palette.BarnDark,new(.055f,.04f),new(.945f,.96f),default,default).transform;
+            SuitMark(paper,-1,Palette.Cream);
+            FieldText(paper,"Seal",37,Ochre,.12f,.28f,.88f,.72f,TextAnchor.MiddleCenter).text="21";
+            return sheet.gameObject;
+        }
+
+        void SuitMark(Transform paper,int suit,Color ink,int rank=0)
+        {
+            var symbol=new GameObject("Suit",typeof(RectTransform),typeof(CanvasRenderer),typeof(PlayingCardArt)).GetComponent<PlayingCardArt>();
+            symbol.transform.SetParent(paper,false);
+            SetRect(symbol.rectTransform,Vector2.zero,Vector2.one,default,default);
+            symbol.raycastTarget=false;symbol.suit=suit;symbol.rank=rank;symbol.color=ink;
         }
         readonly List<int> playerCards=new(),dealerCards=new();
         readonly List<GameObject> faces=new();
@@ -56,23 +107,21 @@ namespace SmokeYourHeartOut
                 else RefreshCards();
             });
             stand.onClick.AddListener(Stand);
-            cardArea=CreatePanel("Card felt",casino.transform,Color.clear,new(.038f,.042f),new(.54f,.571f),default,default);
-            GameObject Plaque(float y)
-            {
-                var strip=CreateImage("Hand value",cardArea.transform,new(.022f,.089f,.075f,.96f),
-                    new(.325f,y),new(.675f,y+.105f),default,default);
-                CreateImage("Gilt edge",strip.transform,Ochre,new(0,0),new(1,.04f),default,default);
-                return strip.gameObject;
-            }
-            dealerPlaque=Plaque(.875f);
-            playerPlaque=Plaque(.403f);
-            houseScore=FieldText(dealerPlaque.transform,"Dealer",33,Palette.Cream,0,0,1,1,TextAnchor.MiddleCenter);
-            playerScore=FieldText(playerPlaque.transform,"Player",33,Palette.Cream,0,0,1,1,TextAnchor.MiddleCenter);
+            cardInput=panel.gameObject.AddComponent<CanvasGroup>();
+            cardArea=new GameObject("High Meadow hands",typeof(RectTransform),typeof(Canvas));
+            var cloth=cardArea.GetComponent<Canvas>();
+            cloth.renderMode=RenderMode.WorldSpace;
+            var layout=(RectTransform)cardArea.transform;
+            layout.SetParent(GameManager.Instance.transform,false);
+            layout.sizeDelta=new(1000,600);
+            layout.localScale=Vector3.one*.00186f;
+            layout.SetPositionAndRotation(Farmhouse.CardTable+new Vector3(.28f,.013f,0),Quaternion.Euler(90,270,0));
+            cardArea.SetActive(false);
         }
 
         void StartWager()
         {
-            if(Locked || !PlayingRoulette || (!blackjack && choice<0) || stake<1 || stake>Limit(Wallet))return;
+            if(handsReady>0 || Locked || !PlayingRoulette || (!blackjack && choice<0) || stake<1 || stake>Limit(Wallet))return;
             var g=GameManager.Instance;
             void Funded(bool ok)
             {
@@ -107,7 +156,7 @@ namespace SmokeYourHeartOut
             var g=GameManager.Instance;
             if(!usingFriend)g.Data.vibes-=stake;
             g.Notify();g.SaveNow();
-            shownPlayer=shownHouse=0;
+            shownPlayer=shownHouse=0;holeDown=false;
             handLive=true;typing=halfStarted=false;settlement="";
             for(int i=0;i<52;i++)
             {
@@ -157,13 +206,13 @@ namespace SmokeYourHeartOut
             bool initial=shownHouse==0 && shownPlayer==0;
             if(cardDealer && (dealerCards.Count>shownHouse || playerCards.Count>shownPlayer))
                 cardDealer.DealStarted=Time.unscaledTime;
-            dealerPlaque.SetActive(dealerCards.Count>0);
-            playerPlaque.SetActive(playerCards.Count>0);
-            houseScore.text=dealerCards.Count==0?"":handLive?"Dealer   /   ?":"Dealer   /   "+Total(dealerCards);
-            playerScore.text=playerCards.Count==0?"":"Your hand   /   "+Total(playerCards);
+            bool reveal=holeDown && !handLive;
+            holeDown=handLive;
+            string houseValue=handLive?"?":Total(dealerCards).ToString();
+            handSummary=playerCards.Count==0?"Dealer stands on 17":$"Dealer   {houseValue}       Your hand   {Total(playerCards)}";
             void Show(List<int> cards,float y,bool hide)
             {
-                float gap=Mathf.Min(.147f,.77f/Mathf.Max(1,cards.Count-1));
+                float gap=Mathf.Min(.147f,.625f/Mathf.Max(1,cards.Count-1));
                 for(int i=0;i<cards.Count;i++)
                 {
                     int c=cards[i],suit=c/13;
@@ -172,28 +221,41 @@ namespace SmokeYourHeartOut
                     var face=CreatePanel("Playing card",cardArea.transform,Palette.Cream,new(x-.062f,y),new(x+.062f,y+.302f),default,default);
                     faces.Add(face);
                     bool house=cards==dealerCards;
+                    var rect=(RectTransform)face.transform;
+                    var shade=face.GetComponent<Shadow>();
+                    shade.effectColor=new Color(.035f,.018f,.008f,.64f);
+                    shade.effectDistance=new Vector2(2,-4);
+                    rect.localPosition+=Vector3.back*i*.65f;
+                    rect.localRotation=Quaternion.Euler(0,0,(i-(cards.Count-1)*.5f)*-2.25f);
+                    bool flip=reveal && house && i==1;
                     if(i>=(house?shownHouse:shownPlayer))
-                        StartCoroutine(SlideCard((RectTransform)face.transform,initial?(i*2+(house?1:0))*.087f:0));
+                        StartCoroutine(SlideCard(rect,initial?(i*2+(house?1:0))*.138f:house?.32f+(i-2)*.19f:0,null));
+                    if(covered){CardBack(rect);continue;}
                     Color ink=suit<2?Palette.BarnDark:Palette.Ink;
                     Transform paper=face.transform;
-                    if(covered)paper=CreateImage("Back",paper,Palette.BarnDark,new(.055f,.04f),new(.945f,.96f),default,default).transform;
-                    var symbol=new GameObject("Suit",typeof(RectTransform),typeof(CanvasRenderer),typeof(PlayingCardArt)).GetComponent<PlayingCardArt>();
-                    symbol.transform.SetParent(paper,false);
-                    SetRect(symbol.rectTransform,Vector2.zero,Vector2.one,default,default);
-                    symbol.raycastTarget=false;symbol.suit=covered?-1:suit;symbol.color=ink;
-                    if(covered)
-                    {
-                        FieldText(paper,"Seal",37,Ochre,.12f,.28f,.88f,.72f,TextAnchor.MiddleCenter).text="21";
-                        continue;
-                    }
+                    SuitMark(paper,suit,ink,c%13+1);
                     string rank="A23456789TJQK"[c%13].ToString().Replace("T","10");
-                    FieldText(paper,"Rank",rank=="10"?29:35,ink,0,.69f,.41f,.99f,TextAnchor.MiddleCenter).text=rank;
-                    var lower=FieldText(paper,"Rank",rank=="10"?29:35,ink,.59f,.01f,1,.31f,TextAnchor.MiddleCenter);
+                    FieldText(paper,"Rank",rank=="10"?29:35,ink,0,.734f,.361f,1,TextAnchor.MiddleCenter).text=rank;
+                    var lower=FieldText(paper,"Rank",rank=="10"?29:35,ink,.639f,0,1,.266f,TextAnchor.MiddleCenter);
                     lower.text=rank;lower.transform.localRotation=Quaternion.Euler(0,0,180);
+                    if(flip)StartCoroutine(SlideCard(rect,0,CardBack(rect)));
                 }
             }
-            Show(dealerCards,.555f,handLive);Show(playerCards,.062f,false);
+            Show(dealerCards,.574f,handLive);Show(playerCards,.095f,false);
+            handOutcome=outcome.text;
+            settledBalance=chips.text;
+            float duration=initial?.82f:reveal?.39f:0;
+            if(playerCards.Count>shownPlayer)duration=Mathf.Max(duration,.39f);
+            if(dealerCards.Count>2 && dealerCards.Count>shownHouse)
+                duration=Mathf.Max(duration,.71f+.19f*(dealerCards.Count-3));
             shownPlayer=playerCards.Count;shownHouse=dealerCards.Count;
+            if(duration==0 || playerCards.Count==0){AnnounceHand();return;}
+            // The wager is settled immediately, but the result follows the last card.
+            handsReady=Time.unscaledTime+duration;
+            cardInput.interactable=false;
+            instruction.text="Dealer stands on 17";
+            outcome.text=initial?"Dealing":reveal?"Dealer’s turn":"Drawing";
+            if(!handLive)chips.text="";
         }
     }
 }

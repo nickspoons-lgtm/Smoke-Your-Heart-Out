@@ -117,8 +117,9 @@ namespace SmokeYourHeartOut
             {
                 cardDealer=UnityEngine.Object.FindAnyObjectByType<Farmhouse>()?.CardDealer;
                 if(cardDealer)cardDealer.AtCardTable=true;
-                view.rotation=Quaternion.Euler(31,270,0);
-                view.position=Farmhouse.CardTable+new Vector3(1.52f,1.14f,Mathf.Min(1.33f,.51f*cam.aspect));
+                view.rotation=Quaternion.Euler(39,270,0);
+                view.position=Farmhouse.CardTable+new Vector3(1.56f,1.44f,0);
+                FrameHands(cam);
             }
             else
             {
@@ -140,8 +141,11 @@ namespace SmokeYourHeartOut
             var view=game.Player.View;
             view.localPosition=savedPosition;view.localRotation=savedRotation;
             view.GetComponent<Camera>().fieldOfView=savedFov;
+            if(blackjack)view.GetComponent<Camera>().ResetProjectionMatrix();
             if(cardDealer)cardDealer.AtCardTable=false;
+            handsReady=0;cardInput.interactable=true;
             cardDealer=null;
+            cardArea.SetActive(false);
             game.Player.ShowHands(true);
             casino.SetActive(false);
             _hudRoot.SetActive(true);
@@ -204,6 +208,16 @@ namespace SmokeYourHeartOut
 
         void UpdateRoulette(GameManager game)
         {
+            if(blackjack)
+            {
+                var cam=game.Player.View.GetComponent<Camera>();
+                if(!Mathf.Approximately(seatAspect,cam.aspect))FrameHands(cam);
+                if(handsReady>0)
+                {
+                    if(Time.unscaledTime<handsReady)return;
+                    AnnounceHand();
+                }
+            }
             if(spinning)
             {
                 elapsed+=Time.unscaledDeltaTime;
