@@ -103,6 +103,16 @@ namespace SmokeYourHeartOut
                 if(tankPage>=0)OrderTank(GameManager.Instance);else Purchase(_selectedOffer);
             });
             var exit=CreateButton("Leave display",t,"Esc   Back",new(.675f,.023f),new(.951f,.105f),Pine,Palette.Cream,23);
+            // The available height can be less than one font line on ultra-wide displays.
+            foreach(var caption in t.GetComponentsInChildren<Text>(true))
+            {
+                if(!caption.transform.parent.GetComponent<Button>())continue;
+                caption.resizeTextMaxSize=caption.fontSize;
+                caption.resizeTextMinSize=8;
+                caption.resizeTextForBestFit=true;
+                caption.verticalOverflow=VerticalWrapMode.Truncate;
+                caption.horizontalOverflow=HorizontalWrapMode.Wrap;
+            }
             exit.onClick.AddListener(()=>SetShop(false));
         }
         void TurnPage(int item)

@@ -57,18 +57,22 @@ namespace SmokeYourHeartOut
             Vector3 point = sun == null ? Vector3.back :
                 _view.WorldToViewportPoint(_view.transform.position - sun.transform.forward * 100f);
             float outside = Mathf.Max(Mathf.Abs(point.x-.5f), Mathf.Abs(point.y-.5f));
-            if (point.z > 0 && outside < .68f)
+            RenderTexture rays=null;
+            if (point.z > 0 && outside < .68f && DayNightWeather.Night<.5f && sun.intensity>0)
             {
                 float weight = (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.48f,.68f,outside)))
                              * Mathf.Clamp01(sun.intensity)*(1-Mathf.SmoothStep(0,1,DayNightWeather.Night*2));
                 _material.SetVector(SunViewport, new Vector4(point.x,point.y, _view.aspect,weight));
-                // The final blur has finished reading blurB, so reuse it for scattering.
-                Graphics.Blit(bright, blurB, _material, 3);
-                _material.SetTexture(ScatterTex, blurB);
+                // Sun shafts are low frequency. Keep the plant image and bloom at their original resolutions.
+                rays=RenderTexture.GetTemporary(Mathf.Max(1,width/2),Mathf.Max(1,height/2),0,format);
+                rays.filterMode=FilterMode.Bilinear;
+                Graphics.Blit(bright,rays,_material,3);
+                _material.SetTexture(ScatterTex,rays);
             }
             else _material.SetTexture(ScatterTex, Texture2D.blackTexture);
             Graphics.Blit(source, destination, _material, 2);
 
+            if(rays)RenderTexture.ReleaseTemporary(rays);
             RenderTexture.ReleaseTemporary(bright);
             RenderTexture.ReleaseTemporary(blurA);
             RenderTexture.ReleaseTemporary(blurB);

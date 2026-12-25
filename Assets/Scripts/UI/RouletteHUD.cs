@@ -22,6 +22,48 @@ namespace SmokeYourHeartOut
         public bool PlayingRoulette=>casino && casino.activeSelf;
         const float SpinSeconds=3.35f;
 
+        CanvasGroup resultBadge;
+        Text resultTitle,resultValue;
+        Image resultFelt;
+        float resultTime;
+        bool jackpotPending;
+        int roundVerdict;
+        long roundAmount;
+
+        void BuildResult()
+        {
+            var edge=CreatePanel("Round result",casino.transform,Ochre,new(.085f,.777f),new(.49f,.935f),default,default);
+            resultBadge=edge.AddComponent<CanvasGroup>();
+            resultBadge.blocksRaycasts=false;resultBadge.interactable=false;
+            var panel=CreatePanel("Result felt",edge.transform,Pine,new(.006f,.021f),new(.994f,.979f),default,default);
+            resultFelt=panel.GetComponent<Image>();
+            resultTitle=FieldText(panel.transform,"Verdict",52,Palette.Cream,.03f,.36f,.97f,.98f,TextAnchor.MiddleCenter);
+            resultTitle.font=Resources.Load<Font>("Fonts/Rye-Regular");
+            resultValue=FieldText(panel.transform,"Vibe change",28,Palette.Cream,.03f,.025f,.97f,.409f,TextAnchor.MiddleCenter);
+            edge.SetActive(false);
+        }
+        void RevealResult()
+        {
+            if(!resultBadge)BuildResult();
+            resultTitle.text=roundVerdict==2?"BLACKJACK!":roundVerdict>0?"YOU WIN":roundVerdict<0?"YOU LOSE":"PUSH";
+            resultValue.text=roundVerdict==0?"Stake returned":
+                (usingFriend && roundVerdict<0?"Friend   ":"")+(roundAmount>0?"+":"")+roundAmount.ToString("N0")+" vibes";
+            resultFelt.color=roundVerdict>0?new Color32(12,116,65,255):roundVerdict<0?new Color32(163,39,29,255):new Color32(122,79,26,255);
+            resultTime=Time.unscaledTime;
+            resultBadge.gameObject.SetActive(true);
+            AnimateResult();
+        }
+        void AnimateResult()
+        {
+            if(!resultBadge || !resultBadge.gameObject.activeSelf)return;
+            float age=Time.unscaledTime-resultTime;
+            float t=Mathf.Clamp01(age/.28f);
+            float scale=1-.22f*(1-t)*(1-t)+.068f*Mathf.Sin(t*Mathf.PI);
+            resultBadge.transform.localScale=Vector3.one*scale;
+            resultBadge.alpha=Mathf.SmoothStep(.35f,1,t)*(1-Mathf.SmoothStep(0,1,(age-2.3f)/.45f));
+            if(age>=2.75f)resultBadge.gameObject.SetActive(false);
+        }
+
         void BuildRoulette()
         {
             casino=CreateRoot("Roulette");
@@ -138,7 +180,9 @@ namespace SmokeYourHeartOut
         {
             if(!PlayingRoulette)return;
             if(handLive)EndHand(-1,"Forfeit");
-            spinning=waitingFunds=false;
+            pendingHandResult=false;
+            spinning=waitingFunds=jackpotPending=false;
+            if(resultBadge)resultBadge.gameObject.SetActive(false);
             var view=game.Player.View;
             view.localPosition=savedPosition;view.localRotation=savedRotation;
             view.GetComponent<Camera>().fieldOfView=savedFov;
@@ -210,6 +254,7 @@ namespace SmokeYourHeartOut
             }
             result=RouletteTable.DrawPocket();
             int net=RouletteTable.Net(result,choice,stake);
+            roundAmount=net;roundVerdict=net>0?1:-1;
             if(usingFriend)game.Coop.Settle(net>0);
             if(!usingFriend || net>0)game.Data.vibes+=net;
             spinning=true;typing=halfStarted=false;elapsed=nextClick=0;
@@ -223,6 +268,16 @@ namespace SmokeYourHeartOut
 
         void UpdateRoulette(GameManager game)
         {
+            AnimateResult();
+            if(jackpotPending)
+            {
+                if(Time.unscaledTime-resultTime<1.25f)return;
+                jackpotPending=false;
+                resultBadge.gameObject.SetActive(false);
+                RefreshRoulette();
+                ShowJackpot();
+                return;
+            }
             if(blackjack)
             {
                 var cam=game.Player.View.GetComponent<Camera>();
@@ -247,10 +302,10 @@ namespace SmokeYourHeartOut
                 {
                     spinning=false;
                     if(RouletteTable.ColorIndex(result)==choice)JuiceSystem.Instance.Doorbell();
-                    bool jackpot=choice==2 && RouletteTable.ColorIndex(result)==2;
+                    jackpotPending=choice==2 && RouletteTable.ColorIndex(result)==2;
                     choice=-1;
                     RefreshRoulette();
-                    if(jackpot)ShowJackpot();
+                    RevealResult();
                 }
                 return;
             }

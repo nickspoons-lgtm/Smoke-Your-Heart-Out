@@ -105,6 +105,18 @@ namespace SmokeYourHeartOut
                     Place(side*(51+radius*Mathf.Cos(angle)),-65-radius*Mathf.Sin(angle),Rand(1.38f,2.25f),true);
                 }
             }
+            // Stop at the inside edge of the first staggered row, even in flight.
+            const float edge=FarmWorld.FieldWidth*.5f+9, back=-96, far=FarmWorld.FieldDepth+9;
+            void Border(Vector3 centre,Vector3 size)
+            {
+                var wall=new GameObject("Tree line").AddComponent<BoxCollider>();
+                wall.transform.SetParent(transform,false);
+                wall.center=centre;wall.size=size;
+            }
+            foreach(int side in new[]{-1,1})
+                Border(new(side*(edge+1),95,(back+far)*.5f),new(2,210,far-back+4));
+            foreach(float end in new[]{back-1,far+1})
+                Border(new(0,95,end),new(edge*2+4,210,2));
             // Two staggered rows behind the shop and beyond the last crop on all sides.
             // Leave the barn apron, road and tunnel portals clear.
             for(int band=0;band<2;band++)

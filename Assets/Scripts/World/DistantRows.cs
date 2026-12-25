@@ -83,9 +83,13 @@ namespace SmokeYourHeartOut
         readonly uint[] alive = new uint[(GameData.Goal+31)/32];
         readonly int[] occupied = new int[Across*Down];
         readonly Vector4[] tiles = new Vector4[Across*Down];
+        readonly Vector4[] ordered = new Vector4[Across*Down];
+        readonly int[] buckets = new int[128];
+        readonly int[] depthBin = new int[Across*Down];
         readonly ComputeBuffer living = new((GameData.Goal+31)/32,4);
         readonly ComputeBuffer visible = new(Across*Down,16);
         readonly Material projection;
+        readonly GraphicsBuffer corners=new(GraphicsBuffer.Target.Index,Tile*Tile*6,sizeof(ushort));
         readonly RenderTexture atlas;
         readonly CommandBuffer draw = new() { name="Distant standing crop" };
         Camera attached;
@@ -106,6 +110,17 @@ namespace SmokeYourHeartOut
                 Remaining++;
                 cover[Patch(i)]++;
             }
+            // Each plant has four distinct corners. Share two across the diagonal.
+            var indices=new ushort[Tile*Tile*6];
+            for(int i=0;i<Tile*Tile;i++)
+            {
+                int j=i*6,v=i*4;
+                indices[j]=indices[j+3]=(ushort)v;
+                indices[j+1]=(ushort)(v+1);
+                indices[j+2]=indices[j+4]=(ushort)(v+2);
+                indices[j+5]=(ushort)(v+3);
+            }
+            corners.SetData(indices);
             projection=new Material(Resources.Load<Shader>("Shaders/DistantRows"));
             projection.SetBuffer("_Living",living);
             projection.SetBuffer("_Tiles",visible);
@@ -188,6 +203,8 @@ namespace SmokeYourHeartOut
         public void Cull(Plane[] planes,MillionPlantFieldRenderer.PlantGrid roots,Camera camera)
         {
             count=0;
+            System.Array.Clear(buckets,0,buckets.Length);
+            Vector3 forward=camera.transform.forward;
             Vector3 extent=new((Tile-1)*MillionPlantFieldRenderer.SpacingX,0,(Tile-1)*MillionPlantFieldRenderer.SpacingZ);
             var bounds=new Bounds(default,extent+new Vector3(3,3,3));
             var eye=camera.transform.position;
@@ -206,9 +223,15 @@ namespace SmokeYourHeartOut
                 bounds.center=(Vector3)root+extent*.5f+Vector3.up*.86f;
                 if(!GeometryUtility.TestPlanesAABB(planes,bounds)) continue;
                 // Full plot IDs exceed float precision. Tile origins are multiples of Tile.
+                // Draw nearest tiles first so depth rejects hidden leaves before texture sampling.
+                int bin=Mathf.Clamp((int)(Vector3.Dot(bounds.center-eye,forward)*.125f),0,buckets.Length-1);
+                depthBin[count]=bin;
+                buckets[bin]++;
                 tiles[count++]=new Vector4(root.x,root.z,first/Tile,root.y);
             }
-            if(count>0)visible.SetData(tiles,0,0,count);
+            for(int i=1;i<buckets.Length;i++)buckets[i]+=buckets[i-1];
+            for(int i=count-1;i>=0;i--)ordered[--buckets[depthBin[i]]]=tiles[i];
+            if(count>0)visible.SetData(ordered,0,0,count);
         }
 
         public void Draw(Camera view,Mesh mesh,Material[] finishes)
@@ -223,7 +246,7 @@ namespace SmokeYourHeartOut
             {
                 submitted=count;
                 draw.Clear();
-                if(count>0) draw.DrawProcedural(Matrix4x4.identity,projection,0,MeshTopology.Triangles,6*Tile*Tile,count);
+                if(count>0) draw.DrawProcedural(corners,Matrix4x4.identity,projection,0,MeshTopology.Triangles,6*Tile*Tile,count);
             }
             if(count==0)return;
             if(!atlas.IsCreated()) Capture(mesh,finishes);
@@ -238,6 +261,7 @@ namespace SmokeYourHeartOut
         {
             if(attached) attached.RemoveCommandBuffer(CameraEvent.BeforeForwardAlpha,draw);
             draw.Release();
+            corners.Release();
             visible.Release();
             living.Release();
             atlas.Release();

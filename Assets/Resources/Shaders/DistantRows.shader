@@ -35,7 +35,7 @@ Shader "SmokeYourHeartOut/DistantRows"
                 Output o;
                 UNITY_INITIALIZE_OUTPUT(Output,o);
                 float4 baseCell=_Tiles[tile];
-                uint cell=vertex/6;
+                uint cell=vertex/4;
                 uint2 offset=uint2(cell%(uint)_Layout.y,cell/(uint)_Layout.y);
                 uint index=(uint)baseCell.z*(uint)_Layout.y+offset.x+offset.y*(uint)_Layout.x;
                 float2 root=baseCell.xy+float2(offset)*_Grid.xy;
@@ -50,8 +50,8 @@ Shader "SmokeYourHeartOut/DistantRows"
                     o.pos=float4(0,0,-2,1);
                     return o;
                 }
-                uint k=vertex%6;
-                float2 uv=float2(k==1||k==2||k==4,k==2||k==4||k==5);
+                uint k=vertex%4;
+                float2 uv=float2(k==1||k==2,k>=2);
                 float distanceXZ=sqrt(range2);
                 float2 direction=ray/distanceXZ;
                 float3 right=float3(direction.y,0,-direction.x);

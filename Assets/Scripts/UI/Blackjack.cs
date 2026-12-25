@@ -7,7 +7,8 @@ namespace SmokeYourHeartOut
     public sealed partial class GameHUD
     {
         bool blackjack,handLive,usingFriend,waitingFunds;
-        bool Locked=>handLive || spinning || waitingFunds;
+        bool Locked=>handLive || spinning || waitingFunds || jackpotPending;
+        bool pendingHandResult;
         int Wallet=>usingFriend?GameManager.Instance.Coop.PartnerWallet:GameManager.Instance.Data.vibes;
         Button borrowButton,hit,stand;
         Text casinoTitle,instruction,stakeHelp;
@@ -25,6 +26,11 @@ namespace SmokeYourHeartOut
             instruction.text=handSummary;
             outcome.text=handOutcome;
             chips.text=settledBalance;
+            if(pendingHandResult && !handLive)
+            {
+                pendingHandResult=false;
+                RevealResult();
+            }
         }
         // Keep the seat square to the cards and reserve the right-hand side for betting.
         void FrameHands(Camera cam)
@@ -134,6 +140,7 @@ namespace SmokeYourHeartOut
                     if(PlayingRoulette){settlement="Friend’s funds unavailable";RefreshRoulette();}
                     return;
                 }
+                if(resultBadge)resultBadge.gameObject.SetActive(false);
                 if(blackjack)Deal();else SpinWheel();
             }
             if(!usingFriend){Funded(true);return;}
@@ -206,6 +213,9 @@ namespace SmokeYourHeartOut
             var g=GameManager.Instance;
             handLive=false;
             long profit=verdict==2?stake*3L/2:verdict>0?stake:0;
+            roundVerdict=verdict;
+            roundAmount=verdict<0?-stake:profit;
+            pendingHandResult=true;
             if(casinoTable)casinoTable.QueueChips(verdict,(int)profit);
             if(usingFriend)g.Coop.Settle(verdict>=0);
             long returned=profit+(!usingFriend && verdict>=0?stake:0);
