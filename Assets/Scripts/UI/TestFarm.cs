@@ -141,7 +141,7 @@ namespace SmokeYourHeartOut
             Option(5,"Combine   /   Max",()=>Machine(4));
             Option(6,"100 million vibes + 90% smoked",()=>{
                 var d=g.Data;d.vibes=100000000;d.smoked=GameData.Goal*9/10;d.personalSmoked=d.smoked;
-                d.coffeeVisit=(int)GameManager.Visit.Past;Go(-13.42f,-12.16f,198);
+                d.coffeeVisit=(int)GameManager.Visit.Past;Go(48.5f,-15.8f,180);
             });
             Option(7,"Farmhouse roulette",()=>{g.Data.vibes+=10000;Go(-61,-21.85f,180);});
             Option(8,"Silo and fleet upgrades",()=>{g.Data.smoked=Mathf.Max(210000,g.Data.smoked);g.Data.vibes=15000000;Go(-53.12f,-18.2f,180);});

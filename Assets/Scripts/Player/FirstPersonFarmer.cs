@@ -362,7 +362,8 @@ namespace SmokeYourHeartOut
                     if(Input.GetKeyDown(KeyCode.X))HarvestGarage.Take(game,0);
                     if(Input.GetKeyDown(KeyCode.E))truck.RequestCut(!truck.CutterOn);
                     truck.Drive(game,Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"),
-                        _travelHeld>0 || _travelLatch || Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime);
+                        _travelHeld>0 || _travelLatch || Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime,
+                        Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
                 }
                 return;
             }

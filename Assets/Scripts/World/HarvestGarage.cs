@@ -5,13 +5,52 @@ namespace SmokeYourHeartOut
 {
     public sealed class HarvestGarage : MonoBehaviour
     {
-        static readonly Vector3 Centre=new(0,0,-17.2f);
-        public static bool Near(Vector3 p)=>Mathf.Abs(p.x-Centre.x)<5 && Mathf.Abs(p.z-Centre.z)<5.6f && p.y<3;
-        internal static bool Parked(Vector3 p)=>Mathf.Abs(p.x-Centre.x)<2.85f && Mathf.Abs(p.z-Centre.z)<3.6f && p.y<2;
-        internal static Vector3 Pad(int id)=>Centre+Vector3.right*(id==0?0:id==1?-7:8);
-        internal static int Empty(GameData d,int id)
+        internal const float DockZ=-11.5f, BendZ=-17, Radius=7.6f;
+        internal static Vector3 Bend(float angle)=>new(Radius*(1-Mathf.Cos(angle)),0,BendZ-Radius*Mathf.Sin(angle));
+        static readonly Vector3 Centre=new(0,0,DockZ);
+        public static bool Near(Vector3 p)=>Mathf.Abs(p.x)<7.5f && Mathf.Abs(p.z-DockZ)<5.6f && p.y<3;
+        internal static bool Parked(Vector3 p)=>Mathf.Abs(p.x)<5.4f && Mathf.Abs(p.z-DockZ)<3.6f && p.y<2;
+
+        TractorController owner;
+        readonly int[] previousLoad=new int[3];
+        readonly float[] credit=new float[3],rate=new float[3];
+        internal bool Busy=>owner && owner.isActiveAndEnabled;
+        static bool InLoop(Vector3 p)=>p.z<-.5f && p.z>-32 &&
+            (p.z<BendZ?p.x>-8 && p.x<23:Mathf.Abs(p.x)<7.8f || Mathf.Abs(p.x-2*Radius)<7.8f);
+        internal bool Reserved(Vector3 next,Vector3 previous)=>
+            owner && owner.isActiveAndEnabled && InLoop(next) && !InLoop(previous);
+        internal bool Enter(TractorController machine,GameManager g)
         {
-            return d.Tank(id).Transfer(ref d.siloBud,ref d.siloLot,SiloFleet.Capacity(d.silo)-d.Stored);
+            if(owner && owner.isActiveAndEnabled)return owner==machine;
+            if(g.Data.truck>0 && InLoop(g.World.Pickup.transform.position))return false;
+            owner=machine;
+            return true;
+        }
+        internal void Leave(TractorController machine)
+        {
+            if(owner==machine)owner=null;
+        }
+        internal void Unload(GameManager game,int id,float seconds)
+        {
+            var data=game.Data;
+            var tank=data.Tank(id);
+            if(tank.bud<=0){credit[id]=rate[id]=0;return;}
+            int room=SiloFleet.Capacity(data.silo)-data.Stored;
+            if(room<=0)return;
+            if(rate[id]<=0 || tank.bud!=previousLoad[id])
+            {
+                credit[id]=0;
+                previousLoad[id]=tank.bud;
+                rate[id]=tank.bud/Mathf.Lerp(1.5f,6f,(float)tank.bud/tank.Capacity);
+            }
+            credit[id]+=rate[id]*seconds;
+            int allowance=Mathf.FloorToInt(credit[id]);
+            if(allowance<1)return;
+            credit[id]-=allowance;
+            int sent=tank.Transfer(ref data.siloBud,ref data.siloLot,Mathf.Min(room,allowance));
+            previousLoad[id]=tank.bud;
+            if(tank.bud==0)credit[id]=rate[id]=0;
+            if(sent>0)game.Notify();
         }
         internal static void Take(GameManager g,int id)
         {
@@ -24,7 +63,10 @@ namespace SmokeYourHeartOut
         {
             var g=GameManager.Instance;
             if(!g || !g.Started || g.RaidActive || g.Paused || !g.World.Pickup || g.Data.truck<=0)return;
-            if(Parked(g.World.Pickup.transform.position) && Empty(g.Data,0)>0)g.Notify();
+            var pickup=g.World.Pickup;
+            if(Parked(pickup.transform.position) && pickup.Kmh<=1 && (!owner || !owner.isActiveAndEnabled))
+                Unload(g,0,Time.deltaTime);
+            else credit[0]=rate[0]=0;
         }
         Material ink,green,brass;
         Mesh pipeMesh,trimMesh;
@@ -53,39 +95,45 @@ namespace SmokeYourHeartOut
                 r.sharedMaterial=ink;
                 label.characterSize=w/r.localBounds.size.x;
             }
-            Part("Concrete apron",new(.5f,-.105f,0),new(23,.22f,8.3f),dark);
-            for(int i=0;i<3;i++)
-            {
-                float x=Pad(i).x-Centre.x;
-                Part("Grate",new(x,.028f,0),new(4,.035f,2),steel);
-                for(int j=-8;j<=8;j++)Part("Drain",new(x+j*.22f,.05f,0),new(.11f,.02f,1.91f),dark);
-                foreach(int side in new[]{-1,1})Part("Bay marking",new(x+side*2.23f,.015f,0),new(.15f,.028f,7.85f),i==0?brass:cream);
-            }
+            Part("Receiving floor",new(0,-.105f,0),new(14.25f,.22f,8.3f),dark);
+            Part("Grate",new(0,.028f,0),new(5,.035f,2),steel);
+            for(int j=-10;j<=10;j++)Part("Drain",new(j*.22f,.05f,0),new(.11f,.02f,1.91f),dark);
+            foreach(int side in new[]{-1,1})Part("Bay marking",new(side*2.65f,.022f,0),new(.15f,.028f,7.85f),brass);
             foreach(int side in new[]{-1,1})
             {
-                Part("Kick wall",new(side*3.37f,.53f,0),new(.24f,1.3f,8),red,true);
+                Part("Kick wall",new(side*7.1f,.53f,0),new(.24f,1.3f,8),red,true);
                 foreach(int z in new[]{-4,0,4})
                 {
-                    Part("Cedar column",new(3.37f*side,2.3f,z),new(.34f,4.84f,.35f),oak,true);
-                    Part("Iron shoe",new(3.37f*side,.32f,z),new(.39f,.75f,.39f),steel);
-                    Part("Brace",new(2.84f*side,3.94f,z),new(.18f,1.62f,.21f),oak,false,-side*45);
+                    Part("Cedar column",new(7.1f*side,2.55f,z),new(.34f,5.34f,.35f),oak,true);
+                    Part("Iron shoe",new(7.1f*side,.32f,z),new(.39f,.75f,.39f),steel);
+                    Part("Brace",new(6.6f*side,4.53f,z),new(.18f,1.62f,.21f),oak,false,-side*45);
                 }
-                Part("Roof",new(1.9f*side,5.17f,0),new(4.08f,.18f,9.15f),red,true,-side*20);
-                for(int k=-8;k<=8;k++)Part("Standing seam",new(side*1.95f,5.26f,k*.55f),new(4.05f,.05f,.065f),steel,false,-side*20);
-                Part("Crossbeam",new(0,4.57f,4*side),new(7.3f,.32f,.32f),oak,true);
-                Part("Brass frame",new(0,4.78f,4.65f*side),new(7.36f,1.08f,.16f),brass);
-                Part("Enamel sign",new(0,4.78f,4.75f*side),new(7.24f,.96f,.09f),green);
-                Paint("SILO  •  UNLOADING",new(0,4.79f,4.81f*side),6.85f,side>0);
+                Part("Roof",new(3.78f*side,5.83f,0),new(7.81f,.18f,9.15f),red,true,-side*12);
+                for(int k=-8;k<=8;k++)Part("Standing seam",new(side*3.80f,5.92f,k*.55f),new(7.81f,.05f,.065f),steel,false,-side*12);
+                Part("Crossbeam",new(0,5.07f,4*side),new(14.5f,.32f,.32f),oak,true);
+                Part("Brass frame",new(0,5.37f,4.65f*side),new(7.36f,1.08f,.16f),brass);
+                Part("Enamel sign",new(0,5.37f,4.75f*side),new(7.24f,.96f,.09f),green);
+                Paint("SILO  •  UNLOADING",new(0,5.38f,4.81f*side),6.85f,side>0);
                 for(int k=-1;k<=1;k+=2)
-                    Part("Fascia",new(k*1.9f,5.17f,4.59f*side),new(4.1f,.22f,.11f),cream,false,-k*20);
+                    Part("Fascia",new(k*3.78f,5.83f,4.59f*side),new(7.81f,.22f,.11f),cream,false,-k*12);
                 for(int j=0;j<3;j++)
                 for(int k=-1;k<=1;k+=2)
                 {
                     var stripe=Part("Drive in",new(.55f*k,.034f,side*(2.4f+j*1.42f)),new(1.39f,.018f,.24f),brass);
-                    stripe.localRotation=Quaternion.Euler(0,-side*k*32,0);
+                    stripe.localRotation=Quaternion.Euler(0,-k*32,0);
                 }
             }
             ConnectSilo(dark);
+            for(int i=0;i<10;i++)
+            {
+                float a=Mathf.Min(1,(i+.5f)/6)*Mathf.PI;
+                var point=i<6?Bend(a):new Vector3(2*Radius,0,BendZ+2+(i-6)*4);
+                foreach(int k in new[]{-1,1})
+                {
+                    var arrow=Part("Return to field",point-Centre+new Vector3(.42f*k*Mathf.Cos(a),.024f,.42f*k*Mathf.Sin(a)),new(1.07f,.024f,.18f),brass);
+                    arrow.localRotation=Quaternion.Euler(0,-a*Mathf.Rad2Deg-k*32,0);
+                }
+            }
         }
         void ConnectSilo(Material iron)
         {
@@ -116,24 +164,24 @@ namespace SmokeYourHeartOut
             }
             // The feed rises beside the truck lane, follows the west wall and
             // dives below the equipment yard and barn before reaching the bin.
-            Pipe(new(-3.83f,-.6f,-13.9f),new(-3.83f,1.53f,-13.9f),
-                 new(-3.83f,1.53f,-22.85f),new(-6.3f,1.53f,-22.85f),
-                 new(-6.3f,-1.4f,-22.85f),new(-48.48f,-1.4f,-27.35f),
+            Pipe(new(-7.74f,-.6f,-8.2f),new(-7.74f,1.53f,-8.2f),
+                 new(-7.74f,1.53f,-17.15f),new(-10.21f,1.53f,-17.15f),
+                 new(-10.21f,-1.4f,-17.15f),new(-48.48f,-1.4f,-27.35f),
                  new(-48.48f,1.53f,-27.35f),new(-48.48f,1.53f,-24.57f));
-            foreach(float x in new[]{-3.83f,-6.3f,-48.48f})
+            foreach(float x in new[]{-7.74f,-10.21f,-48.48f})
             {
-                float z=x>-4?-13.9f:x<-40?-27.35f:-22.85f;
+                float z=x>-8?-8.2f:x<-40?-27.35f:-17.15f;
                 RoundedPart(run,"Ground sleeve",new(x,.06f,z),new(.86f,.19f,.86f),iron);
                 Joint(new(x,.21f,z),Vector3.up);
                 Joint(new(x,1.16f,z),Vector3.up);
             }
-            foreach(float z in new[]{-14.45f,-17.2f,-20.7f,-22.35f})
+            foreach(float z in new[]{-8.75f,-11.5f,-15f,-16.65f})
             {
-                RoundedPart(run,"Pipe saddle",new(-3.83f,.7f,z),new(.21f,1.4f,.21f),iron);
-                Joint(new(-3.83f,1.53f,z),Vector3.forward);
+                RoundedPart(run,"Pipe saddle",new(-7.74f,.7f,z),new(.21f,1.4f,.21f),iron);
+                Joint(new(-7.74f,1.53f,z),Vector3.forward);
             }
-            foreach(float x in new[]{-4.32f,-5.86f})
-                Joint(new(x,1.53f,-22.85f),Vector3.right);
+            foreach(float x in new[]{-8.23f,-9.77f})
+                Joint(new(x,1.53f,-17.15f),Vector3.right);
             foreach(float z in new[]{-26.92f,-25.05f})Joint(new(-48.48f,1.53f,z),Vector3.forward);
             pipeMesh=tubes.Bake("Green receiving line");
             trimMesh=collars.Bake("Brass collars");

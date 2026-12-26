@@ -59,38 +59,68 @@ namespace SmokeYourHeartOut
         EngineSmoke exhaust;
         int trip;
         Vector3 resume;
-        // Stay in the field until lined up with this machine's own receiving pad.
+        float bendAngle;
+        // Both machines queue outside the yard. Retain the lane through the turn
+        // so a waiting truck or a second header cannot enter from the other end.
         bool Delivery(GameManager g,int id,int level)
         {
             var tank=g.Data.Tank(id);
+            var bay=g.World.Garage;
             if(trip==0)
             {
                 if(tank.bud<tank.Capacity && (!_route.Done || tank.bud==0))return false;
                 trip=1;resume=transform.position;_speed=0;visualVelocity=Vector3.zero;
             }
-            var pad=HarvestGarage.Pad(id);
-            pad.y=resume.y;
-            var lane=new Vector3(pad.x,resume.y,resume.z);
-            if(trip==3)
+            if(trip==2 && !bay.Enter(this,g)){exhaust.SetLoad(false,0);return true;}
+            if(trip==4)
             {
                 exhaust.SetLoad(false,0);
-                if(HarvestGarage.Empty(g.Data,id)>0)g.Notify();
-                if(tank.bud==0)trip=4;
+                bay.Unload(g,id,Time.deltaTime);
+                if(tank.bud==0)trip=5;
                 return true;
             }
-            var dest=trip==1 || trip==4?lane:trip==2?pad:resume;
-            var delta=dest-transform.position;
-            if(delta.sqrMagnitude<.004f)
-            {
-                transform.position=dest;
-                trip=trip==5?0:trip+1;
-                return true;
-            }
-            float speed=Cruise(level);
+            float speed=trip==1 || trip==8?Cruise(level):Mathf.Min(5.5f,Cruise(level));
             float step=speed*Time.deltaTime;
-            transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(-delta),Time.deltaTime*135);
-            transform.position=Vector3.MoveTowards(transform.position,dest,step);
-            foreach(var wheel in _wheels)wheel.Rotate(Vector3.right,step*Mathf.Rad2Deg/wheel.localScale.x,Space.Self);
+            var previous=transform.position;
+            if(trip==6)
+            {
+                bendAngle=Mathf.Min(Mathf.PI,bendAngle+step/HarvestGarage.Radius);
+                var point=HarvestGarage.Bend(bendAngle);
+                point.y=resume.y;
+                transform.SetPositionAndRotation(point,Quaternion.Euler(0,-bendAngle*Mathf.Rad2Deg,0));
+                if(bendAngle>=Mathf.PI)trip=7;
+            }
+            else
+            {
+                var dest=trip switch {
+                    1=>new Vector3(id==1?-12:28,resume.y,16),
+                    2=>new Vector3(0,resume.y,16),
+                    3=>new Vector3(0,resume.y,HarvestGarage.DockZ),
+                    5=>new Vector3(0,resume.y,HarvestGarage.BendZ),
+                    7=>new Vector3(2*HarvestGarage.Radius,resume.y,8),
+                    _=>resume
+                };
+                var delta=dest-previous;
+                if(delta.sqrMagnitude<.004f)
+                {
+                    transform.position=dest;
+                    if(trip==5)bendAngle=0;
+                    if(trip==7)bay.Leave(this);
+                    trip=trip==8?0:trip+1;
+                    return true;
+                }
+                var heading=Quaternion.LookRotation(-delta);
+                transform.rotation=Quaternion.RotateTowards(transform.rotation,heading,Time.deltaTime*135);
+                if(Quaternion.Angle(transform.rotation,heading)>10)return true;
+                transform.position=Vector3.MoveTowards(previous,dest,step);
+            }
+            float distance=Vector3.Distance(previous,transform.position);
+            for(int i=0;i<_wheels.Length;i++)
+            {
+                var wheel=_wheels[i];
+                _spin[i]=Mathf.Repeat(_spin[i]+distance*Mathf.Rad2Deg/wheel.localScale.x,360);
+                wheel.localRotation=Quaternion.Euler(_spin[i],0,0);
+            }
             exhaust.SetLoad(true,speed);
             return true;
         }

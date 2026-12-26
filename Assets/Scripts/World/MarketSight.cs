@@ -83,19 +83,34 @@ namespace SmokeYourHeartOut
                 }
         }
 
+        StrainLot directLot;
+        int directCount;
+        MaterialPropertyBlock flowerInk;
+        void ShadeFlower(Transform item,int grade)
+        {
+            flowerInk??=new MaterialPropertyBlock();
+            flowerInk.SetColor("_StrainInk",StrainLot.Color(grade));
+            item.GetComponent<Renderer>().SetPropertyBlock(flowerInk);
+        }
         void SendThroughSight(bool whole)
         {
             if(!whole)
             {
+                var tint=StrainLot.Color(loadGrade);
+                flowingAmber.SetColor("_StrainInk",tint);
+                deliveryGlass.SetColor("_StrainInk",tint);
                 travel=0;
                 return;
             }
             foreach(var load in shipments)
                 if(load.elapsed<0)
                 {
+                    for(int i=0;i<load.buds.Length;i++)
+                        ShadeFlower(load.buds[i],directCount>0?directLot.At(i*(directCount-1)/2):loadGrade);
                     load.elapsed=0;
-                    return;
+                    break;
                 }
+            directCount=0;
         }
 
         void TickSight(float dt)

@@ -130,7 +130,7 @@ namespace SmokeYourHeartOut
                 UpgradeType.AutoRoller=>RollerTip(next),
                 UpgradeType.Traction=>"Tires shorten braking distances and reduce sliding in turns, especially in drizzle.",
                 UpgradeType.PortablePress=>"Scroll to the press and click, or hold 4. Use E at the farm press.",
-                UpgradeType.Truck=>level==0?"Press G beside your pickup at the barn. M shows where you parked.":$"Toggle E while driving through crops to cut a {OrchardTruck.CutWidth(next)} m strip. Uses crate space.",
+                UpgradeType.Truck=>level==0?"Press G beside your pickup at the barn. M shows where you parked.":$"Toggle E while driving through crops to cut a {OrchardTruck.CutWidth(next)} m strip. Fills the truck tank.",
                 UpgradeType.Lungs=>GameManager.LungBatch(next)>pack?joints:"1   /   Hold right mouse. Each regular joint earns 1 vibe.",
                 UpgradeType.Rolling=>GameManager.RollBatch(next)>pack && pack<=crate?joints:
                     GameManager.RollBatch(next)>crate?storage:"Hold R to roll loose bud into joints.",

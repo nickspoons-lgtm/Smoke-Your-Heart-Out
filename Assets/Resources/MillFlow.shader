@@ -3,6 +3,7 @@ Shader "Farm/Inline resin"
     Properties
     {
         _MainTex ("Resin", 2D) = "white" {}
+        _StrainInk ("Strain",Color)=(0,0,0,0)
         _Length ("Ribbon length",Float) = 1.14
         _Travel ("Distance travelled", Float) = 0
     }
@@ -20,6 +21,7 @@ Shader "Farm/Inline resin"
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
             sampler2D _MainTex;
+            half4 _StrainInk;
             float _Travel,_Length;
             half _FarmNight;
             struct Varyings
@@ -86,6 +88,7 @@ Shader "Farm/Inline resin"
                 float bubble=(1-smoothstep(0,aa,abs(length(p)-size)))*smoothstep(.62,.85,seed);
                 float window=1-smoothstep(.013,.093,abs(r.y-.44+.16*r.x));
                 float glint=pow(saturate(dot(r,normalize(float3(.37,.73,.44)))),42);
+                c=lerp(c,_StrainInk.rgb*(.28+.89*c.r)+c.g*.25,_StrainInk.a*.89);
                 c+=half3(1,.72,.22)*(.35*edge+.38*bubble*saturate(1-2*aa));
                 c+=half3(1,.935,.71)*(.55*window+.84*glint);
                 UNITY_APPLY_FOG(i.fogCoord,c);

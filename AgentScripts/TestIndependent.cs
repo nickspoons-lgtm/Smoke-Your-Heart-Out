@@ -51,7 +51,7 @@ if(d.silo!=0 || d.fleet!=1)throw new System.Exception("Robot");
 UnityEngine.GameObject.Find("Pipeline").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 buy();
 if(d.pipeline!=1 || d.marketOwned || d.silo!=0)throw new System.Exception("Pipeline");
-open(-13.42f,-13.1f,5);tab();buy();
+open(48.5f,-16.5f,5);tab();buy();
 if(d.tractor!=0 || d.combine!=1 || !UnityEngine.GameObject.Find("Harvest combine"))throw new System.Exception("Standalone combine");
 g.HUD.SetShop(false);g.SetPaused(true);
 new {d.harvesting,d.rig,d.traction,d.portablePress,d.fleet,d.pipeline,d.combine,d.tractor}

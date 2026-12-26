@@ -115,6 +115,7 @@ namespace SmokeYourHeartOut
             counterFill=fill;
             Counter();
             EquipmentKiosk(TruckCounter,false);
+            TractorCounter=FarmWorld.FieldService-origin;
             EquipmentKiosk(TractorCounter,true);
             Bake(wood,"Shop floor and shelves",FarmWorld.PbrMat(new Color(.81f,.56f,.34f),"farm_wood",0,.004f,new(2,2)));
             Bake(dark,"Walnut beams",FarmWorld.Mat(new Color(.255f,.109f,.051f),0,Resources.Load<Texture2D>("Textures/Generated/CedarGrain")));
@@ -269,7 +270,7 @@ namespace SmokeYourHeartOut
         }
 
         static readonly Vector3 TruckCounter=new(5.56f,0,10.28f);
-        static readonly Vector3 TractorCounter=new(22.58f,0,7.17f);
+        Vector3 TractorCounter;
         bool AtDesk(Vector3 position,Vector3 counter)
         {
             var offset=transform.InverseTransformPoint(position)-counter;
@@ -491,7 +492,8 @@ namespace SmokeYourHeartOut
             AdvanceRegister(g);
             bool near=(g.Player.transform.position-transform.position).sqrMagnitude<625;
             if(near)counterFill.intensity=.09f+.84f*DayNightWeather.Night;
-            foreach(var lamp in lamps)if(lamp.enabled!=near)lamp.enabled=near;
+            foreach(var lamp in lamps)
+                lamp.enabled=(g.Player.transform.position-lamp.transform.position).sqrMagnitude<625;
         }
         void OnDestroy()
         {

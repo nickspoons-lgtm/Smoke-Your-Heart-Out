@@ -192,7 +192,7 @@ namespace SmokeYourHeartOut
             millFlowers=Keep(new Material(freshFlower));
             for(int i=0;i<flowers.Length;i++)flowers[i]=FarmCraft.Mount(inlinePress,mesh,millFlowers,default);
             BuildChaff();
-            var amber=Keep(AmberFinish.Create(.58f));
+            var amber=millResin=Keep(AmberFinish.Create(.58f));
             var ripple=new FarmCraft();
             ripple.Tube(36,u=>new(Mathf.Cos(u*6.283185f),0,Mathf.Sin(u*6.283185f)),.127f,Vector3.up);
             drainRing=FarmCraft.Mount(inlinePress,Remember(ripple.Bake("Impact ring")),amber,new(.305f,1.121f,.526f));

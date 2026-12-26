@@ -163,6 +163,18 @@ Shader "SmokeYourHeartOut/WorkedSoil"
                     output.Normal=normalize(output.Normal);
                     output.Albedo*=lerp(half3(1,1,1),half3(1.19,1.06,.84),smoothstep(.22,.71,stain));
                 }
+                // Match HarvestGarage.Bend. Wear the same dirt as the rest of the yard.
+                UNITY_BRANCH if (_Earth==3 && ground.x>-5 && ground.x<21 && ground.y>-31)
+                {
+                    float2 q=ground-float2(7.6,-17);
+                    float radius=length(float2(q.x,min(q.y,0)));
+                    float offset=abs(radius-7.6);
+                    float rough=(grain-.5)*.24+(height-.5)*.36;
+                    half wheel=1-smoothstep(.16,.48,abs(offset-1.19)+rough*.45);
+                    half dust=1-smoothstep(2.35,3.78,offset+rough*3);
+                    output.Albedo=lerp(output.Albedo,half3(.55,.325,.153)*(.71+.54*stain),dust*.73);
+                    earth*=1-wheel*.56;
+                }
                 output.Albedo *= earth*lerp(.74,1.09,smoothstep(.26,.66,grain));
                 output.Albedo *= 1-.56*contact;
                 output.Smoothness = .025 + .068*damp + _FarmRain*.35*damp;

@@ -29,7 +29,7 @@ namespace SmokeYourHeartOut
                 float a=2*PI*i/Sides;
                 section[i]=new(Cos(a),Sin(a));
             }
-            var syrup=Keep(AmberFinish.Create(.72f));
+            var syrup=millSyrup=Keep(AmberFinish.Create(.72f));
             syrup.SetFloat("_Molten",1);
             runoff=FarmCraft.Mount(inlinePress,pourSkin,syrup,default);
             catchPool=FarmCraft.Mount(inlinePress,Remember(AmberFinish.Pool()),amber,new(.305f,1.116f,.526f));

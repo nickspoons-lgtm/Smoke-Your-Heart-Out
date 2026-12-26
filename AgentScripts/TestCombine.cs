@@ -4,7 +4,7 @@ if(!SaveSystem.PreviewOnly)throw new System.Exception("Preview only");
 var g=GameManager.Instance;var d=g.Data;
 if(d.tractor!=1 || !g.Paused || g.Player.enabled)throw new System.Exception("Run TestShowroom first");
 d.vibes=289999;
-g.Player.transform.position=new Vector3(-13.42f,.1f,-13.1f);
+g.Player.transform.position=new Vector3(48.5f,.1f,-16.5f);
 g.HUD.SetShop(true);
 System.Action<string> click=label=>GameObject.Find(label).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 click("Accessories");

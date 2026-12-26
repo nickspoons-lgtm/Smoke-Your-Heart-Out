@@ -17,7 +17,7 @@ namespace SmokeYourHeartOut
             finish=new Material(Resources.Load<Shader>("WagonFinish"));
             finish.mainTexture=Resources.Load<Texture2D>("Textures/Generated/BaledStraw");
             finish.SetTexture("_Wood",Resources.Load<Texture2D>("Textures/Generated/CedarGrain"));
-            StartBatch("Twine bound rolls",new(14,0,-20),0);
+            StartBatch("Twine bound rolls",new(23.5f,0,-26),0);
             for(int i=0;i<7;i++)
             {
                 Vector3 c=new(i%4*2.25f,.692f,i/4*2.35f);
@@ -30,7 +30,7 @@ namespace SmokeYourHeartOut
                 body.GetComponent<BoxCollider>().size=new(1.34f,1.39f,1.52f);
             }
             Flush();
-            StartBatch("Tandem hay wagon",new(23.5f,0,-14.3f),86);
+            StartBatch("Tandem hay wagon",new(26.8f,0,-12f),86);
             var box=root.AddComponent<BoxCollider>();
             box.center=Y*1.19f;
             box.size=new(2.92f,2.38f,5.95f);

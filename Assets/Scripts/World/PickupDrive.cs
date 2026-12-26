@@ -225,12 +225,12 @@ namespace SmokeYourHeartOut
             game.HUD.Toast("Move the truck away from obstacles to exit.");
             return false;
         }
-        public void Drive(GameManager game,float gas,float turn,bool brake,float mouse,float delta)
+        public void Drive(GameManager game,float gas,float turn,bool brake,float mouse,float delta,bool boost=false)
         {
             if(!Driving || game.Paused || game.RaidActive)return;
             int level=game.Data.truck;
             float top=TopSpeed(level)/3.6f;
-            float target=brake?0:gas*(gas<0?top*.46f:top);
+            float target=brake?0:gas*top*(gas<0?.46f:boost?1f:.62f);
             float grip=Grip(game.Data.traction,Shader.GetGlobalFloat("_FarmRain"));
             float acceleration=brake?31*grip:gas*speed<0?20*grip:gas==0?5:Min(12*grip,4.6f+Min(level,4)*1.7f);
             speed=MoveTowards(speed,target,acceleration*delta);
@@ -251,7 +251,7 @@ namespace SmokeYourHeartOut
                 float yaw=step*Tan(angle*Deg2Rad)/3.365f*Rad2Deg;
                 var next=heading*Quaternion.Euler(0,yaw,0);
                 var point=pos+lag*(heading*Vector3.right+next*Vector3.right)*(.5f*step);
-                if(Blocked(point,next)){slip=speed=0;break;}
+                if(Blocked(point,next) || game.World.Garage.Reserved(point,pos)){slip=speed=0;break;}
                 pos=point; heading=next;
                 Work(game,pos,heading,step);
                 roll=Repeat(roll-step/.49f*Rad2Deg,360);

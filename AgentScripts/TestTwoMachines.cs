@@ -5,7 +5,7 @@ if(!SaveSystem.PreviewOnly)throw new System.Exception("Preview only");
 var g=GameManager.Instance;
 var d=g.Data;
 if(!g.Paused || g.Player.enabled || d.tractor!=0 || d.combine!=0)throw new System.Exception("Fresh preview only");
-g.Player.transform.SetPositionAndRotation(new Vector3(-13.42f,.1f,-13.1f),Quaternion.Euler(0,180,0));
+g.Player.transform.SetPositionAndRotation(new Vector3(48.5f,.1f,-16.5f),Quaternion.Euler(0,180,0));
 g.Player.View.localRotation=Quaternion.identity;
 d.vibes=209999;g.HUD.SetShop(true);
 g.BuyUpgrade(UpgradeType.Tractor);

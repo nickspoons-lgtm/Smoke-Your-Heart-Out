@@ -6,11 +6,14 @@ var blocked=pickup.GetType().GetMethod("Blocked",f);
 Physics.SyncTransforms();
 for(float z=-4;z>=-26;z-=.5f)
     Check(!(bool)blocked.Invoke(pickup,new object[]{new Vector3(0,0,z),Quaternion.Euler(0,90,0)}),"Lane blocked at "+z);
-pickup.transform.position=new Vector3(0,0,-17.2f);
+pickup.transform.position=new Vector3(0,0,-11.5f);
 var tank=d.Tank(0);tank.bud=11;tank.lot=new StrainLot{red=4,violet=3};
 g.SetPaused(false);
 var depot=g.World.GetComponent<HarvestGarage>();
-typeof(HarvestGarage).GetMethod("Update",f).Invoke(depot,null);
+var unload=typeof(HarvestGarage).GetMethod("Unload",f);
+unload.Invoke(depot,new object[]{g,0,.05f});
+Check(tank.bud==11,"No instant unload");
+unload.Invoke(depot,new object[]{g,0,.5f});
 Check(d.siloBud==120 && tank.bud==9 && d.siloLot.violet==2,"Auto unload");
 typeof(HarvestGarage).GetMethod("Take",(System.Reflection.BindingFlags)40).Invoke(null,new object[]{g,0});
 Check(d.bud==3 && d.bagLot.violet==1 && d.bagLot.red==2 && tank.bud==6,"Manual collection");
@@ -23,8 +26,8 @@ void Click(string name)
 }
 for(int i=0;i<3;i++)
 {
-    var local=i==0?new Vector3(5.56f,0,11.8f):new Vector3(22.58f,0,8.6f);
-    p.transform.position=g.World.Shop.transform.TransformPoint(local);
+    p.transform.position=i==0?g.World.Shop.transform.TransformPoint(new Vector3(5.56f,0,11.8f)):
+        new Vector3(48.5f,0,-16.5f);
     Check(g.DisplaySide==(i==0?4:5),"Desk "+g.DisplaySide);
     g.HUD.SetShop(true);
     Click(i==2?"Delivery":"Pipeline");

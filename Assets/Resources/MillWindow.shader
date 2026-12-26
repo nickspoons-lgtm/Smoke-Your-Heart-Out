@@ -1,6 +1,7 @@
 Shader "Farm/Delivery window"
 {
-    Properties { _Front ("Resin front",Float) = -1 }
+    Properties { _StrainInk ("Strain", Color)=(0,0,0,0)
+        _Front ("Resin front",Float) = -1 }
     SubShader
     {
         Tags { "Queue"="Transparent-5" "RenderType"="Transparent" }
@@ -13,6 +14,7 @@ Shader "Farm/Delivery window"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            half4 _StrainInk;
             float _FarmNight, _Front;
             struct V { float4 pos:SV_POSITION; float3 world:TEXCOORD0; float3 p:TEXCOORD1; };
             V vert(appdata_base v)
@@ -67,6 +69,7 @@ Shader "Farm/Delivery window"
                     float rim=1-smoothstep(.0008,aa+.002,abs(y-meniscus));
                     float film=wet*(.25*trail+.64*bead+.31*rim);
                     float3 honey=lerp(float3(1,.48,.065),float3(1,.9,.47),saturate(rim+bead*max(0,p.y*9)));
+                    honey=lerp(honey,_StrainInk.rgb+.28*saturate(rim+bead),_StrainInk.a*.92);
                     tint=lerp(tint,honey,saturate(.88*glow+film*2.2));
                     opacity+=.13*glow+film;
                 }

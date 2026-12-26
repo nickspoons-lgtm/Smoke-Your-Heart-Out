@@ -417,6 +417,7 @@ namespace SmokeYourHeartOut
             }
         }
 
+        internal HarvestGarage Garage {get;private set;}
         public BarnStore Shop { get; private set; }
         public BarnPress PressTable { get; private set; }
         public Vector3 SupplyDoor { get; private set; } = new(-34,0,-1);
@@ -459,6 +460,7 @@ namespace SmokeYourHeartOut
             return true;
         }
 
+        internal static readonly Vector3 FieldService=new(48.5f,0,-18);
         void MachineryDisplay()
         {
             // Coachwork only. No harvest controller, inventory or exhaust on showroom units.
@@ -466,34 +468,12 @@ namespace SmokeYourHeartOut
             {
                 var body=new GameObject(i==0?"Tractor display":"Combine display").transform;
                 body.SetParent(transform,false);
-                body.localPosition=new(i==0?43:54,.02f,-23);
+                body.localPosition=FieldService+new Vector3(i==0?-5.5f:5.5f,.02f,-5);
                 body.localRotation=Quaternion.Euler(0,i==0?22:-22,0);
                 if(i==0)TractorCoachwork.Fit(body,_tractorPaint);
                 else TractorCoachwork.FitCombine(body,1,out _);
                 AddCombinedBoxCollider(body.gameObject);
             }
-            var sign=new GameObject("Machinery dealer sign").transform;
-            sign.SetParent(transform,false);
-            sign.localPosition=new(48,0,-18);
-            sign.localRotation=Quaternion.Euler(0,180,0);
-            for(int side=-1;side<=1;side+=2)
-                Block(sign,"Cedar post",new(side*1.54f,.94f,0),new(.155f,1.88f,.155f),_wood);
-            Block(sign,"Machinery board",new(0,1.43f,-.11f),new(3.85f,1.18f,.14f),_wood);
-            Block(sign,"Rain cap",new(0,2.04f,-.11f),new(4,.095f,.28f),_wood);
-            var font=Resources.Load<Font>("Fonts/Rye-Regular");
-            void Paint(string line,float y,float width,Color color)
-            {
-                var text=new GameObject(line).AddComponent<TextMesh>();
-                text.transform.SetParent(sign,false);
-                text.transform.localPosition=new(0,y,-.188f);
-                text.font=font;text.fontSize=96;text.anchor=TextAnchor.MiddleCenter;
-                text.text=line;text.color=color;
-                var letters=text.GetComponent<MeshRenderer>();
-                letters.sharedMaterial=font.material;
-                text.characterSize=width/letters.localBounds.size.x;
-            }
-            Paint("BUY BOTH AT",1.69f,1.45f,Palette.Sun);
-            Paint("TRACTOR FIELD SERVICE",1.29f,3.49f,Palette.Cream);
         }
 
         Transform windRotor;
@@ -528,7 +508,7 @@ namespace SmokeYourHeartOut
                 var mast=turbine.AddComponent<CapsuleCollider>();
                 mast.height=15; mast.center=Vector3.up*7.5f; mast.radius=.58f;
             }
-            PlaceModel("Scarecrow", "Detailed Field Scarecrow", new Vector3(12f, 0f, -1.92f), Vector3.one * 1.08f, -24f, true);
+            PlaceModel("Scarecrow", "Detailed Field Scarecrow", new Vector3(25f, 0f, -3.2f), Vector3.one * 1.08f, -24f, true);
             PlaceModel("RoundBaler", "Detailed Round Baler", new Vector3(37f, 0f, -15f), Vector3.one, 48f, true);
             gameObject.AddComponent<BaleWagon>().Build();
             return true;
@@ -541,7 +521,7 @@ namespace SmokeYourHeartOut
             const float segment = 4f;
             for (int i = -16; i <= 16; i++)
                 if (Mathf.Abs(i)>2 && (i < -11 || i > -7)) PlaceModel("FieldFence", "Detailed Front Fence " + i, new Vector3(i * segment, 0f, -33f), Vector3.one, 0f, true);
-            // Leave the three receiving lanes open. Keep the road boundary behind them.
+            // Keep the road boundary behind the unloading loop.
             for(int i=-2;i<=2;i++)
                 PlaceModel("FieldFence","Back pasture rail "+i,new(i*segment,0,-33f),Vector3.one,0,true);
             for (int i = 0; i < 6; i++)
@@ -593,7 +573,8 @@ namespace SmokeYourHeartOut
         private void BuildHorizon()
         {
             gameObject.AddComponent<FarmWindbreak>().Plant();
-            gameObject.AddComponent<HarvestGarage>().Build(_wood,_barn,_metal,_cream,_rubber);
+            Garage=gameObject.AddComponent<HarvestGarage>();
+            Garage.Build(_wood,_barn,_metal,_cream,_rubber);
         }
 
         private void DressEntrance(GameObject sign)
@@ -637,7 +618,7 @@ namespace SmokeYourHeartOut
             for(int i=0;i<=40;i++)
             {
                 float t=i/40f;
-                Vector3 p=new(Mathf.Lerp(-4,4,t),3.93f-1.8f*t*(1-t),-12.45f);
+                Vector3 p=new(Mathf.Lerp(-7,7,t),5.21f-1.8f*t*(1-t),-6.45f);
                 wire.SetPosition(i,p);
                 if(i%4!=2) continue;
                 DecorativePrimitive(transform,PrimitiveType.Cylinder,"Garden socket",p-Vector3.up*.05f,new(.065f,.065f,.065f),_rubber);
@@ -646,12 +627,12 @@ namespace SmokeYourHeartOut
             for(int s=-1;s<=1;s+=2)
             {
                 var pole=gameObject.AddComponent<BoxCollider>();
-                pole.center=new(s*4,1.99f,-12.45f);
-                pole.size=new(.15f,3.98f,.15f);
-                DecorativePrimitive(transform,PrimitiveType.Cylinder,"Gate light pole",new(s*4,1.99f,-12.45f),new(.15f,1.99f,.15f),_wood);
+                pole.center=new(s*7,2.63f,-6.45f);
+                pole.size=new(.15f,5.26f,.15f);
+                DecorativePrimitive(transform,PrimitiveType.Cylinder,"Gate light pole",new(s*7,2.63f,-6.45f),new(.15f,2.63f,.15f),_wood);
                 var lamp = new GameObject("Gate amber").AddComponent<Light>();
                 lamp.transform.SetParent(transform,false);
-                lamp.transform.localPosition=new(s*2.8f,2.9f,-12.6f);
+                lamp.transform.localPosition=new(s*4.9f,4.1f,-6.45f);
                 lamp.color=new Color(1,.58f,.2f);
                 lamp.range=5.2f; lamp.intensity=1.3f; lamp.renderMode=LightRenderMode.ForceVertex;
             }

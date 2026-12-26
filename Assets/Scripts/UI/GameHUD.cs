@@ -50,6 +50,33 @@ namespace SmokeYourHeartOut
         FieldIllustration _rollerShade,_hopperMeter;
         FieldIllustration benchCycle,benchIcon;
         Image pressKeyBacking;
+        GameObject tankGauge;
+        Text tankCaption,tankPercent;
+        Image tankFill;
+
+        void BuildTankGauge(Transform hud)
+        {
+            tankGauge=CreatePanel("Truck tank",hud,Ochre,new(.341f,.041f),new(.659f,.15f),default,default);
+            var face=CreatePanel("Tank dial",tankGauge.transform,Pine,new(.006f,.031f),new(.994f,.969f),default,default).transform;
+            tankCaption=FieldText(face,"Tank contents",28,Palette.Cream,.036f,.405f,.807f,.948f);
+            tankPercent=FieldText(face,"Tank percent",30,Palette.Gold,.81f,.405f,.963f,.948f,TextAnchor.MiddleRight);
+            var track=CreateImage("Tank track",face,Palette.Ink,new(.037f,.15f),new(.963f,.384f),default,default).transform;
+            tankFill=CreateImage("Tank fill",track,Palette.LeafLight,Vector2.zero,Vector2.one,default,default);
+            for(int i=1;i<10;i++)
+                CreateImage("Graduation",track,Pine,new(i*.1f-.002f,0),new(i*.1f+.002f,1),default,default);
+            tankGauge.SetActive(false);
+        }
+
+        void RefreshTank(MachineTank tank)
+        {
+            float fraction=Mathf.Clamp01((float)tank.bud/tank.Capacity);
+            bool full=tank.bud>=tank.Capacity;
+            tankCaption.text=$"Truck tank    {tank.bud:N0} / {tank.Capacity:N0} bud";
+            tankPercent.text=full?"FULL":$"{(long)tank.bud*100/tank.Capacity}%";
+            tankFill.rectTransform.anchorMax=new(fraction,1);
+            tankFill.color=full?Palette.Gold:Palette.LeafLight;
+        }
+
         private Text _supplyLabel, _driveHint, _moveKeys, _workKeys;
         FieldIllustration beltBacking;
         readonly RectTransform[] slots=new RectTransform[4];
@@ -413,6 +440,7 @@ namespace SmokeYourHeartOut
                 new(.426f,.242f),new(.574f,.325f),default,default);
             pressKeyBacking.raycastTarget=false;
             pressKeyBacking.gameObject.SetActive(false);
+            BuildTankGauge(hud);
             _driveHint=FieldText(hud,"Pickup controls",31,Palette.Gold,.168f,.175f,.832f,.233f,TextAnchor.MiddleCenter);
             var promptOutline=_driveHint.GetComponent<Outline>();
             promptOutline.effectColor=Palette.Ink;
@@ -486,6 +514,8 @@ namespace SmokeYourHeartOut
                 game.Player.PackCooldown>0?$"Jetpack   Recharge   {game.Player.PackCooldown:0.0}s":game.Data.jetpack==1?"Space x2   Double jump":$"Hold Space   Boost   {game.Player.Fuel:0.0}s";
             FitBelt(game.Data);
             _belt.SetActive(!driving);
+            tankGauge.SetActive(driving);
+            if(driving)RefreshTank(game.Data.Tank(0));
             _reticle.SetActive(!driving);
             bool needsRig=game.Data.RigTier==0 && game.Data.concentrate>0;
             _pressedStock.gameObject.SetActive(needsRig);
@@ -498,13 +528,17 @@ namespace SmokeYourHeartOut
             {
                 string hint=!truck.CutterOn?"Off":game.Data.Tank(0).bud>=game.Data.Tank(0).Capacity?"Tank full":
                     !truck.InRows?"On / Enter field":truck.Cutting?"Cutting":"On";
-                var tank=game.Data.Tank(0);
-                cutter=$"   E   {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}    Tank {tank.bud:N0}/{tank.Capacity:N0}";
+                cutter=$"   E   Cutter   {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}";
             }
-            _driveHint.text=driving ? $"{truck.Kmh} km/h     Space Brake    G Exit    X Take bud{cutter}" :
+            _driveHint.text=driving ? $"{truck.Kmh} km/h    Shift Boost    Space Brake    G Exit    X Take bud{cutter}" :
                 truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive your truck":"Buy at the tire stand by the barn") : game.Coop && game.Coop.NearPartnerTruck(game.Player.transform.position)?"Partner’s truck":"";
             if(driving && HarvestGarage.Parked(truck.transform.position))
-                _driveHint.text=game.Data.Tank(0).bud>0?"Silo full   /   X Take bud    G Exit":"Truck tank empty    /    G Exit";
+                _driveHint.text=game.Data.Tank(0).bud==0?"Tank empty   /   Follow arrows to field    G Exit":
+                    truck.Kmh>1?"Space   Stop to unload":game.Data.Stored>=SiloFleet.Capacity(game.Data.silo)?
+                    "Silo full   /   X Take bud    G Exit":"Unloading into silo    /    G Exit";
+            if(driving && game.World.Garage.Busy && Mathf.Abs(truck.transform.position.x)<9 &&
+                truck.transform.position.z>=-.5f && truck.transform.position.z<9)
+                _driveHint.text="Silo lane in use    /    Wait for the machine to return";
             bool atBarn=game.AtBarn;
             bool inShop=!driving && game.InsideShop;
             string shopAction=inShop ? game.World.Shop.DisplayInReach(game.Player.View) switch
@@ -565,7 +599,7 @@ namespace SmokeYourHeartOut
             if(!driving && TestWorkshop.AtMirror(game.Player.transform.position))_driveHint.text="F    Change outfit";
             if(!driving && truck && d.truck>0 && truck.Near(game.Player.transform.position) && d.Tank(0).bud>0)
                 _driveHint.text=$"G   Drive     E   Take bud    /    {d.Tank(0).bud:N0} in tank";
-            if(!driving && HarvestGarage.Near(game.Player.transform.position))_driveHint.text="Drive through the center lane to unload into the silo";
+            if(!driving && HarvestGarage.Near(game.Player.transform.position))_driveHint.text="Stop on the grate to unload into the silo";
             if(!driving && game.Player.LadderHint!="")_driveHint.text=game.Player.LadderHint;
             if(game.Testing && _driveHint.text=="")_driveHint.text="F8    Test farm    /    Changes temporary";
             bool pressKeys=!driving && station==3 && _driveHint.text.StartsWith("E    Press");

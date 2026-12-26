@@ -202,7 +202,7 @@ namespace SmokeYourHeartOut
             bypass.gameObject.SetActive(d.pipeline==1);
             if((!d.marketOwned || d.pipeline<2) && pressMotion>0)
             {
-                queuedDabs=queuedBud=passingBud=false;
+                queuedDabs=queuedBud=0;passingBud=false;
                 leadLeft=pressMotion=0;
                 FeedIntake();
                 AnimatePress(1);
@@ -229,13 +229,31 @@ namespace SmokeYourHeartOut
 
         // Coalesce new shipments while a load crosses the glass. Only show products
         // actually sent. Give the opposite route first turn when both are waiting.
-        bool passingBud,queuedBud,queuedDabs;
+        bool passingBud;
+        int queuedBud,queuedDabs,loadGrade;
+        Material millResin,millSyrup;
+        // The animation can lag the inventory clock. Keep a sample of each
+        // strain that actually shipped, independently for both products.
+        static int Grades(StrainLot lot,int count)
+        {
+            int mask=0;
+            for(int grade=0;grade<=3;grade++)if(lot.Count(grade,count)>0)mask|=1<<grade;
+            return mask;
+        }
         void NextLoad()
         {
-            if(!queuedBud && !queuedDabs)return;
-            passingBud=queuedBud && (!queuedDabs || !passingBud);
-            if(passingBud)queuedBud=false;
-            else queuedDabs=false;
+            if((queuedBud|queuedDabs)==0)return;
+            passingBud=queuedBud!=0 && (queuedDabs==0 || !passingBud);
+            int mask=passingBud?queuedBud:queuedDabs;
+            loadGrade=3;
+            while((mask & (1<<loadGrade))==0)loadGrade--;
+            if(passingBud)queuedBud&=~(1<<loadGrade);
+            else queuedDabs&=~(1<<loadGrade);
+            var tint=StrainLot.Color(loadGrade);
+            millFlowers.SetColor("_StrainInk",tint);
+            millResin.SetColor("_StrainInk",tint);
+            millSyrup.SetColor("_StrainInk",tint);
+            foreach(var item in incoming)ShadeFlower(item,loadGrade);
             pressMotion=1;
             leadLeft=Lead;
         }
@@ -382,15 +400,22 @@ namespace SmokeYourHeartOut
             // Shipped harvest is consumed once. Legacy exchange credit remains collectible.
             d.siloBud-=sent;
             int pressed=d.pipeline==2?Mathf.Clamp((sent+d.marketStock-d.marketDabs+1)/2,0,sent):0;
-            d.shopDabs.Add(d.siloLot.Take(pressed));
-            d.shopBud.Add(d.siloLot.Take(sent-pressed));
+            var resin=d.siloLot.Take(pressed);
+            var whole=d.siloLot.Take(sent-pressed);
+            d.shopDabs.Add(resin);
+            d.shopBud.Add(whole);
             d.marketStock+=sent-pressed;
             d.marketDabs+=pressed;
-            if(d.pipeline==1)SendThroughSight(true);
+            if(!pipeLine)BuildPipe();
+            if(d.pipeline==1)
+            {
+                directLot=whole;directCount=sent;
+                SendThroughSight(true);
+            }
             if(d.pipeline==2)
             {
-                queuedBud|=sent>pressed;
-                queuedDabs|=pressed>0;
+                queuedBud|=Grades(whole,sent-pressed);
+                queuedDabs|=Grades(resin,pressed);
                 if(pressMotion<=0)NextLoad();
             }
         }
