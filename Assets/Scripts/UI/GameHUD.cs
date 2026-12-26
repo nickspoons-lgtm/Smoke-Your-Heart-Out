@@ -54,8 +54,70 @@ namespace SmokeYourHeartOut
         Text tankCaption,tankPercent;
         Image tankFill;
 
+        RectTransform driveCard;
+        Text speedLabel, cutterLabel, cutterKey, laneLabel;
+
+        void BuildDriveCard(Transform hud)
+        {
+            Vector2 origin=new(.022f,.13f);
+            driveCard=(RectTransform)CreatePanel("Truck controls",hud,Ochre,origin,origin,default,new(224,230)).transform;
+            driveCard.pivot=Vector2.zero;
+            driveCard.anchoredPosition=Vector2.zero;
+            var face=CreatePanel("Dash",driveCard,Pine,Vector2.zero,Vector2.one,new(3,3),new(-3,-3)).transform;
+            Text Line(string title,int top,int height,int left,int right,Color color,int size=22)
+            {
+                var t=FieldText(face,title,size,color,0,1,0,1);
+                t.rectTransform.offsetMin=new(left,-top-height);
+                t.rectTransform.offsetMax=new(right,-top);
+                t.text=title;
+                return t;
+            }
+            speedLabel=Line("Speed",4,34,15,205,Palette.Cream,26);
+            CreateImage("Rule",face,Ochre,Vector2.up,Vector2.up,new(14,-41),new(204,-39));
+            void Key(string key,string action,int top)
+            {
+                Line(key,top,30,15,83,Palette.Gold);
+                Line(action,top,30,90,207,Palette.Cream);
+            }
+            Key("Shift","Boost",45);
+            Key("Space","Brake",75);
+            Key("G","Exit",105);
+            Key("X","Take bud",135);
+            cutterKey=Line("E",165,30,15,83,Palette.Gold);
+            cutterLabel=Line("Cutter",165,30,90,207,Palette.Cream);
+            laneLabel=Line("Lane",195,29,15,205,Palette.Gold,20);
+            driveCard.gameObject.SetActive(false);
+        }
+
+        void RefreshDriveCard(GameManager game,OrchardTruck truck)
+        {
+            var d=game.Data;
+            speedLabel.text=$"{truck.Kmh} km/h";
+            bool cutter=d.truck>=2;
+            cutterKey.gameObject.SetActive(cutter);
+            cutterLabel.gameObject.SetActive(cutter);
+            string note="";
+            if(cutter)
+            {
+                cutterLabel.text=$"Cutter {OrchardTruck.CutWidth(d.truck)} m";
+                note=!truck.CutterOn?"Cutter off":d.Tank(0).bud>=d.Tank(0).Capacity?"Tank full":
+                    !truck.InRows?"On • Enter field":truck.Cutting?"Cutting":"Cutter on";
+            }
+            var pos=truck.transform.position;
+            if(HarvestGarage.Parked(pos))
+                note=d.Tank(0).bud==0?"Empty • Follow arrows":truck.Kmh>1?"Brake to unload":
+                    d.Stored>=SiloFleet.Capacity(d.silo)?"Silo full":"Unloading into silo";
+            else if(game.World.Garage.Busy && Mathf.Abs(pos.x)<9 && pos.z>=-.5f && pos.z<9)
+                note="Lane busy • Wait";
+            int y=cutter?195:165;
+            laneLabel.text=note;
+            laneLabel.rectTransform.anchoredPosition=new(110,-y-14.5f);
+            driveCard.sizeDelta=new(224,y+14+(note.Length>0?29:0));
+        }
+
         void BuildTankGauge(Transform hud)
         {
+            BuildDriveCard(hud);
             tankGauge=CreatePanel("Truck tank",hud,Ochre,new(.341f,.041f),new(.659f,.15f),default,default);
             var face=CreatePanel("Tank dial",tankGauge.transform,Pine,new(.006f,.031f),new(.994f,.969f),default,default).transform;
             tankCaption=FieldText(face,"Tank contents",28,Palette.Cream,.036f,.405f,.807f,.948f);
@@ -523,22 +585,10 @@ namespace SmokeYourHeartOut
             if(needsRig)_pressedStock.text=$"Pressed dabs   {game.Data.concentrate:N0}";
             _workKeys.gameObject.SetActive(!driving && !needsRig && !game.AtPress);
             _moveKeys.gameObject.SetActive(!driving);
-            string cutter="";
-            if(driving && game.Data.truck>=2)
-            {
-                string hint=!truck.CutterOn?"Off":game.Data.Tank(0).bud>=game.Data.Tank(0).Capacity?"Tank full":
-                    !truck.InRows?"On / Enter field":truck.Cutting?"Cutting":"On";
-                cutter=$"   E   Cutter   {OrchardTruck.CutWidth(game.Data.truck)} m   {hint}";
-            }
-            _driveHint.text=driving ? $"{truck.Kmh} km/h    Shift Boost    Space Brake    G Exit    X Take bud{cutter}" :
+            driveCard.gameObject.SetActive(driving);
+            if(driving)RefreshDriveCard(game,truck);
+            _driveHint.text=driving ? "" :
                 truck && truck.Near(game.Player.transform.position) ? (game.Data.truck>0?"G    Drive your truck":"Buy at the tire stand by the barn") : game.Coop && game.Coop.NearPartnerTruck(game.Player.transform.position)?"Partner’s truck":"";
-            if(driving && HarvestGarage.Parked(truck.transform.position))
-                _driveHint.text=game.Data.Tank(0).bud==0?"Tank empty   /   Follow arrows to field    G Exit":
-                    truck.Kmh>1?"Space   Stop to unload":game.Data.Stored>=SiloFleet.Capacity(game.Data.silo)?
-                    "Silo full   /   X Take bud    G Exit":"Unloading into silo    /    G Exit";
-            if(driving && game.World.Garage.Busy && Mathf.Abs(truck.transform.position.x)<9 &&
-                truck.transform.position.z>=-.5f && truck.transform.position.z<9)
-                _driveHint.text="Silo lane in use    /    Wait for the machine to return";
             bool atBarn=game.AtBarn;
             bool inShop=!driving && game.InsideShop;
             string shopAction=inShop ? game.World.Shop.DisplayInReach(game.Player.View) switch
@@ -601,7 +651,7 @@ namespace SmokeYourHeartOut
                 _driveHint.text=$"G   Drive     E   Take bud    /    {d.Tank(0).bud:N0} in tank";
             if(!driving && HarvestGarage.Near(game.Player.transform.position))_driveHint.text="Stop on the grate to unload into the silo";
             if(!driving && game.Player.LadderHint!="")_driveHint.text=game.Player.LadderHint;
-            if(game.Testing && _driveHint.text=="")_driveHint.text="F8    Test farm    /    Changes temporary";
+            if(!driving && game.Testing && _driveHint.text=="")_driveHint.text="F8    Test farm    /    Changes temporary";
             bool pressKeys=!driving && station==3 && _driveHint.text.StartsWith("E    Press");
             if(pressKeyBacking.gameObject.activeSelf!=pressKeys)
             {
