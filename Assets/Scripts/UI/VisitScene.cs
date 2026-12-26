@@ -68,7 +68,7 @@ namespace SmokeYourHeartOut
             set.Cast();
             var bars=CreateImage("Letterbox",_canvas.transform,Color.black,Vector2.zero,new(1,.067f),default,default);
             var top=CreateImage("Letterbox",_canvas.transform,Color.black,new(0,.933f),Vector2.one,default,default);
-            CreateText("Skip",bars.transform,"Space    Skip",23,Palette.Cream,TextAnchor.MiddleRight,FontStyle.Normal,new(.6f,0),new(.96f,1));
+            CreateText("Skip",bars.transform,FarmInput.Pad?"A    Skip":"Space    Skip",23,Palette.Cream,TextAnchor.MiddleRight,FontStyle.Normal,new(.6f,0),new(.96f,1));
             var key=new GameObject("Porch bounce").AddComponent<Light>();
             key.transform.SetParent(set.transform,false);key.transform.localPosition=new(.12f,2.8f,2);
             key.color=new(1,.79f,.55f);key.range=5;key.intensity=1.28f;
@@ -77,7 +77,7 @@ namespace SmokeYourHeartOut
             {
                 for(float t=0;t<6.65f && !g.RaidActive;t+=Time.unscaledDeltaTime)
                 {
-                    if(t>.22f && Input.GetKeyDown(KeyCode.Space))break;
+                    if(t>.22f && FarmInput.DownKey(KeyCode.Space))break;
                     float u=Mathf.SmoothStep(0,1,t/3);
                     float push=pass?0:Mathf.SmoothStep(0,1,(t-3.33f)/.53f);
                     var center=set.transform.position;

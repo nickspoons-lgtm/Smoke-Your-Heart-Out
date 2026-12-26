@@ -108,7 +108,7 @@ namespace SmokeYourHeartOut
             while(t<13.6f)
             {
                 t+=Time.deltaTime;
-                if(Input.GetKeyDown(KeyCode.Space))t=13.6f;
+                if(FarmInput.DownKey(KeyCode.Space))t=13.6f;
                 float phase=.5f+.5f*Mathf.Sin(t*10);
                 SetSirenLights(lead,phase);SetSirenLights(backup,1-phase);
                 near.root.position=new(5.89f-1.19f*Ease(0,.86f),0,-3.72f);

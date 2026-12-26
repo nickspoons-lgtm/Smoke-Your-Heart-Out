@@ -94,8 +94,8 @@ namespace SmokeYourHeartOut
         bool TickWardrobe()
         {
             if(!wardrobe || !wardrobe.activeSelf)return false;
-            if(Input.GetKeyDown(KeyCode.Escape))EndWardrobe(false);
-            else if(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))EndWardrobe(true);
+            if(FarmInput.DownKey(KeyCode.Escape))EndWardrobe(false);
+            else if(FarmInput.DownKey(KeyCode.Return) || FarmInput.DownKey(KeyCode.KeypadEnter))EndWardrobe(true);
             else if(((draft>>9)&7)==2 && Time.unscaledTime>=renderAt)
             {
                 model.SpinPropeller(Mathf.Min(.08f,Time.unscaledTime-renderAt+.033f));

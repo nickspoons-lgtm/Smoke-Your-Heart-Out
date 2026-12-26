@@ -14,8 +14,41 @@ namespace SmokeYourHeartOut
             _radioControls.SetActive(!show);
         }
 
+        GameObject padReference;
+
+        void BuildPadReference()
+        {
+            padReference=CreateRoot("Controller guide");
+            padReference.transform.SetParent(_pauseRoot.transform,false);
+            void Card(float x,string heading,string[] rows)
+            {
+                var rim=CreatePanel(heading,padReference.transform,Ochre,new(x,.205f),new(x+.205f,.795f),default,default);
+                var face=CreatePanel("Key list",rim.transform,Pine,Vector2.zero,Vector2.one,new(3,3),new(-3,-3)).transform;
+                FieldText(face,"Heading",34,Palette.Cream,.04f,.863f,.96f,.99f,TextAnchor.MiddleCenter).text=heading;
+                CreateImage("Line",face,Ochre,new(.07f,.862f),new(.93f,.866f),default,default);
+                for(int i=0;i<rows.Length;i+=2)
+                {
+                    float y=.847f-.034f*i;
+                    FieldText(face,"Button",23,Palette.Gold,.061f,y-.063f,.399f,y).text=rows[i];
+                    FieldText(face,"Action",23,Palette.Cream,.41f,y-.063f,.94f,y).text=rows[i+1];
+                }
+            }
+            Card(.023f,"On foot",new[]{
+                "Left stick","Walk","Right stick","Look","LS click","Hold to run","A","Jump / jetpack",
+                "RT","Cut / press","LT","Use tool","LB / RB","Change tool","X","Roll joint",
+                "Y","Interact","B","Enter truck","View","Toggle map","RS click","Hold to travel"});
+            Card(.772f,"Truck & gear",new[]{
+                "RT / LT","Drive / reverse","Left stick","Steer","Right stick","Look around","LS click","Hold to boost",
+                "A","Brake","B","Exit","Y","Toggle cutter","X","Take bud",
+                "Up","Tobacco","Down","Toggle roller","LS + Down","Bud reserve","Right / Left","Load / collect"});
+            FieldText(padReference.transform,"Menu controls",25,Palette.Cream,.05f,.037f,.95f,.112f,TextAnchor.MiddleCenter).text=
+                "Left stick   Cursor       D-pad   Fine aim       A   Select / drag       B   Back       Menu   Resume";
+            padReference.SetActive(false);
+        }
+
         void TuneRadio()
         {
+            padReference.SetActive(FarmInput.Pad);
             if (!_needle || !JuiceSystem.Instance) return;
             float t=JuiceSystem.Instance.SongPosition;
             _needle.anchorMin=new(t-.004f,0);
@@ -28,6 +61,7 @@ namespace SmokeYourHeartOut
             CreateImage("Pause Dim",_pauseRoot.transform,Palette.WithAlpha(Palette.Ink,.74f),Vector2.zero,Vector2.one,default,default);
             Color walnut=new Color32(67,32,29,255), brass=new Color32(212,143,66,255);
             Color enamel=new Color32(16,52,49,255), shade=new Color32(22,24,31,255);
+            BuildPadReference();
             var cabinet=CreatePanel("Porch radio",_pauseRoot.transform,walnut,new(.249f,.135f),new(.751f,.865f),default,default).transform;
             Transform Part(Transform parent,string label,Color tint,float x,float y,float u,float v)
             {

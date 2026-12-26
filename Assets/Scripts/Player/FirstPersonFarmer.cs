@@ -61,16 +61,16 @@ namespace SmokeYourHeartOut
         {
             if(!climbing)
             {
-                bool grab=Input.GetKeyDown(KeyCode.F);
+                bool grab=FarmInput.DownKey(KeyCode.F);
                 var nearby=FarmLadder.Near(transform.position);
-                if(!grab && !(nearby && Input.GetKey(KeyCode.W) && nearby.Facing(transform)))return false;
+                if(!grab && !(nearby && FarmInput.Held(KeyCode.W) && nearby.Facing(transform)))return false;
                 climbing=nearby;
                 if(!climbing)return false;
                 _verticalVelocity=0;
             }
-            else if(Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.F))
+            else if(FarmInput.DownKey(KeyCode.Space) || FarmInput.DownKey(KeyCode.F))
             {
-                _verticalVelocity=Input.GetKeyDown(KeyCode.Space)?3.2f:0;
+                _verticalVelocity=FarmInput.DownKey(KeyCode.Space)?3.2f:0;
                 climbing=null;return true;
             }
             if(climbing.Step(_controller,input.z,Time.deltaTime))climbing=null;
@@ -322,18 +322,18 @@ namespace SmokeYourHeartOut
             }
             if(game.AtRoller && game.World.Pickup?.Driving!=true)
             {
-                if(Input.GetKeyDown(KeyCode.X))game.ServiceRoller(false);
-                if(Input.GetKeyDown(KeyCode.Z))game.ServiceRoller(true);
+                if(FarmInput.DownKey(KeyCode.X))game.ServiceRoller(false);
+                if(FarmInput.DownKey(KeyCode.Z))game.ServiceRoller(true);
             }
-            if(Input.GetKeyDown(KeyCode.C)) game.CycleReserve();
-            if(Input.GetKeyDown(KeyCode.V)) game.ToggleRoller();
+            if(FarmInput.DownKey(KeyCode.C)) game.CycleReserve();
+            if(FarmInput.DownKey(KeyCode.V)) game.ToggleRoller();
             var truck=game.World.Pickup;
             bool driving=truck && truck.Driving;
             bool canTravel=driving
                 ? (truck.AtHome?TruckReturn:game.Data.barnTickets>0)
                 : (game.AtBarn?ReturnReady:game.Data.barnTickets>0);
-            if(!Input.GetKey(KeyCode.B)){_travelHeld=0;_travelLatch=false;}
-            else if(!canTravel || Input.GetKeyDown(KeyCode.G))_travelHeld=0;
+            if(!FarmInput.Held(KeyCode.B)){_travelHeld=0;_travelLatch=false;}
+            else if(!canTravel || FarmInput.DownKey(KeyCode.G))_travelHeld=0;
             else if(!_travelLatch)
             {
                 _travelHeld+=Time.deltaTime;
@@ -345,9 +345,9 @@ namespace SmokeYourHeartOut
                     return;
                 }
             }
-            if(truck && (truck.Driving || (Input.GetKeyDown(KeyCode.G) && truck.Near(transform.position))))
+            if(truck && (truck.Driving || (FarmInput.DownKey(KeyCode.G) && truck.Near(transform.position))))
             {
-                if(Input.GetKeyDown(KeyCode.G))
+                if(FarmInput.DownKey(KeyCode.G))
                 {
                     if(truck.Toggle(game))
                     {
@@ -359,23 +359,23 @@ namespace SmokeYourHeartOut
                 }
                 else if(truck.Driving)
                 {
-                    if(Input.GetKeyDown(KeyCode.X))HarvestGarage.Take(game,0);
-                    if(Input.GetKeyDown(KeyCode.E))truck.RequestCut(!truck.CutterOn);
-                    truck.Drive(game,Input.GetAxisRaw("Vertical"),Input.GetAxisRaw("Horizontal"),
-                        _travelHeld>0 || _travelLatch || Input.GetKey(KeyCode.Space),Input.GetAxisRaw("Mouse X"),Time.deltaTime,
-                        Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift));
+                    if(FarmInput.DownKey(KeyCode.X))HarvestGarage.Take(game,0);
+                    if(FarmInput.DownKey(KeyCode.E))truck.RequestCut(!truck.CutterOn);
+                    truck.Drive(game,FarmInput.Throttle,FarmInput.Axis("Horizontal"),
+                        _travelHeld>0 || _travelLatch || FarmInput.Held(KeyCode.Space),FarmInput.Axis("Mouse X"),Time.deltaTime,
+                        FarmInput.Held(KeyCode.LeftShift)||FarmInput.Held(KeyCode.RightShift));
                 }
                 return;
             }
-            float mouseX = Input.GetAxisRaw("Mouse X") * 2.2f;
-            float mouseY = Input.GetAxisRaw("Mouse Y") * 2.2f;
+            float mouseX = FarmInput.Axis("Mouse X") * 2.2f;
+            float mouseY = FarmInput.Axis("Mouse Y") * 2.2f;
             transform.Rotate(Vector3.up * mouseX); _pitch = Mathf.Clamp(_pitch - mouseY, -82f, 82f); View.localRotation = Quaternion.Euler(_pitch,0,0);
 
-            Vector3 input = _travelHeld > 0 ? Vector3.zero : new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")); input = Vector3.ClampMagnitude(input,1f);
+            Vector3 input = _travelHeld > 0 ? Vector3.zero : new Vector3(FarmInput.Axis("Horizontal"), 0, FarmInput.Axis("Vertical")); input = Vector3.ClampMagnitude(input,1f);
             if(Climb(input))return;
-            float speed = (Input.GetKey(KeyCode.LeftShift) ? 8.5f : 5.3f) * game.WalkingRate;
+            float speed = (FarmInput.Held(KeyCode.LeftShift) ? 8.5f : 5.3f) * game.WalkingRate;
             Vector3 move = transform.TransformDirection(input) * speed;
-            Vertical(game.Data.jetpack,_controller.isGrounded,Input.GetKeyDown(KeyCode.Space),Input.GetKey(KeyCode.Space),Time.deltaTime);
+            Vertical(game.Data.jetpack,_controller.isGrounded,FarmInput.DownKey(KeyCode.Space),FarmInput.Held(KeyCode.Space),Time.deltaTime);
             if(!_controller.isGrounded && game.Data.jetpack>=2)move*=1+.04f*game.Data.jetpack;
             move.y = _verticalVelocity; if((_controller.Move(move * Time.deltaTime)&CollisionFlags.Above)!=0)_verticalVelocity=0;
 
@@ -392,12 +392,12 @@ namespace SmokeYourHeartOut
             Camera camera = View.GetComponent<Camera>(); camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, game.Boosted ? 84f : (speed > 7f ? 77f : 72f), Time.deltaTime * 6f);
 
             _actionCooldown -= Time.deltaTime * game.WorkRate;
-            if(BackMarket.Near(transform.position) && Input.GetKeyDown(KeyCode.F))
+            if(BackMarket.Near(transform.position) && FarmInput.DownKey(KeyCode.F))
             {
                 game.HUD.OpenMarket(game);
                 return;
             }
-            if(Input.GetKeyDown(KeyCode.F))
+            if(FarmInput.DownKey(KeyCode.F))
             {
                 if(game.CanClearCarrots)game.ClearCarrots();
                 else if(TestWorkshop.AtMirror(transform.position))game.HUD.VisitWardrobe();
@@ -406,46 +406,46 @@ namespace SmokeYourHeartOut
                 else game.HUD.SetShop(true);
                 return;
             }
-            float scroll=Input.mouseScrollDelta.y;
+            float scroll=FarmInput.Wheel;
             if(Mathf.Abs(scroll)>.01f)game.CycleSmokeTool(scroll<0?1:-1);
-            if(Input.GetKeyDown(KeyCode.Alpha1))game.SelectSmokeTool(SmokeTool.Joint);
-            if(Input.GetKeyDown(KeyCode.Alpha2))game.SelectSmokeTool(SmokeTool.Bong);
-            if(Input.GetKeyDown(KeyCode.Alpha3))game.SelectSmokeTool(SmokeTool.Rig);
+            if(FarmInput.DownKey(KeyCode.Alpha1))game.SelectSmokeTool(SmokeTool.Joint);
+            if(FarmInput.DownKey(KeyCode.Alpha2))game.SelectSmokeTool(SmokeTool.Bong);
+            if(FarmInput.DownKey(KeyCode.Alpha3))game.SelectSmokeTool(SmokeTool.Rig);
             if (_actionCooldown <= 0f && game.PortablePhase<0)
             {
-                if(truck && game.Data.truck>0 && truck.Near(transform.position) && game.Data.Tank(0).bud>0 && Input.GetKey(KeyCode.E))
+                if(truck && game.Data.truck>0 && truck.Near(transform.position) && game.Data.Tank(0).bud>0 && FarmInput.Held(KeyCode.E))
                 {
-                    if(Input.GetKeyDown(KeyCode.E))HarvestGarage.Take(game,0);
+                    if(FarmInput.DownKey(KeyCode.E))HarvestGarage.Take(game,0);
                 }
-                else if(game.DisplaySide==8 && Input.GetKey(KeyCode.E))
+                else if(game.DisplaySide==8 && FarmInput.Held(KeyCode.E))
                 {
-                    if(Input.GetKeyDown(KeyCode.E))SiloFleet.Collect(game);
+                    if(FarmInput.DownKey(KeyCode.E))SiloFleet.Collect(game);
                 }
-                else if((game.AtPress && Input.GetKey(KeyCode.E)) || (game.Data.portablePress && Input.GetKey(KeyCode.Alpha4)))
+                else if((game.AtPress && FarmInput.Held(KeyCode.E)) || (game.Data.portablePress && FarmInput.Held(KeyCode.Alpha4)))
                 {
-                    if(game.Press(!Input.GetKey(KeyCode.E)))_actionCooldown=BarnPress.Duration;
+                    if(game.Press(!FarmInput.Held(KeyCode.E)))_actionCooldown=BarnPress.Duration;
                     else _actionCooldown=.25f;
                 }
-                else if (Input.GetKey(KeyCode.E))
+                else if (FarmInput.Held(KeyCode.E))
                 {
                     BeginHarvest(game);
                 }
-                else if (Input.GetKey(KeyCode.R) && game.Data.joints+game.Data.goldenJoints>=game.JointCapacity)
+                else if (FarmInput.Held(KeyCode.R) && game.Data.joints+game.Data.goldenJoints>=game.JointCapacity)
                 {
-                    if(Input.GetKeyDown(KeyCode.R))
+                    if(FarmInput.DownKey(KeyCode.R))
                     {
                         JuiceSystem.Instance.StorageFull(true);
                         game.HUD.Toast("Joint case full. Smoke some or upgrade storage.");
                     }
                 }
-                else if (Input.GetKey(KeyCode.R) && game.Roll()) _actionCooldown = _rollTotal;
-                else if(Input.GetMouseButton(1) || Input.GetMouseButton(0))
+                else if (FarmInput.Held(KeyCode.R) && game.Roll()) _actionCooldown = _rollTotal;
+                else if(FarmInput.UseTool)
                 {
                     if(game.Smoke())_actionCooldown=game.SelectedSmokeTool==SmokeTool.PocketPress?BarnPress.Duration:game.SelectedSmokeTool==SmokeTool.Rig?_dabTotal:_smokeAnimationTotal;
                     else _actionCooldown=.18f;
                 }
-                else if (Input.GetKey(KeyCode.Q) && game.Dab()) _actionCooldown = _dabTotal;
-                else if (Input.GetKeyDown(KeyCode.T) && game.UseTobacco()) _actionCooldown = _smokeAnimationTotal * game.WorkRate;
+                else if (FarmInput.Held(KeyCode.Q) && game.Dab()) _actionCooldown = _dabTotal;
+                else if (FarmInput.DownKey(KeyCode.T) && game.UseTobacco()) _actionCooldown = _smokeAnimationTotal * game.WorkRate;
             }
         }
 
@@ -555,7 +555,7 @@ namespace SmokeYourHeartOut
             bool full=game.Data.bud+gold>=game.HarvestCapacity;
             if(full && game.World.HasTarget(View,game.HandReach,game.Data.harvesting))
             {
-                if(Input.GetKeyDown(KeyCode.E))
+                if(FarmInput.DownKey(KeyCode.E))
                 {
                     JuiceSystem.Instance.StorageFull(false);
                     game.HUD.Toast("Harvest crate full. Roll some joints or upgrade storage.");

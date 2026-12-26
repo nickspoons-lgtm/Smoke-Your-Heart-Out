@@ -72,6 +72,12 @@ namespace SmokeYourHeartOut
                 _transferLabel.text="";
             }
             _rollerKeys.text=near?"[X]  Load bud      [Z]  Collect joints":"";
+            if(FarmInput.Pad)
+            {
+                _rollerSwitch.text=_rollerSwitch.text.Replace("[V]","[Down]");
+                _reserveStatus.text=_reserveStatus.text.Replace("[C]","[LS + Down]");
+                _rollerKeys.text=near?"Right  Load bud    Left  Collect joints":"";
+            }
             float y=_transferLabel.text==""?.664f:.628f;
             _rollerKeys.rectTransform.anchorMin=new(.025f,y);
             _rollerKeys.rectTransform.anchorMax=new(.297f,y+.036f);

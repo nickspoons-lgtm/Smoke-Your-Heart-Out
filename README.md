@@ -2,18 +2,29 @@
 
 4,200,000 plants. One shared goal. Clear the evidence before the cops arrive in this 3D farming game for solo play or two-player LAN co-op.
 
-[Screenshots](#screenshots) · [Watch the inline press](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.39/Delivery-v0.43.39.mp4) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.50/SmokeYourHeartOut-Windows-x64.zip)
+[Screenshots](#screenshots) · [Watch the inline press](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.39/Delivery-v0.43.39.mp4) · [Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.51/SmokeYourHeartOut-Windows-x64.zip)
 
 ## Download and play on Windows
 
-1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.50/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
+1. [Download the Windows ZIP](https://github.com/nickspoons-lgtm/Smoke-Your-Heart-Out/releases/download/v0.43.51/SmokeYourHeartOut-Windows-x64.zip). On the release page, choose **SmokeYourHeartOut-Windows-x64.zip** under **Assets**. GitHub's automatic source archives contain the Unity project. Choose the Windows ZIP to play.
 2. Open **Downloads**, right-click the ZIP, choose **Extract All**, then **Extract**.
 3. Open the extracted **SmokeYourHeartOut** folder. Double-click **SmokeYourHeartOut.exe**. Windows may hide the .exe extension. Look for the file marked **Application**.
 4. Press **Enter** to play solo, or use the co-op buttons. Keep the whole folder together. If Windows reports a missing UnityPlayer.dll or data folder, extract the entire ZIP again into a fresh folder.
 
 F11 restores native borderless fullscreen. Alt+Enter switches between fullscreen and a resizable window.
 
-Requires 64-bit Windows, a mouse and a keyboard. No Steam, Unity editor or GitHub account needed. This is an unsigned early playtest with fictional cannabis and tobacco use.
+Requires 64-bit Windows and either keyboard and mouse or an XInput controller. No Steam, Unity editor or GitHub account needed. This is an unsigned early playtest with fictional cannabis and tobacco use.
+
+## Controller layout
+
+Use an Xbox or XInput-compatible gamepad on Windows. The game detects it automatically. Press Menu to pause and see the controls. Keyboard and mouse still work. Use a keyboard for co-op address and code entry.
+
+- Menus: left stick moves the gold cursor, D-pad fine-tunes it, A clicks or drags, B goes back, and the right stick scrolls.
+- On foot: left stick moves, hold the left stick button to run, right stick looks around, A jumps or activates the jetpack. View toggles the map. Hold the right stick button for ticket travel.
+- Farm: RT cuts, presses or collects at the equipment. Y interacts and opens catalogs. X rolls a joint. LB/RB cycle tools and LT uses the selected tool. D-pad Up uses tobacco.
+- Auto roller: D-pad Down toggles power. Hold the left stick button and tap Down to change the reserve. At the machine, Right loads bud and Left collects joints.
+- Truck: B enters or exits, RT drives, LT reverses, left stick steers and right stick orbits. Hold the left stick button to boost. A brakes, Y toggles the cutter and X takes bud.
+- Press A to skip a skippable scene.
 
 ## Two-player co-op
 

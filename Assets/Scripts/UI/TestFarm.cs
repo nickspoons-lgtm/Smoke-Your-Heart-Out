@@ -112,10 +112,10 @@ namespace SmokeYourHeartOut
             if (!WorkshopAccess.Allowed) return false;
             if(bench && bench.activeSelf)
             {
-                if(Input.GetKeyDown(KeyCode.F8)||Input.GetKeyDown(KeyCode.Escape))CloseBench(g);
+                if(FarmInput.DownKey(KeyCode.F8)||FarmInput.DownKey(KeyCode.Escape))CloseBench(g);
                 return true;
             }
-            if(!Input.GetKeyDown(KeyCode.F8)||g.Paused || !g.Started || _ending || PlayingRoulette)return false;
+            if(!FarmInput.DownKey(KeyCode.F8)||g.Paused || !g.Started || _ending || PlayingRoulette)return false;
             return OpenTestBench(g);
         }
         public bool OpenTestBench(GameManager g)

@@ -42,7 +42,7 @@ namespace SmokeYourHeartOut
                 var line=CreateText("Acceptance",bar.transform,"",35,Palette.Cream,TextAnchor.MiddleCenter,FontStyle.Bold,new(.045f,.13f),new(.955f,.95f));
                 line.resizeTextForBestFit=true;line.resizeTextMinSize=18;line.resizeTextMaxSize=35;
                 var top=CreatePanel("Balcony",overlay.transform,Color.black,new(0,.946f),Vector2.one,default,default);
-                CreateText("Skip",top.transform,"Space    Skip",20,Palette.Cream,TextAnchor.MiddleRight,FontStyle.Normal,new(.6f,0),new(.975f,1));
+                CreateText("Skip",top.transform,FarmInput.Pad?"A    Skip":"Space    Skip",20,Palette.Cream,TextAnchor.MiddleRight,FontStyle.Normal,new(.6f,0),new(.975f,1));
                 string[] speech={
                     "Give it up for the world’s most relentless gambler!",
                     "You’d stop at nothing for that jackpot. A second mortgage?",
@@ -54,7 +54,7 @@ namespace SmokeYourHeartOut
                 };
                 for(float t=0;t<speech.Length*CaptionSeconds && !g.RaidActive;t+=Time.unscaledDeltaTime)
                 {
-                    if(t>.25f && Input.GetKeyDown(KeyCode.Space))break;
+                    if(t>.25f && FarmInput.DownKey(KeyCode.Space))break;
                     line.text=speech[Min(speech.Length-1,(int)(t/CaptionSeconds))];
                     stage.Perform(t*3f/CaptionSeconds,cam);
                     yield return null;

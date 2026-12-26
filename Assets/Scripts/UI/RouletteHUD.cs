@@ -310,7 +310,7 @@ namespace SmokeYourHeartOut
                 return;
             }
             if(waitingFunds || handLive)return;
-            if(Input.GetKeyDown(KeyCode.Escape)){CloseRoulette(game);return;}
+            if(FarmInput.DownKey(KeyCode.Escape)){CloseRoulette(game);return;}
             if(lastBalance!=Wallet || borrowButton.gameObject.activeSelf!=(game.Coop && game.Coop.ConnectedToPartner))RefreshRoulette();
             foreach(char c in Input.inputString)
             {

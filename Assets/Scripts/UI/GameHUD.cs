@@ -35,6 +35,18 @@ namespace SmokeYourHeartOut
             sheriffLine.transform.parent.gameObject.SetActive(true);
         }
         private Canvas _canvas;
+        Text padTitle;
+        bool padLabels;
+        readonly System.Collections.Generic.List<(Text label,string keyboard)> backLabels=new();
+
+        void UpdatePadLabels()
+        {
+            if(padLabels==FarmInput.Pad)return;
+            padLabels=FarmInput.Pad;
+            padTitle.gameObject.SetActive(padLabels);
+            foreach(var item in backLabels)
+                if(item.label)item.label.text=padLabels?item.keyboard.Replace("Esc","B"):item.keyboard;
+        }
         private FieldChart _chart;
         private Font _font;
         private GameObject _titleRoot, _hudRoot, _shopRoot, _pauseRoot, _endingRoot;
@@ -55,6 +67,8 @@ namespace SmokeYourHeartOut
         Image tankFill;
 
         RectTransform driveCard;
+        Text rollHint,boostKey,brakeKey,exitKey;
+        bool focusPad;
         Text speedLabel, cutterLabel, cutterKey, laneLabel;
 
         void BuildDriveCard(Transform hud)
@@ -74,14 +88,15 @@ namespace SmokeYourHeartOut
             }
             speedLabel=Line("Speed",4,34,15,205,Palette.Cream,26);
             CreateImage("Rule",face,Ochre,Vector2.up,Vector2.up,new(14,-41),new(204,-39));
-            void Key(string key,string action,int top)
+            Text Key(string key,string action,int top)
             {
-                Line(key,top,30,15,83,Palette.Gold);
+                var caption=Line(key,top,30,15,83,Palette.Gold);
                 Line(action,top,30,90,207,Palette.Cream);
+                return caption;
             }
-            Key("Shift","Boost",45);
-            Key("Space","Brake",75);
-            Key("G","Exit",105);
+            boostKey=Key("Shift","Boost",45);
+            brakeKey=Key("Space","Brake",75);
+            exitKey=Key("G","Exit",105);
             Key("X","Take bud",135);
             cutterKey=Line("E",165,30,15,83,Palette.Gold);
             cutterLabel=Line("Cutter",165,30,90,207,Palette.Cream);
@@ -92,6 +107,11 @@ namespace SmokeYourHeartOut
         void RefreshDriveCard(GameManager game,OrchardTruck truck)
         {
             var d=game.Data;
+            bool pad=FarmInput.Pad;
+            boostKey.text=pad?"LS":"Shift";
+            brakeKey.text=pad?"A":"Space";
+            exitKey.text=pad?"B":"G";
+            cutterKey.text=pad?"Y":"E";
             speedLabel.text=$"{truck.Kmh} km/h";
             bool cutter=d.truck>=2;
             cutterKey.gameObject.SetActive(cutter);
@@ -176,16 +196,17 @@ namespace SmokeYourHeartOut
         int lastCutCount=-1,lastCutStrain=-1;
         internal void ShowCutFocus(int count,int strain=0)
         {
-            if(!sights || !_workKeys || (count==lastCutCount && strain==lastCutStrain))return;
+            if(!sights || !_workKeys || (count==lastCutCount && strain==lastCutStrain && focusPad==FarmInput.Pad))return;
             lastCutCount=count;
             lastCutStrain=strain;
             sights.Meter(0,1,count>0);
-            string cut=count>1?$"E  Cut {count}":"E  Cut";
+            focusPad=FarmInput.Pad;
+            string cut=(focusPad?"RT":"E")+"  Cut"+(count>1?$" {count}":"");
             _workKeys.text=strain switch {
                 1=>$"{cut}   Tangelo    +{MillionPlantFieldRenderer.StrainBonus(strain)} vibes per plant",
                 2=>$"{cut}   Red Velvet    +{MillionPlantFieldRenderer.StrainBonus(strain)} vibes per plant",
                 3=>$"{cut}   Violet Haze    +{MillionPlantFieldRenderer.StrainBonus(strain)} vibes per plant",
-                _=>$"{cut}     Wheel  Tool     RMB  Use"
+                _=>focusPad?$"{cut}    LB/RB  Tool    LT  Use":$"{cut}     Wheel  Tool     RMB  Use"
             };
         }
         private readonly FieldIllustration[] _cycles = new FieldIllustration[4];
@@ -232,35 +253,36 @@ namespace SmokeYourHeartOut
         {
             GameManager game = GameManager.Instance;
             if (game == null || game.RaidActive) return;
+            UpdatePadLabels();
             if(TickWardrobe())return;
             PositionSpeech();
             if(visiting || TestMenu(game))return;
-            if(Input.GetKeyDown(KeyCode.F11))GameBootstrap.NativeDisplay();
+            if(FarmInput.DownKey(KeyCode.F11))GameBootstrap.NativeDisplay();
             if(game.Coop)RefreshCoop(game);
             if(reading && reading.activeSelf)
             {
-                if(Input.GetKeyDown(KeyCode.Escape)){reading.SetActive(false);game.SetPaused(false);}
+                if(FarmInput.DownKey(KeyCode.Escape)){reading.SetActive(false);game.SetPaused(false);}
                 return;
             }
             if(MarketOpen)
             {
-                if(Input.GetKeyDown(KeyCode.Escape))CloseMarket(game);
+                if(FarmInput.DownKey(KeyCode.Escape))CloseMarket(game);
                 return;
             }
             if(PlayingRoulette){UpdateRoulette(game);return;}
-            if (_intro && _slotPanel && _slotPanel.activeSelf && Input.GetKeyDown(KeyCode.Escape))
+            if (_intro && _slotPanel && _slotPanel.activeSelf && FarmInput.DownKey(KeyCode.Escape))
                 _slotPanel.SetActive(false);
-            if (_intro && (!_slotPanel || !_slotPanel.activeSelf) && !FarmCoop.Guest && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+            if (_intro && (!_slotPanel || !_slotPanel.activeSelf) && !FarmCoop.Guest && (FarmInput.DownKey(KeyCode.Return) || FarmInput.DownKey(KeyCode.KeypadEnter)))
                 StartGameFromUI();
 
             if (LedgerOpen) SupplyTick(game);
             if (PauseOpen)
             {
                 TuneRadio();
-                if (Input.GetKeyDown(KeyCode.Escape)) TogglePause();
+                if (FarmInput.DownKey(KeyCode.Escape)) TogglePause();
                 return;
             }
-            if (!_intro && !_ending && Input.GetKeyDown(KeyCode.Escape))
+            if (!_intro && !_ending && FarmInput.DownKey(KeyCode.Escape))
             {
                 if(_chart && _chart.gameObject.activeInHierarchy){_chart.gameObject.SetActive(false);return;}
                 if (ShopOpen) SetShop(false);
@@ -270,7 +292,7 @@ namespace SmokeYourHeartOut
             if (!_intro && !_ending && _hudRoot.activeSelf)
             {
                 bool show=_chart && _chart.gameObject.activeSelf;
-                if(Input.GetKeyDown(KeyCode.M))show=!show;
+                if(FarmInput.DownKey(KeyCode.M))show=!show;
                 if(game.Paused)show=false;
                 if (show && !_chart) _chart=FieldChart.Create(_hudRoot.transform);
                 if (_chart) _chart.gameObject.SetActive(show);
@@ -449,6 +471,9 @@ namespace SmokeYourHeartOut
             TitleOrnament.Plate(play,false);
             play.onClick.AddListener(StartGameFromUI);
             CoopMenu(title,play);
+            padTitle=FieldText(title,"Controller",24,Palette.Cream,.574f,.022f,.96f,.067f,TextAnchor.MiddleRight);
+            padTitle.text="Left stick   Cursor     A   Select     B   Back";
+            padTitle.gameObject.SetActive(false);
             var quit = CreateButton("Quit",title,"Quit",new(.473f,.148f),new(.568f,.24f),Palette.Ink,Palette.Cream,30);
             TitleOrnament.Plate(quit,true);
             quit.onClick.AddListener(()=>Application.Quit());
@@ -659,6 +684,13 @@ namespace SmokeYourHeartOut
                 _driveHint.rectTransform.anchorMin=pressKeys?new(.431f,.245f):new(.168f,.175f);
                 _driveHint.rectTransform.anchorMax=pressKeys?new(.569f,.322f):new(.832f,.233f);
             }
+            rollHint.text=FarmInput.Pad?"X to roll":"R to roll";
+            if(FarmInput.Pad)
+            {
+                _moveKeys.text=_moveKeys.text.Replace("M  Map","View  Map").Replace("Space","A").Replace("Shift","LS");
+                _driveHint.text=PadPrompt(_driveHint.text);
+                _supplyLabel.text=PadPrompt(_supplyLabel.text);
+            }
             RefreshGoldenBud(d.goldenBud,needsRig && !driving);
             _pocket.text = $"Bud   {load:N0} / {game.HarvestCapacity:N0}" + (full?"    FULL":"");
             _crateMeter.Meter(load,game.HarvestCapacity,full);
@@ -697,6 +729,9 @@ namespace SmokeYourHeartOut
             }
 
         }
+
+        static string PadPrompt(string prompt)=>prompt.Replace("Hold B","Hold RS").Replace("W / S","LS")
+            .Replace("Space","A").Replace("F   ","Y   ").Replace("E  ","RT  ").Replace("G   ","B   ");
 
         private void UpdateFeedback()
         {
@@ -819,6 +854,11 @@ namespace SmokeYourHeartOut
             GameObject go = new(label, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text)); go.transform.SetParent(parent, false);
             Text text = go.GetComponent<Text>(); text.font = _font; text.text = value; text.fontSize = size; text.fontStyle = _font != null && _font.name.Contains("FiraSans") ? FontStyle.Normal : style; text.color = color; text.alignment = anchor; text.supportRichText = false; text.raycastTarget = false;
             text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Truncate;
+            if(value=="Esc" || value?.StartsWith("Esc ")==true)
+            {
+                backLabels.Add((text,value));
+                if(padLabels)text.text=value.Replace("Esc","B");
+            }
             if (color.grayscale > .38f)
             {
                 Outline outline = go.AddComponent<Outline>(); outline.effectColor = Palette.WithAlpha(Palette.Ink, .62f); outline.effectDistance = new Vector2(1.15f, -1.15f);
@@ -881,8 +921,8 @@ namespace SmokeYourHeartOut
                 tab.name="Rolling tab";
                 tab.color=Pine;
                 tab.raycastTarget=false;
-                var roll=FieldText(tab.transform,"Roll hint",23,Palette.Cream,.065f,.085f,.935f,.975f,TextAnchor.MiddleCenter);
-                roll.text="R to roll";
+                rollHint=FieldText(tab.transform,"Roll hint",23,Palette.Cream,.065f,.085f,.935f,.975f,TextAnchor.MiddleCenter);
+                rollHint.text="R to roll";
             }
             _cycles[slot] = FieldIllustration.Add(root,-7,new(.122f,.813f),new(.894f,.954f));
             _cycles[slot].name = "Action timing";
@@ -923,8 +963,12 @@ namespace SmokeYourHeartOut
 
         private static void EnsureEventSystem()
         {
-            if (FindFirstObjectByType<EventSystem>() != null) return;
-            GameObject eventSystem = new("Event System"); eventSystem.AddComponent<EventSystem>(); eventSystem.AddComponent<StandaloneInputModule>();
+            var events=FindFirstObjectByType<EventSystem>();
+            if(!events)events=new GameObject("Event System").AddComponent<EventSystem>();
+            var module=events.GetComponent<StandaloneInputModule>();
+            if(!module)module=events.gameObject.AddComponent<StandaloneInputModule>();
+            var pointer=events.GetComponent<FarmPointer>();
+            module.inputOverride=pointer?pointer:events.gameObject.AddComponent<FarmPointer>();
         }
 
         private static string Clock(float phase)
