@@ -52,17 +52,48 @@ namespace SmokeYourHeartOut
             Testing=true;return true;
         }
         public void EndTesting(){if(Testing)ReloadTitle();}
-        internal void TestVisit(bool pass)
+        bool rehearsingCoffee;
+        internal bool CoffeeSetupReady=>Testing && rehearsingCoffee && CoffeePending;
+
+        static int SmokeAtMinute(int minute)
         {
-            if(!Testing)return;
-            // Cross the real shared clock threshold, using the same visit check as gameplay.
             int early=0,late=DayNightWeather.FullNight;
             while(late-early>1)
             {
                 int middle=early+(late-early)/2;
-                if(DayNightWeather.ClockMinutes(middle)<DayNightWeather.VisitMinute)early=middle;else late=middle;
+                if(DayNightWeather.ClockMinutes(middle)<minute)early=middle;else late=middle;
             }
-            Data.smoked=late;
+            return late;
+        }
+
+        internal void RehearseCoffee()
+        {
+            if(!Testing)return;
+            if(CoffeeSetupReady)
+            {
+                rehearsingCoffee=false;
+                Data.smoked=SmokeAtMinute(DayNightWeather.VisitMinute);
+                CheckCoffeeVisit();
+                return;
+            }
+            rehearsingCoffee=true;
+            Data.smoked=SmokeAtMinute(DayNightWeather.VisitMinute-5);
+            Data.coffeeVisit=(int)Visit.Expected;
+            Data.coffeeLoss=0;
+            CoffeeMessage=0;
+            Data.eyeDrops=Data.carrotRow=false;
+            if(carrots)carrots.ShowRow(false);
+            Data.vibes=Mathf.Max(Data.vibes,DropsPrice+CarrotPrice+3000);
+            var ledger=World.Shop.Ledger;
+            Player.PlaceForTesting(new(ledger.x,.14f,ledger.z+1.8f),180);
+            HUD.Toast("F   Shop for supplies    /    F8   Start parents visit");
+        }
+
+        internal void TestVisit(bool pass)
+        {
+            if(!Testing)return;
+            rehearsingCoffee=false;
+            Data.smoked=SmokeAtMinute(DayNightWeather.VisitMinute);
             Data.coffeeVisit=(int)Visit.Expected;
             Data.coffeeLoss=0;
             Data.eyeDrops=Data.carrotRow=pass;
@@ -75,6 +106,7 @@ namespace SmokeYourHeartOut
     public sealed partial class GameHUD
     {
         GameObject bench;
+        Text coffeeTestLabel;
         bool TestMenu(GameManager g)
         {
             if (!WorkshopAccess.Allowed) return false;
@@ -92,6 +124,7 @@ namespace SmokeYourHeartOut
             if(FarmCoop.Enabled){Toast("Farm testing is solo only.");return true;}
             if(g.World.Pickup && g.World.Pickup.Driving){Toast("Park and get out first.");return true;}
             if(!bench)MakeBench(g);
+            coffeeTestLabel.text=g.CoffeeSetupReady?"Start visit with my supplies":"Parents   /   Prep at 6:55 PM";
             bench.SetActive(true);g.SetPaused(true);_hudRoot.SetActive(false);
             return true;
         }
@@ -105,7 +138,7 @@ namespace SmokeYourHeartOut
             var t=bench.transform;
             CreateText("Heading",t,"Farm testing",44,Palette.Cream,TextAnchor.MiddleCenter,FontStyle.Bold,new(0,.862f),new(1,.993f)).font=Resources.Load<Font>("Fonts/Rye-Regular");
             CreateText("Save notice",t,"Your first test saves the farm. Test changes are temporary.",26,Ochre,TextAnchor.MiddleCenter,FontStyle.Normal,new(.02f,.8f),new(.98f,.89f));
-            void Option(int index,string title,System.Action action,bool test=true)
+            Button Option(int index,string title,System.Action action,bool test=true)
             {
                 float x=.045f+(index%2)*.465f,y=.792f-.071f*(index/2);
                 var button=CreateButton(title,t,title,new(x,y-.062f),new(x+.442f,y),index<10?Palette.Cream:Ochre,Pine,26);
@@ -114,6 +147,7 @@ namespace SmokeYourHeartOut
                     CloseBench(g);action();
                     if(g && g.gameObject.activeInHierarchy)g.Notify();
                 });
+                return button;
             }
             void Go(float x,float z,float heading)
             {
@@ -173,6 +207,7 @@ namespace SmokeYourHeartOut
                 g.Data.smoked=GameData.Goal;
                 g.BeginRaid("Step away from that last joint!");
             });
+            coffeeTestLabel=Option(19,"Parents prep",g.RehearseCoffee).GetComponentInChildren<Text>();
             CreateText("Hint",t,"F8 to reopen     /     Space skips a scene",21,Palette.Cream,TextAnchor.MiddleCenter,FontStyle.Normal,new(0,.007f),new(1,.082f));
         }
     }
